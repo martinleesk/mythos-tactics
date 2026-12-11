@@ -1,0 +1,346 @@
+/**
+ * 經濟、商店機率、備戰席、布陣與三合一神格升階狀態機
+ * 純邏輯模組：不依賴 DOM 或 Three.js
+ */
+
+import { HEROES, getHeroById } from '../data/heroes.js';
+import { BOARD_COLS, BOARD_ROWS, isInsideBoard } from './hex.js';
+
+export const BENCH_CAPACITY = 8;
+export const SHOP_SLOTS = 5;
+export const ROLL_COST = 2;
+export const BUY_XP_COST = 4;
+export const BUY_XP_AMOUNT = 4;
+export const MAX_LEVEL = 8;
+
+export const LEVEL_XP_REQUIREMENTS = Object.freeze({
+  1: 2,
+  2: 2,
+  3: 6,
+  4: 10,
+  5: 20,
+  6: 36,
+  7: 56,
+  8: Infinity,
+});
+
+/**
+ * 各等級對應 1–4 費英雄商店出現機率
+ */
+export const SHOP_ODDS_BY_LEVEL = Object.freeze({
+  1: { 1: 1.0,  2: 0.0,  3: 0.0,  4: 0.0 },
+  2: { 1: 0.75, 2: 0.25, 3: 0.0,  4: 0.0 },
+  3: { 1: 0.55, 2: 0.35, 3: 0.10, 4: 0.0 },
+  4: { 1: 0.40, 2: 0.35, 3: 0.20, 4: 0.05 },
+  5: { 1: 0.30, 2: 0.35, 3: 0.25, 4: 0.10 },
+  6: { 1: 0.20, 2: 0.32, 3: 0.33, 4: 0.15 },
+  7: { 1: 0.15, 2: 0.25, 3: 0.35, 4: 0.25 },
+  8: { 1: 0.10, 2: 0.20, 3: 0.35, 4: 0.35 },
+});
+
+const HEROES_BY_COST = Object.freeze(
+  [1, 2, 3, 4].reduce((acc, cost) => {
+    acc[cost] = HEROES.filter((h) => h.cost === cost);
+    return acc;
+  }, {})
+);
+
+export function createInitialGameState({ rng = Math.random } = {}) {
+  const state = {
+    gold: 10,
+    level: 1,
+    xp: 0,
+    round: 1,
+    playerHp: 100,
+    winStreak: 0,
+    lossStreak: 0,
+    nextInstanceId: 1,
+    board: [],
+    bench: Array(BENCH_CAPACITY).fill(null),
+    shop: [],
+  };
+
+  state.shop = generateShopOffers(state.level, rng);
+  return state;
+}
+
+export function calculateInterest(gold) {
+  return Math.min(5, Math.floor(Math.max(0, gold) / 10));
+}
+
+export function calculateStreakBonus(streak) {
+  if (streak >= 5) return 3;
+  if (streak >= 4) return 2;
+  if (streak >= 2) return 1;
+  return 0;
+}
+
+export function pickCostForLevel(level, rng = Math.random) {
+  const clamped = Math.max(1, Math.min(MAX_LEVEL, level));
+  const odds = SHOP_ODDS_BY_LEVEL[clamped];
+  const roll = rng();
+  let cumulative = 0;
+
+  for (const cost of [1, 2, 3, 4]) {
+    cumulative += odds[cost];
+    if (roll < cumulative) return cost;
+  }
+  return 1;
+}
+
+export function generateShopOffers(level, rng = Math.random) {
+  const offers = [];
+  for (let i = 0; i < SHOP_SLOTS; i += 1) {
+    const cost = pickCostForLevel(level, rng);
+    const pool = HEROES_BY_COST[cost];
+    const picked = pool[Math.floor(rng() * pool.length)];
+    offers.push({
+      slot: i,
+      heroId: picked.id,
+      cost: picked.cost,
+      purchased: false,
+    });
+  }
+  return offers;
+}
+
+export function addXp(state, amount) {
+  if (state.level >= MAX_LEVEL || amount <= 0) return state;
+  state.xp += amount;
+
+  while (state.level < MAX_LEVEL) {
+    const needed = LEVEL_XP_REQUIREMENTS[state.level];
+    if (state.xp < needed) break;
+    state.xp -= needed;
+    state.level += 1;
+  }
+
+  if (state.level >= MAX_LEVEL) {
+    state.xp = 0;
+  }
+  return state;
+}
+
+export function buyXp(state) {
+  if (state.level >= MAX_LEVEL) {
+    return { ok: false, reason: 'MAX_LEVEL' };
+  }
+  if (state.gold < BUY_XP_COST) {
+    return { ok: false, reason: 'INSUFFICIENT_GOLD' };
+  }
+  state.gold -= BUY_XP_COST;
+  addXp(state, BUY_XP_AMOUNT);
+  return { ok: true, level: state.level, xp: state.xp, gold: state.gold };
+}
+
+export function rerollShop(state, { rng = Math.random, free = false } = {}) {
+  const cost = free ? 0 : ROLL_COST;
+  if (state.gold < cost) {
+    return { ok: false, reason: 'INSUFFICIENT_GOLD' };
+  }
+  state.gold -= cost;
+  state.shop = generateShopOffers(state.level, rng);
+  return { ok: true, shop: state.shop, gold: state.gold };
+}
+
+function getAllOwnedCopies(state, heroId, star) {
+  const copies = [];
+  for (let i = 0; i < state.board.length; i += 1) {
+    const u = state.board[i];
+    if (u.heroId === heroId && u.star === star) {
+      copies.push({ location: 'board', index: i, unit: u });
+    }
+  }
+  for (let i = 0; i < state.bench.length; i += 1) {
+    const u = state.bench[i];
+    if (u && u.heroId === heroId && u.star === star) {
+      copies.push({ location: 'bench', index: i, unit: u });
+    }
+  }
+  return copies;
+}
+
+/**
+ * 檢查並執行三合一神格升階（Ⅰ★ → Ⅱ★★ → Ⅲ★★★），支援連鎖融合
+ * 優先保留場上棋子的站位
+ */
+export function tryAutoStarUp(state, heroId) {
+  const upgrades = [];
+
+  for (let star = 1; star <= 2; star += 1) {
+    while (true) {
+      const copies = getAllOwnedCopies(state, heroId, star);
+      if (copies.length < 3) break;
+
+      const [anchor, second, third] = copies;
+      anchor.unit.star = star + 1;
+
+      // 移除另外兩隻（若在 board，需從後往前刪避免索引偏移）
+      const toRemove = [second, third];
+      const boardIndices = toRemove
+        .filter((c) => c.location === 'board')
+        .map((c) => c.index)
+        .sort((a, b) => b - a);
+
+      for (const idx of boardIndices) {
+        state.board.splice(idx, 1);
+      }
+      for (const c of toRemove) {
+        if (c.location === 'bench') {
+          state.bench[c.index] = null;
+        }
+      }
+
+      upgrades.push({
+        heroId,
+        newStar: star + 1,
+        instanceId: anchor.unit.instanceId,
+        location: anchor.location,
+      });
+    }
+  }
+
+  return upgrades;
+}
+
+export function buyFromShop(state, slotIndex) {
+  const offer = state.shop[slotIndex];
+  if (!offer || offer.purchased) {
+    return { ok: false, reason: 'INVALID_SLOT' };
+  }
+  if (state.gold < offer.cost) {
+    return { ok: false, reason: 'INSUFFICIENT_GOLD' };
+  }
+
+  const emptyBenchIndex = state.bench.findIndex((slot) => slot === null);
+  const existingOneStarCopies = getAllOwnedCopies(state, offer.heroId, 1);
+  const canDirectMerge = existingOneStarCopies.length >= 2;
+
+  if (emptyBenchIndex === -1 && !canDirectMerge) {
+    return { ok: false, reason: 'BENCH_FULL' };
+  }
+
+  state.gold -= offer.cost;
+  offer.purchased = true;
+
+  const newUnit = {
+    instanceId: state.nextInstanceId,
+    heroId: offer.heroId,
+    star: 1,
+  };
+  state.nextInstanceId += 1;
+
+  if (emptyBenchIndex !== -1) {
+    state.bench[emptyBenchIndex] = newUnit;
+  } else {
+    // 備戰席已滿但湊齊 3 隻直接融合
+    state.bench.push(newUnit);
+  }
+
+  const upgrades = tryAutoStarUp(state, offer.heroId);
+  if (state.bench.length > BENCH_CAPACITY) {
+    state.bench.length = BENCH_CAPACITY;
+  }
+
+  return {
+    ok: true,
+    gold: state.gold,
+    upgrades,
+  };
+}
+
+export function calculateSellValue(heroId, star) {
+  const hero = getHeroById(heroId);
+  if (!hero) return 0;
+  if (star === 1) return hero.cost;
+  if (star === 2) return hero.cost === 1 ? 3 : hero.cost * 3 - 1;
+  return hero.cost === 1 ? 9 : hero.cost * 9 - 2;
+}
+
+export function sellUnit(state, instanceId) {
+  const boardIdx = state.board.findIndex((u) => u.instanceId === instanceId);
+  if (boardIdx !== -1) {
+    const [removed] = state.board.splice(boardIdx, 1);
+    const refund = calculateSellValue(removed.heroId, removed.star);
+    state.gold += refund;
+    return { ok: true, refund, gold: state.gold };
+  }
+
+  const benchIdx = state.bench.findIndex((u) => u && u.instanceId === instanceId);
+  if (benchIdx !== -1) {
+    const removed = state.bench[benchIdx];
+    state.bench[benchIdx] = null;
+    const refund = calculateSellValue(removed.heroId, removed.star);
+    state.gold += refund;
+    return { ok: true, refund, gold: state.gold };
+  }
+
+  return { ok: false, reason: 'UNIT_NOT_FOUND' };
+}
+
+/**
+ * 將備戰席英雄部署至玩家半場（row 3..5），或與目標格英雄互換
+ */
+export function deployFromBench(state, benchIndex, row, col) {
+  const unit = state.bench[benchIndex];
+  if (!unit) return { ok: false, reason: 'EMPTY_BENCH_SLOT' };
+  if (!isInsideBoard(row, col, BOARD_ROWS, BOARD_COLS) || row < BOARD_ROWS / 2) {
+    return { ok: false, reason: 'INVALID_PLAYER_HEX' };
+  }
+
+  const existingIdx = state.board.findIndex((u) => u.row === row && u.col === col);
+  if (existingIdx !== -1) {
+    const swapped = state.board[existingIdx];
+    state.board[existingIdx] = { ...unit, row, col };
+    state.bench[benchIndex] = {
+      instanceId: swapped.instanceId,
+      heroId: swapped.heroId,
+      star: swapped.star,
+    };
+    return { ok: true, swapped: true };
+  }
+
+  if (state.board.length >= state.level) {
+    return { ok: false, reason: 'BOARD_CAP_REACHED' };
+  }
+
+  state.bench[benchIndex] = null;
+  state.board.push({ ...unit, row, col });
+  return { ok: true, swapped: false };
+}
+
+/**
+ * 回合結算經濟收入（基礎 5 幣 + 利息 + 連勝／連敗 + 勝場 +1 幣 + 自動 +2 經驗＋免費刷新商店）
+ */
+export function settleRoundEconomy(state, { won, rng = Math.random } = {}) {
+  const baseIncome = 5;
+  const interest = calculateInterest(state.gold);
+
+  if (won) {
+    state.winStreak += 1;
+    state.lossStreak = 0;
+  } else {
+    state.lossStreak += 1;
+    state.winStreak = 0;
+  }
+
+  const streakBonus = calculateStreakBonus(won ? state.winStreak : state.lossStreak);
+  const victoryBonus = won ? 1 : 0;
+  const totalIncome = baseIncome + interest + streakBonus + victoryBonus;
+
+  state.gold += totalIncome;
+  state.round += 1;
+  addXp(state, 2);
+  state.shop = generateShopOffers(state.level, rng);
+
+  return {
+    baseIncome,
+    interest,
+    streakBonus,
+    victoryBonus,
+    totalIncome,
+    gold: state.gold,
+    level: state.level,
+    round: state.round,
+  };
+}
