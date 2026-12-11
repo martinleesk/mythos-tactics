@@ -24,7 +24,7 @@ import {
   TICK_SEC,
 } from './engine/index.js';
 import { Arena3D, hexToWorld } from './render3d/arena.js';
-import { createHeroMesh, disposeHeroMesh } from './render3d/heroFactory.js';
+import { createHeroMesh, disposeHeroMesh, setHeroHitFlash } from './render3d/heroFactory.js';
 import { VfxManager } from './render3d/vfx.js';
 import { HudController } from './ui/hud.js';
 import { sfx } from './audio/sfx.js';
@@ -56,6 +56,21 @@ function getCurrentWave() {
   return WAVES[idx];
 }
 
+function makeVisualRecord(mesh, pos, unitRef) {
+  return {
+    mesh,
+    targetPos: pos.clone(),
+    unitRef,
+    lungeTimer: 0,
+    lungeDir: new THREE.Vector3(),
+    castTimer: 0,
+    hitFlashTimer: 0,
+    hitFlashing: false,
+    deathTimer: 0,
+    dying: false,
+  };
+}
+
 function rebuildPrepVisuals() {
   clearUnitVisuals();
 
@@ -72,22 +87,19 @@ function rebuildPrepVisuals() {
     mesh.position.copy(pos);
     arena.scene.add(mesh);
 
-    unitVisuals.set(`prep_p_${unit.instanceId}`, {
-      mesh,
-      targetPos: pos.clone(),
-      unitRef: {
-        id: `prep_p_${unit.instanceId}`,
-        name: hero.name,
-        star: unit.star,
-        side: 'player',
-        alive: true,
-        hp: hero.maxHp,
-        maxHp: hero.maxHp,
-        shield: 0,
-        mana: hero.startMana,
-        maxMana: hero.maxMana,
-      },
-    });
+    unitVisuals.set(`prep_p_${unit.instanceId}`, makeVisualRecord(mesh, pos, {
+      id: `prep_p_${unit.instanceId}`,
+      name: hero.name,
+      pantheon: hero.pantheon,
+      star: unit.star,
+      side: 'player',
+      alive: true,
+      hp: hero.maxHp,
+      maxHp: hero.maxHp,
+      shield: 0,
+      mana: hero.startMana,
+      maxMana: hero.maxMana,
+    }));
   }
 
   // 預覽本關敵軍陣容
@@ -104,22 +116,19 @@ function rebuildPrepVisuals() {
     mesh.position.copy(pos);
     arena.scene.add(mesh);
 
-    unitVisuals.set(`prep_e_${idx}`, {
-      mesh,
-      targetPos: pos.clone(),
-      unitRef: {
-        id: `prep_e_${idx}`,
-        name: hero.name,
-        star: enemy.star ?? 1,
-        side: 'enemy',
-        alive: true,
-        hp: hero.maxHp,
-        maxHp: hero.maxHp,
-        shield: 0,
-        mana: hero.startMana,
-        maxMana: hero.maxMana,
-      },
-    });
+    unitVisuals.set(`prep_e_${idx}`, makeVisualRecord(mesh, pos, {
+      id: `prep_e_${idx}`,
+      name: hero.name,
+      pantheon: hero.pantheon,
+      star: enemy.star ?? 1,
+      side: 'enemy',
+      alive: true,
+      hp: hero.maxHp,
+      maxHp: hero.maxHp,
+      shield: 0,
+      mana: hero.startMana,
+      maxMana: hero.maxMana,
+    }));
   });
 }
 
@@ -135,11 +144,7 @@ function rebuildCombatVisuals() {
     const pos = hexToWorld(unit.row, unit.col);
     mesh.position.copy(pos);
     arena.scene.add(mesh);
-    unitVisuals.set(unit.id, {
-      mesh,
-      targetPos: pos.clone(),
-      unitRef: unit,
-    });
+    unitVisuals.set(unit.id, makeVisualRecord(mesh, pos, unit));
   }
 }
 
@@ -399,6 +404,23 @@ function animate() {
           const fromV = unitVisuals.get(ev.attackerId);
           const toV = unitVisuals.get(ev.targetId);
           if (fromV && toV) {
+            // 攻擊者轉向目標＋前衝砍擊／後坐力
+            const dx = toV.mesh.position.x - fromV.mesh.position.x;
+            const dz = toV.mesh.position.z - fromV.mesh.position.z;
+            fromV.mesh.rotation.y = Math.atan2(dx, dz);
+            fromV.lungeTimer = 0.22;
+            fromV.lungeDir.set(dx, 0, dz).normalize().multiplyScalar(ev.ranged ? -0.18 : 0.42);
+
+            // 受擊者閃白＋微幅震動
+            toV.hitFlashTimer = 0.13;
+            if (!toV.hitFlashing) {
+              setHeroHitFlash(toV.mesh, true);
+              toV.hitFlashing = true;
+            }
+            if (ev.crit) {
+              arena.triggerShake(0.14, 0.16);
+            }
+
             vfx.spawnAttack({
               from: fromV.mesh.position,
               to: toV.mesh.position,
@@ -406,13 +428,57 @@ function animate() {
               crit: ev.crit,
             });
             sfx.playAttack();
+
+            const screen = arena.projectToScreen(
+              toV.mesh.position.clone().add(new THREE.Vector3(0, 1.35, 0))
+            );
+            if (screen.visible) {
+              hud.spawnCallout(
+                screen.x,
+                screen.y,
+                ev.crit ? `💥 ${ev.damage}!` : `-${ev.damage}`,
+                ev.crit ? 'crit' : 'dmg'
+              );
+            }
+          }
+        } else if (ev.type === 'dodge') {
+          const targetV = unitVisuals.get(ev.targetId);
+          if (targetV) {
+            const screen = arena.projectToScreen(
+              targetV.mesh.position.clone().add(new THREE.Vector3(0, 1.4, 0))
+            );
+            if (screen.visible) {
+              hud.spawnCallout(screen.x, screen.y, '閃避', 'dodge');
+            }
           }
         } else if (ev.type === 'cast') {
           const casterV = unitVisuals.get(ev.unitId);
           if (casterV) {
-            const targetPositions = (ev.targetIds ?? [])
-              .map((id) => unitVisuals.get(id)?.mesh.position)
+            casterV.castTimer = 0.48;
+            arena.triggerShake(0.28, 0.32);
+
+            const targetVisuals = (ev.targetIds ?? [])
+              .map((id) => unitVisuals.get(id))
               .filter(Boolean);
+            const targetPositions = targetVisuals.map((tv) => tv.mesh.position);
+
+            if (targetVisuals.length > 0) {
+              const firstPos = targetVisuals[0].mesh.position;
+              casterV.mesh.rotation.y = Math.atan2(
+                firstPos.x - casterV.mesh.position.x,
+                firstPos.z - casterV.mesh.position.z
+              );
+            }
+            for (const tv of targetVisuals) {
+              if (tv.unitRef.side !== casterV.unitRef.side) {
+                tv.hitFlashTimer = 0.16;
+                if (!tv.hitFlashing) {
+                  setHeroHitFlash(tv.mesh, true);
+                  tv.hitFlashing = true;
+                }
+              }
+            }
+
             vfx.spawnUltimate({
               casterPos: casterV.mesh.position,
               targetPositions,
@@ -421,30 +487,100 @@ function animate() {
             });
             sfx.playUltimate();
             const screen = arena.projectToScreen(
-              casterV.mesh.position.clone().add(new THREE.Vector3(0, 1.85, 0))
+              casterV.mesh.position.clone().add(new THREE.Vector3(0, 1.9, 0))
             );
             if (screen.visible) {
-              hud.spawnCallout(screen.x, screen.y, `⚡ ${ev.skillName}`);
+              hud.spawnCallout(screen.x, screen.y, `⚡ ${ev.skillName}`, 'skill');
             }
           }
         }
       }
     }
 
-    // 同步棋子平滑移動與存活狀態
+    // 同步棋子平滑移動、陣亡倒下與存活狀態
     for (const unit of combatSession.allUnits) {
       const v = unitVisuals.get(unit.id);
       if (!v) continue;
-      v.mesh.visible = unit.alive;
       if (unit.alive) {
-        v.targetPos.copy(hexToWorld(unit.row, unit.col));
+        const nextPos = hexToWorld(unit.row, unit.col);
+        if (nextPos.distanceToSquared(v.targetPos) > 0.01) {
+          v.mesh.rotation.y = Math.atan2(
+            nextPos.x - v.mesh.position.x,
+            nextPos.z - v.mesh.position.z
+          );
+          v.targetPos.copy(nextPos);
+        }
         v.mesh.position.lerp(v.targetPos, Math.min(1, dt * 10));
+      } else if (!v.dying) {
+        v.dying = true;
+        v.deathTimer = 0.45;
+        if (v.hitFlashing) {
+          setHeroHitFlash(v.mesh, false);
+          v.hitFlashing = false;
+        }
+        vfx.spawnDeathBurst(v.mesh.position, unit.pantheon);
       }
     }
 
     if (combatSession.finished) {
       finishCombatRound();
     }
+  }
+
+  // 更新全部 3D 棋子程序化動作（呼吸待機、前衝砍擊、大招躍起、受擊閃白、陣亡倒下）
+  for (const v of unitVisuals.values()) {
+    const bodyRoot = v.mesh.userData?.bodyRoot;
+    if (!bodyRoot) continue;
+
+    if (v.hitFlashTimer > 0) {
+      v.hitFlashTimer = Math.max(0, v.hitFlashTimer - dt);
+      if (v.hitFlashTimer === 0 && v.hitFlashing) {
+        setHeroHitFlash(v.mesh, false);
+        v.hitFlashing = false;
+      }
+    }
+
+    if (v.dying) {
+      v.deathTimer = Math.max(0, v.deathTimer - dt);
+      const p = 1 - v.deathTimer / 0.45;
+      bodyRoot.rotation.x = p * (Math.PI / 2);
+      const s = Math.max(0.01, (v.mesh.userData.baseScale || 1) * (1 - p * 0.85));
+      v.mesh.scale.setScalar(s);
+      if (v.deathTimer === 0) {
+        v.mesh.visible = false;
+      }
+      continue;
+    }
+
+    // 待機呼吸
+    const breath = Math.sin(totalTime * 3.1 + (v.mesh.userData.animPhase || 0)) * 0.035;
+    let offsetY = breath;
+    let offsetZ = 0;
+
+    // 普攻前衝／後坐力
+    if (v.lungeTimer > 0) {
+      v.lungeTimer = Math.max(0, v.lungeTimer - dt);
+      const wave = Math.sin((v.lungeTimer / 0.22) * Math.PI);
+      offsetZ += wave * (v.lungeDir.length() > 0.25 ? 0.36 : -0.16);
+      bodyRoot.rotation.x = wave * 0.22;
+    } else {
+      bodyRoot.rotation.x = 0;
+    }
+
+    // 大招蓄力躍起
+    if (v.castTimer > 0) {
+      v.castTimer = Math.max(0, v.castTimer - dt);
+      const arc = Math.sin((v.castTimer / 0.48) * Math.PI);
+      offsetY += arc * 0.58;
+      const baseScale = v.mesh.userData.baseScale || 1;
+      v.mesh.scale.setScalar(baseScale * (1 + arc * 0.22));
+    } else {
+      v.mesh.scale.setScalar(v.mesh.userData.baseScale || 1);
+    }
+
+    // 受擊微幅震動
+    const jitterX = v.hitFlashTimer > 0 ? (Math.random() - 0.5) * 0.14 : 0;
+    bodyRoot.position.set(jitterX, offsetY, offsetZ);
   }
 
   vfx.update(dt);

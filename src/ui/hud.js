@@ -242,13 +242,14 @@ export class HudController {
     }
   }
 
-  spawnCallout(x, y, text) {
+  spawnCallout(x, y, text, variant = 'skill') {
     const el = document.createElement('div');
-    el.className = 'floating-callout';
-    el.style.left = `${x}px`;
+    el.className = `floating-callout ${variant}`;
+    const jitterX = variant === 'dmg' || variant === 'crit' ? (Math.random() - 0.5) * 26 : 0;
+    el.style.left = `${x + jitterX}px`;
     el.style.top = `${y}px`;
     el.textContent = text;
     this.elFloating.appendChild(el);
-    setTimeout(() => el.remove(), 980);
+    setTimeout(() => el.remove(), variant === 'dmg' ? 680 : 980);
   }
 }
