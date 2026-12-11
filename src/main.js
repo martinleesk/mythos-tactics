@@ -8,18 +8,25 @@ import { getHeroById } from './data/heroes.js';
 import { generateSymmetricAltars } from './data/altars.js';
 import { WAVES } from './data/waves.js';
 import {
+  aggregateBlessingModifiers,
+  applyBlessingToState,
   buyFromShop,
   buyXp,
   calculateSynergies,
   createCombatSession,
   createInitialGameState,
   deployFromBench,
+  equipRelicToUnit,
+  forgeRelic,
   getCombatResult,
+  grantRandomMaterial,
   moveBoardUnit,
   recallToBench,
   rerollShop,
+  rollBlessingChoices,
   sellUnit,
   settleRoundEconomy,
+  shouldTriggerBlessing,
   stepCombatTick,
   TICK_SEC,
 } from './engine/index.js';
@@ -27,6 +34,13 @@ import { Arena3D, hexToWorld } from './render3d/arena.js';
 import { createHeroMesh, disposeHeroMesh, setHeroHitFlash } from './render3d/heroFactory.js';
 import { VfxManager } from './render3d/vfx.js';
 import { HudController } from './ui/hud.js';
+import {
+  loadCodex,
+  recordBlessingChosen,
+  recordHeroUnlocked,
+  recordRelicForged,
+  recordRunResult,
+} from './ui/codex.js';
 import { sfx } from './audio/sfx.js';
 
 const container = document.getElementById('canvas-container');
@@ -36,9 +50,11 @@ const vfx = new VfxManager(arena.scene);
 let state = null;
 let altars = [];
 let phase = 'prep'; // 'prep' | 'combat' | 'ended'
-let selection = null; // { source: 'bench'|'board', benchIndex?, row?, col?, unit }
+let selection = null;
 let combatSession = null;
 let combatAccumulator = 0;
+let combatSpeed = 1; // 1x | 2x
+let lastCombatSummary = [];
 
 // 場上 3D 棋子實例 Map<visualId, { mesh, targetPos, unitRef }>
 const unitVisuals = new Map();
@@ -92,6 +108,7 @@ function rebuildPrepVisuals() {
       name: hero.name,
       pantheon: hero.pantheon,
       star: unit.star,
+      items: unit.items ?? [],
       side: 'player',
       alive: true,
       hp: hero.maxHp,
@@ -102,7 +119,7 @@ function rebuildPrepVisuals() {
     }));
   }
 
-  // 預覽本關敵軍陣容
+  // 預覽本關敵軍陣容（含第 5、10 關巨型首領）
   const wave = getCurrentWave();
   wave.units.forEach((enemy, idx) => {
     const hero = getHeroById(enemy.heroId);
@@ -111,6 +128,7 @@ function rebuildPrepVisuals() {
       pantheon: hero.pantheon,
       star: enemy.star ?? 1,
       side: 'enemy',
+      isBossUnit: Boolean(enemy.isBossUnit),
     });
     const pos = hexToWorld(enemy.row, enemy.col);
     mesh.position.copy(pos);
@@ -118,13 +136,14 @@ function rebuildPrepVisuals() {
 
     unitVisuals.set(`prep_e_${idx}`, makeVisualRecord(mesh, pos, {
       id: `prep_e_${idx}`,
-      name: hero.name,
+      name: enemy.isBossUnit ? `【首領】${hero.name}` : hero.name,
       pantheon: hero.pantheon,
       star: enemy.star ?? 1,
+      isBossUnit: Boolean(enemy.isBossUnit),
       side: 'enemy',
       alive: true,
-      hp: hero.maxHp,
-      maxHp: hero.maxHp,
+      hp: Math.round(hero.maxHp * (enemy.bossHpMult ?? 1)),
+      maxHp: Math.round(hero.maxHp * (enemy.bossHpMult ?? 1)),
       shield: 0,
       mana: hero.startMana,
       maxMana: hero.maxMana,
@@ -140,6 +159,7 @@ function rebuildCombatVisuals() {
       pantheon: unit.pantheon,
       star: unit.star,
       side: unit.side,
+      isBossUnit: Boolean(unit.isBossUnit),
     });
     const pos = hexToWorld(unit.row, unit.col);
     mesh.position.copy(pos);
@@ -168,19 +188,40 @@ function refreshUI() {
   });
 }
 
+function maybeTriggerOracleBlessing() {
+  if (!shouldTriggerBlessing(state.round, state.triggeredBlessingStages)) return;
+  state.triggeredBlessingStages.push(state.round);
+  const choices = rollBlessingChoices(state.blessings);
+  if (choices.length === 0) return;
+
+  hud.showBlessingModal(choices, (blessingId) => {
+    const res = applyBlessingToState(state, blessingId);
+    if (res.ok) {
+      sfx.playStarUp();
+      recordBlessingChosen(blessingId);
+      hud.showToast(`✨ 獲得神諭賜福：${res.blessing.name}！`, 2600);
+      refreshUI();
+    }
+  });
+}
+
 function startNewMatch() {
   vfx.clearAll();
   state = createInitialGameState();
   state.level = 2; // 首關直接支援 2 名英雄上場，加速爽感
+  // 開局贈送 1 件基礎神材，方便玩家提早體驗神器鍛造
+  grantRandomMaterial(state);
   altars = generateSymmetricAltars({ count: 2 });
   phase = 'prep';
   selection = null;
   combatSession = null;
+  lastCombatSummary = [];
 
   arena.setAltars(altars);
   rebuildPrepVisuals();
   refreshUI();
-  hud.showToast('歡迎來到《諸神弈界》！招募英雄並站上發光神壇靈格開戰');
+  hud.renderDpsMeter([]);
+  hud.showToast('歡迎來到《諸神弈界》10 關諸神試煉！招募英雄並站上神壇靈格開戰');
 }
 
 function handleStartBattle() {
@@ -194,16 +235,21 @@ function handleStartBattle() {
     playerUnits: state.board,
     enemyUnits: wave.units,
     altars,
+    playerBlessings: state.blessings,
   });
 
   rebuildCombatVisuals();
   refreshUI();
+  hud.renderDpsMeter(combatSession.allUnits);
   hud.showToast(`第 ${state.round} 關「${wave.name}」開戰！`, 1800);
 }
 
 function finishCombatRound() {
   const result = getCombatResult(combatSession);
   const won = result.winner === 'player';
+  const clearedWave = getCurrentWave();
+  lastCombatSummary = result.summary;
+  hud.renderDpsMeter(lastCombatSummary);
 
   if (won) {
     sfx.playVictory();
@@ -214,6 +260,7 @@ function finishCombatRound() {
 
   if (state.playerHp <= 0) {
     phase = 'ended';
+    recordRunResult({ stage: state.round, cleared: false });
     refreshUI();
     hud.showEndgame({ victory: false, stage: state.round });
     return;
@@ -221,12 +268,24 @@ function finishCombatRound() {
 
   if (won && state.round >= WAVES.length) {
     phase = 'ended';
+    recordRunResult({ stage: WAVES.length, cleared: true });
     refreshUI();
     hud.showEndgame({ victory: true, stage: WAVES.length });
     return;
   }
 
-  const income = settleRoundEconomy(state, { won });
+  let dropMsg = '';
+  if (clearedWave.dropMaterial) {
+    const mat = grantRandomMaterial(state);
+    dropMsg = ` · 掉落神材【${mat.icon}${mat.name}】`;
+  }
+
+  const blessingMods = aggregateBlessingModifiers(state.blessings);
+  const income = settleRoundEconomy(state, {
+    won,
+    freeRerollBonus: blessingMods.freeRerollPerRound,
+  });
+
   phase = 'prep';
   combatSession = null;
   rebuildPrepVisuals();
@@ -234,20 +293,25 @@ function finishCombatRound() {
 
   hud.showToast(
     won
-      ? `勝利！獲得 +${income.totalIncome} 聖幣（含利息 +${income.interest}）`
-      : `惜敗（-${result.playerDamageTaken} HP），獲得 +${income.totalIncome} 聖幣重整陣容`,
+      ? `勝利！+${income.totalIncome} 聖幣（含息 +${income.interest}）${dropMsg}`
+      : `惜敗（-${result.playerDamageTaken} HP），+${income.totalIncome} 聖幣${dropMsg}`,
     2800
   );
+
+  // 第 2、4、7 關自動彈出「神諭賜福」古石碑三選一
+  maybeTriggerOracleBlessing();
 }
 
 const hud = new HudController({
   onBuyShop(slotIdx) {
     if (phase !== 'prep') return;
+    const boughtHeroId = state.shop[slotIdx]?.heroId;
     const res = buyFromShop(state, slotIdx);
     if (!res.ok) {
       if (res.reason === 'BENCH_FULL') hud.showToast('備戰席已滿！請先上場或出售英雄');
       return;
     }
+    if (boughtHeroId) recordHeroUnlocked(boughtHeroId);
     sfx.playBuy();
 
     if (res.upgrades.length > 0) {
@@ -327,6 +391,54 @@ const hud = new HudController({
 
   onStartBattle: handleStartBattle,
 
+  onToggleSpeed() {
+    combatSpeed = combatSpeed === 1 ? 2 : 1;
+    hud.showToast(`戰鬥倍速已切換為 ${combatSpeed}x`, 1200);
+    return combatSpeed;
+  },
+
+  onOpenForge() {
+    hud.renderForgeModal(state);
+  },
+
+  onForgeRelic(idxA, idxB) {
+    const res = forgeRelic(state, idxA, idxB);
+    if (res.ok) {
+      sfx.playStarUp();
+      recordRelicForged(res.relic.id);
+      hud.showToast(`⚒ 鍛造成功！獲得神器【${res.relic.icon}${res.relic.name}】`, 2400);
+      hud.renderForgeModal(state);
+      refreshUI();
+    }
+  },
+
+  onEquipRelic(relicIdx, instanceId) {
+    if (phase !== 'prep') {
+      hud.showToast('請於備戰階段穿戴神器', 1500);
+      return;
+    }
+    const res = equipRelicToUnit(state, relicIdx, instanceId);
+    if (res.ok) {
+      sfx.playPlace();
+      hud.showToast(`已裝備【${res.relic.icon}${res.relic.name}】`, 1800);
+      rebuildPrepVisuals();
+      hud.renderForgeModal(state);
+      refreshUI();
+    }
+  },
+
+  onOpenCodex() {
+    hud.renderCodexModal(loadCodex());
+  },
+
+  onRefreshDps() {
+    if (phase === 'combat' && combatSession) {
+      hud.renderDpsMeter(combatSession.allUnits);
+    } else {
+      hud.renderDpsMeter(lastCombatSummary);
+    }
+  },
+
   onThemeChange(themeId) {
     arena.setTheme(themeId);
   },
@@ -389,14 +501,17 @@ let totalTime = 0;
 
 function animate() {
   requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.05);
-  totalTime += dt;
+  const rawDt = Math.min(clock.getDelta(), 0.05);
+  const dt = phase === 'combat' ? rawDt * combatSpeed : rawDt;
+  totalTime += rawDt;
 
   // 即時戰鬥邏輯步進與 3D 特效觸發
   if (phase === 'combat' && combatSession) {
     combatAccumulator += dt;
+    let stepped = false;
     while (combatAccumulator >= TICK_SEC && !combatSession.finished) {
       combatAccumulator -= TICK_SEC;
+      stepped = true;
       const tickEvents = stepCombatTick(combatSession);
 
       for (const ev of tickEvents) {
@@ -522,6 +637,10 @@ function animate() {
       }
     }
 
+    if (stepped) {
+      hud.renderDpsMeter(combatSession.allUnits);
+    }
+
     if (combatSession.finished) {
       finishCombatRound();
     }
@@ -597,6 +716,7 @@ function animate() {
       id: u.id,
       name: u.name,
       star: u.star,
+      items: u.items ?? [],
       side: u.side,
       alive: u.alive,
       hp: u.hp,

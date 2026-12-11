@@ -537,6 +537,234 @@ body {
   justify-content: flex-end;
 }
 
+.modal-wide {
+  max-width: 680px;
+  max-height: 86vh;
+  overflow-y: auto;
+}
+
+.modal-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+/* 右側即時戰鬥統計（DPS Meter） */
+.dps-panel {
+  position: fixed;
+  top: 64px;
+  right: 12px;
+  z-index: 15;
+  width: 210px;
+  background: var(--bg-glass);
+  border: 1px solid var(--border-gold);
+  border-radius: 12px;
+  padding: 8px 10px;
+  backdrop-filter: blur(8px);
+}
+
+.dps-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mini-btn {
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-gold);
+  background: rgba(30, 41, 59, 0.85);
+  color: var(--text-main);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.dps-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0;
+}
+
+.dps-tab {
+  flex: 1;
+  padding: 4px 0;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(15, 23, 42, 0.7);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dps-tab.active {
+  background: rgba(250, 204, 21, 0.2);
+  border-color: var(--accent-gold);
+  color: var(--text-main);
+}
+
+.dps-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11px;
+}
+
+.dps-row-top {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 2px;
+}
+
+.dps-bar-bg {
+  height: 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.dps-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f59e0b, #facc15);
+}
+
+/* 神諭賜福石碑三選一 */
+.blessing-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.blessing-tablet {
+  min-height: 156px;
+  padding: 14px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border-gold);
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.98));
+  color: var(--text-main);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.blessing-tablet:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent-gold);
+}
+
+.blessing-tablet.tier-prismatic {
+  border-color: #c084fc;
+  box-shadow: 0 0 18px rgba(192, 132, 252, 0.25);
+}
+
+.blessing-tablet-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--accent-gold);
+  margin-bottom: 6px;
+}
+
+.blessing-tablet-desc {
+  font-size: 12px;
+  color: #e2e8f0;
+  line-height: 1.5;
+}
+
+/* 神器鍛造工坊 */
+.forge-section {
+  margin-bottom: 14px;
+}
+
+.forge-subtitle {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+.forge-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.forge-item-btn {
+  min-width: 112px;
+  min-height: 54px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.9);
+  color: var(--text-main);
+  text-align: left;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.forge-item-btn.selected {
+  border-color: var(--accent-gold);
+  background: rgba(250, 204, 21, 0.18);
+}
+
+.forge-preview {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--accent-gold);
+  background: rgba(250, 204, 21, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.forge-hero-row {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* 圖鑑 */
+.codex-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.codex-summary {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.codex-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 6px;
+}
+
+.codex-tile {
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.75);
+  color: var(--text-muted);
+}
+
+.codex-tile.unlocked {
+  border-color: var(--border-gold);
+  color: var(--text-main);
+  background: rgba(250, 204, 21, 0.12);
+}
+
 /* 手機直向／緊湊模式 <= 780px */
 @media (max-width: 780px) {
   .brand-title {
@@ -551,8 +779,17 @@ body {
     width: 138px;
     max-height: 36vh;
   }
-  .altar-card {
+  .altar-card,
+  .blessing-card {
     display: none;
+  }
+  .dps-panel {
+    top: 58px;
+    right: 6px;
+    width: 152px;
+  }
+  .blessing-choices {
+    grid-template-columns: 1fr;
   }
   .shop-row {
     flex-wrap: wrap;
