@@ -1,5 +1,5 @@
 /**
- * 確定性 6×6 六角格自動戰鬥模擬引擎
+ * 確定性 6×6 六角格自動戰鬥模擬引擎（支援即時步進與離線快速模擬）
  * 純邏輯模組：不依賴 DOM 或 Three.js，可注入 rng 進行 100% 重現測試
  */
 
@@ -7,8 +7,8 @@ import { getHeroById, STAR_MULTIPLIERS } from '../data/heroes.js';
 import { calculateSynergies } from './synergy.js';
 import { findNextStep, hexDistance, hexKey } from './hex.js';
 
-const TICK_SEC = 0.1;
-const MAX_COMBAT_SECONDS = 45;
+export const TICK_SEC = 0.1;
+export const MAX_COMBAT_SECONDS = 45;
 const MOVE_COOLDOWN_SEC = 0.45;
 
 function buildCombatUnit(raw, side, index, synergies, altarByKey) {
@@ -184,13 +184,12 @@ function findNearestEnemy(unit, enemies) {
   return best;
 }
 
-function castSkill(unit, primaryTarget, allies, enemies, events, time) {
+function castSkill(unit, primaryTarget, allies, enemies, tickEvents, time) {
   unit.mana = 0;
   unit.stats.casts += 1;
   const skill = unit.skill;
   const power = Math.round(skill.power * unit.skillMult * (1 + unit.skillPowerPct));
 
-  // 東方天庭共鳴：施放大招獲得短暫閃避
   if (unit.pantheon === 'eastern' && unit.pantheonTier) {
     unit.tempDodgeBonus = Math.max(unit.tempDodgeBonus, unit.pantheonTier.castDodgeBonus);
     unit.tempDodgeTimer = 2.0;
@@ -204,6 +203,8 @@ function castSkill(unit, primaryTarget, allies, enemies, events, time) {
     .filter((e) => e.alive)
     .sort((a, b) => hexDistance(unit, a) - hexDistance(unit, b));
 
+  const targetIds = [];
+
   if (skill.type === 'ally_shield') {
     const shieldAmt = Math.round(skill.shield * unit.skillMult);
     const livingAllies = allies
@@ -212,15 +213,18 @@ function castSkill(unit, primaryTarget, allies, enemies, events, time) {
       .slice(0, skill.targets ?? 2);
     for (const ally of livingAllies) {
       ally.shield += shieldAmt;
+      targetIds.push(ally.id);
     }
   } else if (skill.type === 'single_shield') {
     if (primaryTarget?.alive) {
       applyDamage(unit, primaryTarget, power, { isSkill: true });
+      targetIds.push(primaryTarget.id);
     }
     unit.shield += Math.round(skill.shield * unit.skillMult);
   } else if (skill.type === 'single_heal') {
     if (primaryTarget?.alive) {
       applyDamage(unit, primaryTarget, power, { isSkill: true });
+      targetIds.push(primaryTarget.id);
     }
     healUnit(unit, unit, skill.heal * unit.skillMult);
   } else if (skill.type === 'single_burn') {
@@ -228,11 +232,13 @@ function castSkill(unit, primaryTarget, allies, enemies, events, time) {
       applyDamage(unit, primaryTarget, power, { isSkill: true });
       primaryTarget.burnDps = Math.max(primaryTarget.burnDps, skill.burnDps * unit.skillMult);
       primaryTarget.burnTimer = 3.0;
+      targetIds.push(primaryTarget.id);
     }
   } else if (skill.type === 'aoe_damage' || skill.type === 'aoe_damage_heal') {
     const targets = livingEnemies.slice(0, skill.targets ?? 3);
     for (const target of targets) {
       applyDamage(unit, target, power, { isSkill: true });
+      targetIds.push(target.id);
       if (skill.slowPct) {
         target.slowPct = Math.max(target.slowPct, skill.slowPct);
         target.slowTimer = 2.5;
@@ -245,19 +251,22 @@ function castSkill(unit, primaryTarget, allies, enemies, events, time) {
     }
   }
 
-  events.push({
+  tickEvents.push({
     time: Number(time.toFixed(2)),
     type: 'cast',
     unitId: unit.id,
+    heroId: unit.heroId,
+    pantheon: unit.pantheon,
     skillId: skill.id,
     skillName: skill.name,
+    targetIds,
   });
 }
 
 /**
- * 執行一場完整的自動戰鬥模擬
+ * 建立可逐 tick 推進的戰鬥工作階段（供 3D 即時演出與離線測試共用）
  */
-export function simulateCombat({
+export function createCombatSession({
   playerUnits = [],
   enemyUnits = [],
   altars = [],
@@ -265,7 +274,6 @@ export function simulateCombat({
 } = {}) {
   const playerSynergies = calculateSynergies(playerUnits);
   const enemySynergies = calculateSynergies(enemyUnits);
-
   const altarByKey = new Map(altars.map((a) => [hexKey(a.row, a.col), a]));
 
   const pUnits = playerUnits.map((u, idx) =>
@@ -274,9 +282,7 @@ export function simulateCombat({
   const eUnits = enemyUnits.map((u, idx) =>
     buildCombatUnit(u, 'enemy', idx, enemySynergies, altarByKey)
   );
-
   const allUnits = [...pUnits, ...eUnits];
-  const events = [];
 
   const initialSnapshots = allUnits.map((u) => ({
     id: u.id,
@@ -289,144 +295,180 @@ export function simulateCombat({
     altarId: u.altarId,
   }));
 
-  let elapsed = 0;
-  const maxTicks = Math.round(MAX_COMBAT_SECONDS / TICK_SEC);
+  return {
+    pUnits,
+    eUnits,
+    allUnits,
+    playerSynergies,
+    enemySynergies,
+    initialSnapshots,
+    events: [],
+    elapsed: 0,
+    tickCount: 0,
+    maxTicks: Math.round(MAX_COMBAT_SECONDS / TICK_SEC),
+    finished: false,
+    rng,
+  };
+}
 
-  for (let tick = 0; tick < maxTicks; tick += 1) {
-    const alivePlayers = pUnits.filter((u) => u.alive);
-    const aliveEnemies = eUnits.filter((u) => u.alive);
+/**
+ * 推進一個固定步長（0.1s）的戰鬥邏輯，回傳該步產生的新事件清單
+ */
+export function stepCombatTick(session) {
+  if (session.finished) return [];
 
-    if (alivePlayers.length === 0 || aliveEnemies.length === 0) {
-      break;
+  const alivePlayers = session.pUnits.filter((u) => u.alive);
+  const aliveEnemies = session.eUnits.filter((u) => u.alive);
+  if (alivePlayers.length === 0 || aliveEnemies.length === 0 || session.tickCount >= session.maxTicks) {
+    session.finished = true;
+    return [];
+  }
+
+  session.tickCount += 1;
+  session.elapsed = session.tickCount * TICK_SEC;
+  const tickEvents = [];
+
+  for (const unit of session.allUnits) {
+    if (!unit.alive) continue;
+
+    const allies = unit.side === 'player' ? session.pUnits : session.eUnits;
+    const enemies = unit.side === 'player' ? session.eUnits : session.pUnits;
+    const synergies = unit.side === 'player' ? session.playerSynergies : session.enemySynergies;
+
+    if (unit.tempDodgeTimer > 0) {
+      unit.tempDodgeTimer = Math.max(0, unit.tempDodgeTimer - TICK_SEC);
+      if (unit.tempDodgeTimer === 0) unit.tempDodgeBonus = 0;
+    }
+    if (unit.slowTimer > 0) {
+      unit.slowTimer = Math.max(0, unit.slowTimer - TICK_SEC);
+      if (unit.slowTimer === 0) unit.slowPct = 0;
+    }
+    if (unit.manaPerSec > 0) {
+      unit.mana = Math.min(unit.maxMana, unit.mana + unit.manaPerSec * TICK_SEC);
+    }
+    if (unit.regenMaxHpPctPerSec > 0) {
+      healUnit(unit, unit, unit.maxHp * unit.regenMaxHpPctPerSec * TICK_SEC);
+    }
+    if (unit.burnTimer > 0) {
+      unit.burnTimer = Math.max(0, unit.burnTimer - TICK_SEC);
+      applyDamage(null, unit, unit.burnDps * TICK_SEC, { isSkill: true });
+      if (!unit.alive) continue;
     }
 
-    elapsed = (tick + 1) * TICK_SEC;
+    const target = findNearestEnemy(unit, enemies);
+    if (!target) continue;
 
-    for (const unit of allUnits) {
-      if (!unit.alive) continue;
-
-      const allies = unit.side === 'player' ? pUnits : eUnits;
-      const enemies = unit.side === 'player' ? eUnits : pUnits;
-      const synergies = unit.side === 'player' ? playerSynergies : enemySynergies;
-
-      // 持續狀態與回魔／回血／灼燒
-      if (unit.tempDodgeTimer > 0) {
-        unit.tempDodgeTimer = Math.max(0, unit.tempDodgeTimer - TICK_SEC);
-        if (unit.tempDodgeTimer === 0) unit.tempDodgeBonus = 0;
-      }
-      if (unit.slowTimer > 0) {
-        unit.slowTimer = Math.max(0, unit.slowTimer - TICK_SEC);
-        if (unit.slowTimer === 0) unit.slowPct = 0;
-      }
-      if (unit.manaPerSec > 0) {
-        unit.mana = Math.min(unit.maxMana, unit.mana + unit.manaPerSec * TICK_SEC);
-      }
-      if (unit.regenMaxHpPctPerSec > 0) {
-        healUnit(unit, unit, unit.maxHp * unit.regenMaxHpPctPerSec * TICK_SEC);
-      }
-      if (unit.burnTimer > 0) {
-        unit.burnTimer = Math.max(0, unit.burnTimer - TICK_SEC);
-        applyDamage(null, unit, unit.burnDps * TICK_SEC, { isSkill: true });
-        if (!unit.alive) continue;
-      }
-
-      const target = findNearestEnemy(unit, enemies);
-      if (!target) continue;
-
-      // 滿魔施放大招
-      if (unit.mana >= unit.maxMana) {
-        const beforeKills = unit.stats.kills;
-        castSkill(unit, target, allies, enemies, events, elapsed);
-        if (unit.stats.kills > beforeKills && synergies.pantheons.egyptian?.activeTier) {
-          const healAmt = synergies.pantheons.egyptian.activeTier.onKillTeamHeal;
-          for (const a of allies) {
-            if (a.alive) healUnit(unit, a, healAmt);
-          }
+    if (unit.mana >= unit.maxMana) {
+      const beforeKills = unit.stats.kills;
+      castSkill(unit, target, allies, enemies, tickEvents, session.elapsed);
+      if (unit.stats.kills > beforeKills && synergies.pantheons.egyptian?.activeTier) {
+        const healAmt = synergies.pantheons.egyptian.activeTier.onKillTeamHeal;
+        for (const a of allies) {
+          if (a.alive) healUnit(unit, a, healAmt);
         }
-        continue;
       }
+      continue;
+    }
 
-      const dist = hexDistance(unit, target);
+    const dist = hexDistance(unit, target);
 
-      if (dist <= unit.range) {
-        // 計算即時攻速（阿斯嘉特低血加速、減速 debuff）
-        let effectiveAs = unit.attackSpeed;
-        if (unit.pantheon === 'norse' && unit.pantheonTier) {
-          const missingPct = 1 - unit.hp / unit.maxHp;
-          effectiveAs *= 1 + missingPct * unit.pantheonTier.maxMissingHpAsBonus;
-        }
-        effectiveAs *= 1 - unit.slowPct;
-        const attackInterval = 1 / Math.max(0.25, effectiveAs);
+    if (dist <= unit.range) {
+      let effectiveAs = unit.attackSpeed;
+      if (unit.pantheon === 'norse' && unit.pantheonTier) {
+        const missingPct = 1 - unit.hp / unit.maxHp;
+        effectiveAs *= 1 + missingPct * unit.pantheonTier.maxMissingHpAsBonus;
+      }
+      effectiveAs *= 1 - unit.slowPct;
+      const attackInterval = 1 / Math.max(0.25, effectiveAs);
 
-        unit.attackTimer += TICK_SEC;
-        if (unit.attackTimer >= attackInterval) {
-          unit.attackTimer -= attackInterval;
+      unit.attackTimer += TICK_SEC;
+      if (unit.attackTimer >= attackInterval) {
+        unit.attackTimer -= attackInterval;
 
-          const targetDodge = Math.min(0.65, target.dodge + target.tempDodgeBonus);
-          if (rng() < targetDodge) {
-            events.push({
-              time: Number(elapsed.toFixed(2)),
-              type: 'dodge',
-              attackerId: unit.id,
-              targetId: target.id,
-            });
-            continue;
-          }
-
-          let rawAtk = unit.atk;
-          if (unit.pantheon === 'eastern' && unit.pantheonTier) {
-            rawAtk *= 1 + unit.pantheonTier.bonusAttackDamagePct;
-          }
-          if (rng() < unit.critChance) {
-            rawAtk *= 1.5;
-          }
-
-          const beforeKills = unit.stats.kills;
-          const dealt = applyDamage(unit, target, rawAtk, {
-            isSkill: false,
-            armorPenPct: unit.armorPenPct,
+        const targetDodge = Math.min(0.65, target.dodge + target.tempDodgeBonus);
+        if (session.rng() < targetDodge) {
+          tickEvents.push({
+            time: Number(session.elapsed.toFixed(2)),
+            type: 'dodge',
+            attackerId: unit.id,
+            targetId: target.id,
           });
-          unit.mana = Math.min(unit.maxMana, unit.mana + 10);
+          continue;
+        }
 
-          // 阿斯嘉特吸血
-          if (unit.pantheon === 'norse' && unit.pantheonTier && dealt > 0) {
-            healUnit(unit, unit, dealt * unit.pantheonTier.lifestealPct);
+        let rawAtk = unit.atk;
+        if (unit.pantheon === 'eastern' && unit.pantheonTier) {
+          rawAtk *= 1 + unit.pantheonTier.bonusAttackDamagePct;
+        }
+        const isCrit = session.rng() < unit.critChance;
+        if (isCrit) rawAtk *= 1.5;
+
+        const beforeKills = unit.stats.kills;
+        const dealt = applyDamage(unit, target, rawAtk, {
+          isSkill: false,
+          armorPenPct: unit.armorPenPct,
+        });
+        unit.mana = Math.min(unit.maxMana, unit.mana + 10);
+
+        tickEvents.push({
+          time: Number(session.elapsed.toFixed(2)),
+          type: 'attack',
+          attackerId: unit.id,
+          targetId: target.id,
+          damage: dealt,
+          crit: isCrit,
+          ranged: unit.range > 1,
+        });
+
+        if (unit.pantheon === 'norse' && unit.pantheonTier && dealt > 0) {
+          healUnit(unit, unit, dealt * unit.pantheonTier.lifestealPct);
+        }
+
+        const egyptTier = synergies.pantheons.egyptian?.activeTier ?? null;
+        if (egyptTier) {
+          if (target.alive) {
+            target.burnDps = Math.max(target.burnDps, egyptTier.burnOnAttack);
+            target.burnTimer = Math.max(target.burnTimer, 2.0);
           }
-
-          // 太陽神殿普攻灼燒與擊殺全隊回血
-          const egyptTier = synergies.pantheons.egyptian?.activeTier ?? null;
-          if (egyptTier) {
-            if (target.alive) {
-              target.burnDps = Math.max(target.burnDps, egyptTier.burnOnAttack);
-              target.burnTimer = Math.max(target.burnTimer, 2.0);
-            }
-            if (unit.stats.kills > beforeKills) {
-              for (const a of allies) {
-                if (a.alive) healUnit(unit, a, egyptTier.onKillTeamHeal);
-              }
+          if (unit.stats.kills > beforeKills) {
+            for (const a of allies) {
+              if (a.alive) healUnit(unit, a, egyptTier.onKillTeamHeal);
             }
           }
         }
-      } else {
-        // 六角格 BFS 移動
-        unit.moveTimer += TICK_SEC;
-        if (unit.moveTimer >= MOVE_COOLDOWN_SEC) {
-          unit.moveTimer = 0;
-          const occupied = new Set(
-            allUnits.filter((u) => u.alive && u.id !== unit.id).map((u) => hexKey(u.row, u.col))
-          );
-          const nextStep = findNextStep(unit, target, occupied, unit.range);
-          if (nextStep) {
-            unit.row = nextStep.row;
-            unit.col = nextStep.col;
-          }
+      }
+    } else {
+      unit.moveTimer += TICK_SEC;
+      if (unit.moveTimer >= MOVE_COOLDOWN_SEC) {
+        unit.moveTimer = 0;
+        const occupied = new Set(
+          session.allUnits.filter((u) => u.alive && u.id !== unit.id).map((u) => hexKey(u.row, u.col))
+        );
+        const nextStep = findNextStep(unit, target, occupied, unit.range);
+        if (nextStep) {
+          unit.row = nextStep.row;
+          unit.col = nextStep.col;
         }
       }
     }
   }
 
-  const remainingPlayers = pUnits.filter((u) => u.alive);
-  const remainingEnemies = eUnits.filter((u) => u.alive);
+  for (const ev of tickEvents) {
+    session.events.push(ev);
+  }
+
+  const remP = session.pUnits.filter((u) => u.alive).length;
+  const remE = session.eUnits.filter((u) => u.alive).length;
+  if (remP === 0 || remE === 0 || session.tickCount >= session.maxTicks) {
+    session.finished = true;
+  }
+
+  return tickEvents;
+}
+
+export function getCombatResult(session) {
+  const remainingPlayers = session.pUnits.filter((u) => u.alive);
+  const remainingEnemies = session.eUnits.filter((u) => u.alive);
 
   let winner = 'draw';
   if (remainingPlayers.length > 0 && remainingEnemies.length === 0) {
@@ -441,15 +483,15 @@ export function simulateCombat({
 
   return {
     winner,
-    durationSec: Number(elapsed.toFixed(2)),
+    durationSec: Number(session.elapsed.toFixed(2)),
     playerDamageTaken,
     remainingPlayers: remainingPlayers.length,
     remainingEnemies: remainingEnemies.length,
-    playerSynergies,
-    enemySynergies,
-    initialSnapshots,
-    events,
-    summary: allUnits.map((u) => ({
+    playerSynergies: session.playerSynergies,
+    enemySynergies: session.enemySynergies,
+    initialSnapshots: session.initialSnapshots,
+    events: session.events,
+    summary: session.allUnits.map((u) => ({
       id: u.id,
       heroId: u.heroId,
       name: u.name,
@@ -461,4 +503,15 @@ export function simulateCombat({
       ...u.stats,
     })),
   };
+}
+
+/**
+ * 執行一場完整的自動戰鬥模擬
+ */
+export function simulateCombat(options = {}) {
+  const session = createCombatSession(options);
+  while (!session.finished) {
+    stepCombatTick(session);
+  }
+  return getCombatResult(session);
 }

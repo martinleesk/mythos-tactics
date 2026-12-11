@@ -310,6 +310,57 @@ export function deployFromBench(state, benchIndex, row, col) {
 }
 
 /**
+ * 在玩家半場（row 3..5）移動或互換兩名場上英雄
+ */
+export function moveBoardUnit(state, fromRow, fromCol, toRow, toCol) {
+  if (!isInsideBoard(toRow, toCol, BOARD_ROWS, BOARD_COLS) || toRow < BOARD_ROWS / 2) {
+    return { ok: false, reason: 'INVALID_PLAYER_HEX' };
+  }
+  const sourceIdx = state.board.findIndex((u) => u.row === fromRow && u.col === fromCol);
+  if (sourceIdx === -1) {
+    return { ok: false, reason: 'UNIT_NOT_FOUND' };
+  }
+  if (fromRow === toRow && fromCol === toCol) {
+    return { ok: true, swapped: false };
+  }
+
+  const targetIdx = state.board.findIndex((u) => u.row === toRow && u.col === toCol);
+  if (targetIdx !== -1) {
+    state.board[targetIdx].row = fromRow;
+    state.board[targetIdx].col = fromCol;
+    state.board[sourceIdx].row = toRow;
+    state.board[sourceIdx].col = toCol;
+    return { ok: true, swapped: true };
+  }
+
+  state.board[sourceIdx].row = toRow;
+  state.board[sourceIdx].col = toCol;
+  return { ok: true, swapped: false };
+}
+
+/**
+ * 將場上英雄撤回至備戰席空格
+ */
+export function recallToBench(state, row, col) {
+  const boardIdx = state.board.findIndex((u) => u.row === row && u.col === col);
+  if (boardIdx === -1) {
+    return { ok: false, reason: 'UNIT_NOT_FOUND' };
+  }
+  const emptyBenchIdx = state.bench.findIndex((slot) => slot === null);
+  if (emptyBenchIdx === -1) {
+    return { ok: false, reason: 'BENCH_FULL' };
+  }
+
+  const [removed] = state.board.splice(boardIdx, 1);
+  state.bench[emptyBenchIdx] = {
+    instanceId: removed.instanceId,
+    heroId: removed.heroId,
+    star: removed.star,
+  };
+  return { ok: true, benchIndex: emptyBenchIdx };
+}
+
+/**
  * 回合結算經濟收入（基礎 5 幣 + 利息 + 連勝／連敗 + 勝場 +1 幣 + 自動 +2 經驗＋免費刷新商店）
  */
 export function settleRoundEconomy(state, { won, rng = Math.random } = {}) {
