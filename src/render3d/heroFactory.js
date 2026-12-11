@@ -203,40 +203,95 @@ export function createHeroMesh({ heroId, pantheon, star = 1, side = 'player' }) 
     group.add(ring);
   }
 
+  // 可獨立做待機呼吸、前衝砍擊、躍起大招與陣亡倒下動畫的身體容器
+  const bodyRoot = new THREE.Group();
+  bodyRoot.name = 'bodyRoot';
+  group.add(bodyRoot);
+
   // 風格化低模身軀
   const bodyGeo = new THREE.CylinderGeometry(0.22, 0.34, 0.68, 6);
-  const bodyMat = makeMat(palette.primary, { roughness: 0.5, metalness: 0.2 });
+  const bodyMat = makeMat(palette.primary, { roughness: 0.48, metalness: 0.25 });
   const body = new THREE.Mesh(bodyGeo, bodyMat);
   body.position.y = 0.48;
   body.castShadow = true;
-  group.add(body);
+  bodyRoot.add(body);
+
+  // 神話戰袍披風（增加正背面辨識度與剪影層次）
+  const capeGeo = new THREE.BoxGeometry(0.42, 0.56, 0.06);
+  const capeMat = makeMat(palette.primary, { roughness: 0.7, metalness: 0.1 });
+  const cape = new THREE.Mesh(capeGeo, capeMat);
+  cape.position.set(0, 0.52, -0.25);
+  cape.rotation.x = 0.2;
+  cape.castShadow = true;
+  bodyRoot.add(cape);
 
   // 肩甲／披肩
-  const shoulderGeo = new THREE.CylinderGeometry(0.34, 0.26, 0.16, 6);
-  const shoulderMat = makeMat(palette.accent, { metalness: 0.65, roughness: 0.3 });
+  const shoulderGeo = new THREE.CylinderGeometry(0.35, 0.26, 0.16, 6);
+  const shoulderMat = makeMat(palette.accent, { metalness: 0.68, roughness: 0.28 });
   const shoulder = new THREE.Mesh(shoulderGeo, shoulderMat);
   shoulder.position.y = 0.78;
   shoulder.castShadow = true;
-  group.add(shoulder);
+  bodyRoot.add(shoulder);
 
   // 頭部
   const headGeo = new THREE.DodecahedronGeometry(0.21, 0);
-  const headMat = makeMat(0xf5d6ba, { roughness: 0.65 });
+  const headMat = makeMat(0xf5d6ba, { roughness: 0.62 });
   const head = new THREE.Mesh(headGeo, headMat);
   head.position.y = 1.04;
   head.castShadow = true;
-  group.add(head);
+  bodyRoot.add(head);
+
+  // 發光神目（強化面向與神格感）
+  const eyeGeo = new THREE.BoxGeometry(0.05, 0.03, 0.04);
+  const eyeMat = makeMat(palette.glow, { emissive: palette.glow, emissiveIntensity: 1.4 });
+  for (const sx of [-0.07, 0.07]) {
+    const eye = new THREE.Mesh(eyeGeo, eyeMat);
+    eye.position.set(sx, 1.06, 0.18);
+    bodyRoot.add(eye);
+  }
 
   // 英雄專屬神兵與標誌
-  addSignatureProp(group, heroId, palette);
+  addSignatureProp(bodyRoot, heroId, palette);
+
+  // 記錄各材質初始發光狀態，供受擊閃白後精準還原
+  const flashTargets = [];
+  bodyRoot.traverse((child) => {
+    if (child.isMesh && child.material && child.material.emissive) {
+      flashTargets.push({
+        mat: child.material,
+        origHex: child.material.emissive.getHex(),
+        origIntensity: child.material.emissiveIntensity,
+      });
+    }
+  });
 
   const scale = STAR_SCALE[star] ?? 1.0;
   group.scale.setScalar(scale);
+  group.userData = {
+    bodyRoot,
+    flashTargets,
+    baseScale: scale,
+    animPhase: Math.random() * Math.PI * 2,
+  };
 
   // 面向對手
   group.rotation.y = side === 'player' ? Math.PI : 0;
 
   return group;
+}
+
+export function setHeroHitFlash(group, active) {
+  const targets = group?.userData?.flashTargets;
+  if (!targets) return;
+  for (const t of targets) {
+    if (active) {
+      t.mat.emissive.setHex(0xffffff);
+      t.mat.emissiveIntensity = 0.95;
+    } else {
+      t.mat.emissive.setHex(t.origHex);
+      t.mat.emissiveIntensity = t.origIntensity;
+    }
+  }
 }
 
 export function disposeHeroMesh(group) {

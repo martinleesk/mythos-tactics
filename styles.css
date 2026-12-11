@@ -456,9 +456,28 @@ body {
   font-size: 13px;
   font-weight: 800;
   color: #fef08a;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
   animation: floatUp 0.95s ease-out forwards;
   white-space: nowrap;
+}
+
+.floating-callout.dmg {
+  font-size: 12px;
+  color: #f8fafc;
+  animation-duration: 0.65s;
+}
+
+.floating-callout.crit {
+  font-size: 16px;
+  color: #facc15;
+  text-shadow: 0 0 10px rgba(250, 204, 21, 0.75), 0 2px 6px #000;
+  animation-duration: 0.85s;
+}
+
+.floating-callout.dodge {
+  font-size: 12px;
+  color: #67e8f9;
+  animation-duration: 0.72s;
 }
 
 @keyframes floatUp {

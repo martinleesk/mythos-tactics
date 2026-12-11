@@ -120,9 +120,14 @@ export class Arena3D {
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
     this._pointerDownPos = null;
+    this.shakeTime = 0;
+    this.shakeDuration = 0;
+    this.shakeIntensity = 0;
+    this._shakeOffset = new THREE.Vector3();
 
     this._buildLights();
     this._buildSanctuaryPlatform();
+    this._buildTemplePillars();
     this._buildHexGrid();
     this._buildStarfield();
 
@@ -181,6 +186,53 @@ export class Arena3D {
     group.add(trim);
 
     this.scene.add(group);
+  }
+
+  _buildTemplePillars() {
+    this.pillarFlames = [];
+    const pillarGeo = new THREE.CylinderGeometry(0.32, 0.42, 4.4, 8);
+    const capGeo = new THREE.CylinderGeometry(0.55, 0.36, 0.35, 8);
+    const flameGeo = new THREE.OctahedronGeometry(0.24, 0);
+
+    const pillarMat = new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      roughness: 0.65,
+      metalness: 0.25,
+    });
+    this.pillarFlameMat = new THREE.MeshStandardMaterial({
+      color: PANTHEON_THEMES.greek.trim,
+      emissive: PANTHEON_THEMES.greek.trim,
+      emissiveIntensity: 1.1,
+      roughness: 0.2,
+    });
+
+    const corners = [
+      [-6.8, -5.6],
+      [6.8, -5.6],
+      [-6.8, 5.6],
+      [6.8, 5.6],
+    ];
+
+    for (const [x, z] of corners) {
+      const g = new THREE.Group();
+      g.position.set(x, -0.4, z);
+
+      const shaft = new THREE.Mesh(pillarGeo, pillarMat);
+      shaft.position.y = 1.6;
+      shaft.castShadow = true;
+      g.add(shaft);
+
+      const cap = new THREE.Mesh(capGeo, this.trimMat);
+      cap.position.y = 3.9;
+      g.add(cap);
+
+      const flame = new THREE.Mesh(flameGeo, this.pillarFlameMat);
+      flame.position.y = 4.45;
+      g.add(flame);
+
+      this.pillarFlames.push(flame);
+      this.scene.add(g);
+    }
   }
 
   _buildHexGrid() {
@@ -244,6 +296,10 @@ export class Arena3D {
     this.rimLight.color.setHex(theme.rim);
     this.trimMat.color.setHex(theme.trim);
     this.trimMat.emissive.setHex(theme.trim);
+    if (this.pillarFlameMat) {
+      this.pillarFlameMat.color.setHex(theme.trim);
+      this.pillarFlameMat.emissive.setHex(theme.trim);
+    }
 
     for (const tile of this.tileMeshes) {
       tile.material.color.setHex(tile.userData.isPlayerSide ? theme.playerTile : theme.enemyTile);
@@ -352,10 +408,46 @@ export class Arena3D {
     };
   }
 
+  triggerShake(intensity = 0.2, duration = 0.25) {
+    this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
+    this.shakeDuration = Math.max(this.shakeDuration, duration);
+    this.shakeTime = Math.max(this.shakeTime, duration);
+  }
+
   update(dt, time) {
+    // 還原上一幀的鏡頭震動偏移，避免干擾 OrbitControls
+    if (this._shakeOffset.lengthSq() > 0) {
+      this.camera.position.sub(this._shakeOffset);
+      this._shakeOffset.set(0, 0, 0);
+    }
+
     this.controls.update();
+
+    if (this.shakeTime > 0) {
+      this.shakeTime = Math.max(0, this.shakeTime - dt);
+      const decay = this.shakeDuration > 0 ? this.shakeTime / this.shakeDuration : 0;
+      const amp = this.shakeIntensity * decay;
+      this._shakeOffset.set(
+        (Math.random() - 0.5) * 2 * amp,
+        (Math.random() - 0.5) * 1.4 * amp,
+        (Math.random() - 0.5) * 2 * amp
+      );
+      this.camera.position.add(this._shakeOffset);
+      if (this.shakeTime === 0) {
+        this.shakeIntensity = 0;
+        this.shakeDuration = 0;
+      }
+    }
+
     if (this.stars) {
       this.stars.rotation.y += dt * 0.015;
+    }
+    if (this.pillarFlames) {
+      for (let i = 0; i < this.pillarFlames.length; i += 1) {
+        const f = this.pillarFlames[i];
+        f.rotation.y += dt * 2.0;
+        f.position.y = 4.45 + Math.sin(time * 3.2 + i * 1.3) * 0.1;
+      }
     }
     for (let i = 0; i < this.altarVisuals.length; i += 1) {
       const v = this.altarVisuals[i];
