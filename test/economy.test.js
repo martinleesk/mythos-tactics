@@ -8,6 +8,8 @@ import {
   calculateStreakBonus,
   createInitialGameState,
   deployFromBench,
+  moveBoardUnit,
+  recallToBench,
   rerollShop,
   sellUnit,
   settleRoundEconomy,
@@ -125,4 +127,24 @@ test('deploy, sell, buyXp, and round settlement update state accurately', () => 
   assert.equal(settle.victoryBonus, 1);
   assert.equal(settle.interest, 2); // 25 gold -> +2 interest
   assert.equal(state.round, 2);
+});
+
+test('moveBoardUnit swaps positions and recallToBench returns unit cleanly', () => {
+  const state = createInitialGameState({ rng: makeSeededRng(55) });
+  state.level = 3;
+  state.board = [
+    { instanceId: 1, heroId: 'nezha', star: 1, row: 4, col: 1 },
+    { instanceId: 2, heroId: 'athena', star: 1, row: 4, col: 2 },
+  ];
+
+  const swapRes = moveBoardUnit(state, 4, 1, 4, 2);
+  assert.equal(swapRes.ok, true);
+  assert.equal(swapRes.swapped, true);
+  assert.equal(state.board[0].col, 2);
+  assert.equal(state.board[1].col, 1);
+
+  const recallRes = recallToBench(state, 4, 2);
+  assert.equal(recallRes.ok, true);
+  assert.equal(state.board.length, 1);
+  assert.equal(state.bench[recallRes.benchIndex].heroId, 'nezha');
 });

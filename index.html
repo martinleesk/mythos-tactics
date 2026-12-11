@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>諸神弈界 Mythos Tactics — 3D 世界神話自走棋</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container" aria-label="3D 神殿競技場"></div>
+  <div id="floating-layer" aria-hidden="true"></div>
+
+  <!-- 頂部狀態列 -->
+  <header class="top-bar">
+    <div class="brand-group">
+      <span class="brand-title">諸神弈界</span>
+      <span id="stage-badge" class="pill pill-stage">第 1 / 5 關</span>
+      <span id="phase-badge" class="pill pill-phase">備戰布陣</span>
+    </div>
+
+    <div class="stats-group">
+      <span id="hp-badge" class="pill pill-hp">❤ 100</span>
+      <span id="gold-badge" class="pill pill-gold">✦ 10 聖幣</span>
+      <span id="level-badge" class="pill pill-level">Lv.1 · 上場 0/1</span>
+    </div>
+
+    <div class="utility-group">
+      <select id="theme-select" class="icon-select" aria-label="切換神話主題光影">
+        <option value="greek">奧林匹斯</option>
+        <option value="eastern">東方天庭</option>
+        <option value="norse">阿斯嘉特</option>
+        <option value="egyptian">太陽神殿</option>
+      </select>
+      <button id="mute-btn" class="icon-btn" type="button" title="音效開關">🔊</button>
+      <button id="guide-btn" class="icon-btn" type="button" title="新手引導">?</button>
+    </div>
+  </header>
+
+  <!-- 左側：神裔共鳴＋神壇靈格說明 -->
+  <aside class="side-panel">
+    <section class="panel-card">
+      <h2 class="panel-title">神裔共鳴</h2>
+      <div id="synergy-list" class="synergy-list"></div>
+    </section>
+    <section class="panel-card altar-card">
+      <h2 class="panel-title">本局神壇靈格</h2>
+      <div id="altar-list" class="altar-list"></div>
+    </section>
+  </aside>
+
+  <!-- 選取提示與操作條 -->
+  <div id="selection-bar" class="selection-bar hidden">
+    <span id="selection-text"></span>
+    <div class="selection-actions">
+      <button id="recall-btn" class="btn btn-secondary hidden" type="button">撤回備戰</button>
+      <button id="sell-btn" class="btn btn-danger" type="button">出售</button>
+      <button id="cancel-select-btn" class="btn btn-ghost" type="button">取消</button>
+    </div>
+  </div>
+
+  <!-- 戰鬥結果／系統提示橫幅 -->
+  <div id="toast-banner" class="toast-banner hidden"></div>
+
+  <!-- 底部：備戰席 + 招募商店 + 行動按鈕 -->
+  <footer class="bottom-dock">
+    <div class="bench-row">
+      <div class="bench-label">備戰席</div>
+      <div id="bench-slots" class="bench-slots"></div>
+    </div>
+
+    <div class="shop-row">
+      <div class="action-col">
+        <button id="buy-xp-btn" class="btn btn-secondary action-btn" type="button">升級 (4✦)</button>
+        <button id="reroll-btn" class="btn btn-secondary action-btn" type="button">刷新 (2✦)</button>
+      </div>
+      <div id="shop-cards" class="shop-cards"></div>
+      <button id="battle-btn" class="btn btn-primary battle-btn" type="button">開戰！</button>
+    </div>
+  </footer>
+
+  <!-- 3 步驟新手引導彈窗 -->
+  <div id="guide-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+    <div class="modal-card">
+      <h2 id="guide-title" class="modal-title">諸神弈界 — 3 步驟快速上手</h2>
+      <ol class="guide-steps">
+        <li><strong>步驟 1 · 招募神話英雄：</strong>點擊下方商店卡片消耗「神域聖幣」招募英雄至備戰席；湊齊 <strong>3 名同英雄</strong>將自動觸發 3D 光柱「神格升階」（Ⅰ★ → Ⅱ★★ → Ⅲ★★★）。</li>
+        <li><strong>步驟 2 · 點選上場與神壇靈格：</strong>先點擊備戰席英雄，再點擊藍色己方六角格即可上場（避免拖曳與旋轉鏡頭衝突）。站上<strong>發光神壇靈格</strong>可獲得開戰魔力、攻擊、閃避或回血加成！</li>
+        <li><strong>步驟 3 · 開戰與神裔共鳴：</strong>湊齊 2 / 4 名同神系或同職階英雄可啟動「神裔共鳴」，按右下角<strong>「開戰！」</strong>觀看 3D 諸神對決與大招特效！</li>
+      </ol>
+      <div class="modal-actions">
+        <button id="guide-close-btn" class="btn btn-primary" type="button">開始試煉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 勝負結算彈窗 -->
+  <div id="endgame-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h2 id="endgame-title" class="modal-title"></h2>
+      <p id="endgame-desc" class="modal-desc"></p>
+      <div class="modal-actions">
+        <button id="restart-btn" class="btn btn-primary" type="button">再戰一局</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
