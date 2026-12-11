@@ -33,6 +33,9 @@
     </div>
 
     <div class="utility-group">
+      <button id="speed-btn" class="icon-btn" type="button" title="切換戰鬥倍速">1x</button>
+      <button id="forge-btn" class="icon-btn" type="button" title="神器鍛造">⚒ 0</button>
+      <button id="codex-btn" class="icon-btn" type="button" title="諸神圖鑑">📖</button>
       <select id="theme-select" class="icon-select" aria-label="切換神話主題光影">
         <option value="greek">奧林匹斯</option>
         <option value="eastern">東方天庭</option>
@@ -44,16 +47,36 @@
     </div>
   </header>
 
-  <!-- 左側：神裔共鳴＋神壇靈格說明 -->
+  <!-- 左側：神裔共鳴＋神諭賜福＋神壇靈格說明 -->
   <aside class="side-panel">
     <section class="panel-card">
       <h2 class="panel-title">神裔共鳴</h2>
       <div id="synergy-list" class="synergy-list"></div>
     </section>
+    <section class="panel-card blessing-card">
+      <h2 class="panel-title">神諭賜福</h2>
+      <div id="blessing-list" class="altar-list"></div>
+    </section>
     <section class="panel-card altar-card">
       <h2 class="panel-title">本局神壇靈格</h2>
       <div id="altar-list" class="altar-list"></div>
     </section>
+  </aside>
+
+  <!-- 右側：可摺疊即時戰鬥統計面板（DPS Meter） -->
+  <aside id="dps-panel" class="dps-panel">
+    <div class="dps-header">
+      <span class="panel-title">戰鬥統計</span>
+      <button id="dps-toggle-btn" class="mini-btn" type="button">收起</button>
+    </div>
+    <div id="dps-body" class="dps-body">
+      <div class="dps-tabs">
+        <button class="dps-tab active" data-metric="damageDealt" type="button">傷害</button>
+        <button class="dps-tab" data-metric="damageTaken" type="button">承傷</button>
+        <button class="dps-tab" data-metric="healingDone" type="button">治療</button>
+      </div>
+      <div id="dps-rows" class="dps-rows"></div>
+    </div>
   </aside>
 
   <!-- 選取提示與操作條 -->
@@ -98,6 +121,45 @@
       <div class="modal-actions">
         <button id="guide-close-btn" class="btn btn-primary" type="button">開始試煉</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 神諭賜福（Oracle Blessing）石碑三選一彈窗 -->
+  <div id="blessing-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="blessing-title">
+    <div class="modal-card modal-wide">
+      <h2 id="blessing-title" class="modal-title">✨ 神諭賜福 — 擇一古石碑強化</h2>
+      <div id="blessing-choices" class="blessing-choices"></div>
+    </div>
+  </div>
+
+  <!-- 神器鍛造（Relic Forge）彈窗 -->
+  <div id="forge-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="forge-title">
+    <div class="modal-card modal-wide">
+      <div class="modal-header-row">
+        <h2 id="forge-title" class="modal-title">⚒ 神器鍛造工坊</h2>
+        <button id="forge-close-btn" class="btn btn-ghost" type="button">關閉</button>
+      </div>
+      <div class="forge-section">
+        <h3 class="forge-subtitle">1. 基礎神材（點選 2 件鍛造原創神話神器）</h3>
+        <div id="forge-materials" class="forge-grid"></div>
+        <div id="forge-preview" class="forge-preview hidden"></div>
+      </div>
+      <div class="forge-section">
+        <h3 class="forge-subtitle">2. 已鍛造神器（點選神器再點選英雄穿戴）</h3>
+        <div id="forge-relics" class="forge-grid"></div>
+        <div id="forge-heroes" class="forge-hero-row hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 本機通關與神話圖鑑彈窗 -->
+  <div id="codex-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="codex-title">
+    <div class="modal-card modal-wide">
+      <div class="modal-header-row">
+        <h2 id="codex-title" class="modal-title">📖 諸神弈界 · 本機試煉圖鑑</h2>
+        <button id="codex-close-btn" class="btn btn-ghost" type="button">關閉</button>
+      </div>
+      <div id="codex-content" class="codex-content"></div>
     </div>
   </div>
 

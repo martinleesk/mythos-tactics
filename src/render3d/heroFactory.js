@@ -179,24 +179,24 @@ function addSignatureProp(group, heroId, palette) {
   }
 }
 
-export function createHeroMesh({ heroId, pantheon, star = 1, side = 'player' }) {
+export function createHeroMesh({ heroId, pantheon, star = 1, side = 'player', isBossUnit = false }) {
   const palette = PANTHEON_PALETTE[pantheon] ?? PANTHEON_PALETTE.greek;
   const group = new THREE.Group();
 
   // 陣營底座
-  const baseColor = side === 'player' ? 0x22c55e : 0xef4444;
+  const baseColor = isBossUnit ? 0xf59e0b : (side === 'player' ? 0x22c55e : 0xef4444);
   const baseGeo = new THREE.CylinderGeometry(0.46, 0.52, 0.12, 8);
-  const baseMat = makeMat(baseColor, { emissive: baseColor, emissiveIntensity: 0.25, roughness: 0.4 });
+  const baseMat = makeMat(baseColor, { emissive: baseColor, emissiveIntensity: isBossUnit ? 0.65 : 0.25, roughness: 0.4 });
   const base = new THREE.Mesh(baseGeo, baseMat);
   base.position.y = 0.06;
   base.receiveShadow = true;
   group.add(base);
 
-  // 星級光環
-  if (star >= 2) {
-    const auraColor = STAR_AURA_COLOR[star] ?? 0xfacc15;
-    const ringGeo = new THREE.TorusGeometry(0.54, star === 3 ? 0.05 : 0.032, 8, 20);
-    const ringMat = makeMat(auraColor, { emissive: auraColor, emissiveIntensity: star === 3 ? 1.1 : 0.7 });
+  // 星級／首領光環
+  if (star >= 2 || isBossUnit) {
+    const auraColor = isBossUnit ? 0xff4500 : (STAR_AURA_COLOR[star] ?? 0xfacc15);
+    const ringGeo = new THREE.TorusGeometry(0.56, isBossUnit || star === 3 ? 0.055 : 0.032, 8, 20);
+    const ringMat = makeMat(auraColor, { emissive: auraColor, emissiveIntensity: isBossUnit || star === 3 ? 1.25 : 0.7 });
     const ring = new THREE.Mesh(ringGeo, ringMat);
     ring.rotation.x = Math.PI / 2;
     ring.position.y = 0.13;
@@ -265,7 +265,7 @@ export function createHeroMesh({ heroId, pantheon, star = 1, side = 'player' }) 
     }
   });
 
-  const scale = STAR_SCALE[star] ?? 1.0;
+  const scale = (STAR_SCALE[star] ?? 1.0) * (isBossUnit ? 1.42 : 1.0);
   group.scale.setScalar(scale);
   group.userData = {
     bodyRoot,

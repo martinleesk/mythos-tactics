@@ -55,6 +55,13 @@ export function createInitialGameState({ rng = Math.random } = {}) {
     winStreak: 0,
     lossStreak: 0,
     nextInstanceId: 1,
+    bonusBoardCap: 0,
+    interestCap: 5,
+    freeRerolls: 0,
+    blessings: [],
+    triggeredBlessingStages: [],
+    materials: [],
+    relics: [],
     board: [],
     bench: Array(BENCH_CAPACITY).fill(null),
     shop: [],
@@ -64,8 +71,8 @@ export function createInitialGameState({ rng = Math.random } = {}) {
   return state;
 }
 
-export function calculateInterest(gold) {
-  return Math.min(5, Math.floor(Math.max(0, gold) / 10));
+export function calculateInterest(gold, maxInterest = 5) {
+  return Math.min(maxInterest, Math.floor(Math.max(0, gold) / 10));
 }
 
 export function calculateStreakBonus(streak) {
@@ -134,13 +141,18 @@ export function buyXp(state) {
 }
 
 export function rerollShop(state, { rng = Math.random, free = false } = {}) {
-  const cost = free ? 0 : ROLL_COST;
+  const useFreeToken = !free && (state.freeRerolls ?? 0) > 0;
+  const cost = free || useFreeToken ? 0 : ROLL_COST;
   if (state.gold < cost) {
     return { ok: false, reason: 'INSUFFICIENT_GOLD' };
   }
-  state.gold -= cost;
+  if (useFreeToken) {
+    state.freeRerolls -= 1;
+  } else {
+    state.gold -= cost;
+  }
   state.shop = generateShopOffers(state.level, rng);
-  return { ok: true, shop: state.shop, gold: state.gold };
+  return { ok: true, shop: state.shop, gold: state.gold, usedFreeReroll: useFreeToken };
 }
 
 function getAllOwnedCopies(state, heroId, star) {
@@ -174,6 +186,18 @@ export function tryAutoStarUp(state, heroId) {
 
       const [anchor, second, third] = copies;
       anchor.unit.star = star + 1;
+
+      // 合併裝備（最多保留 3 件，溢出返還神器背包）
+      const combinedItems = [
+        ...(anchor.unit.items ?? []),
+        ...(second.unit.items ?? []),
+        ...(third.unit.items ?? []),
+      ];
+      anchor.unit.items = combinedItems.slice(0, 3);
+      if (combinedItems.length > 3) {
+        if (!Array.isArray(state.relics)) state.relics = [];
+        state.relics.push(...combinedItems.slice(3));
+      }
 
       // 移除另外兩隻（若在 board，需從後往前刪避免索引偏移）
       const toRemove = [second, third];
@@ -300,7 +324,7 @@ export function deployFromBench(state, benchIndex, row, col) {
     return { ok: true, swapped: true };
   }
 
-  if (state.board.length >= state.level) {
+  if (state.board.length >= state.level + (state.bonusBoardCap ?? 0)) {
     return { ok: false, reason: 'BOARD_CAP_REACHED' };
   }
 
@@ -363,9 +387,9 @@ export function recallToBench(state, row, col) {
 /**
  * 回合結算經濟收入（基礎 5 幣 + 利息 + 連勝／連敗 + 勝場 +1 幣 + 自動 +2 經驗＋免費刷新商店）
  */
-export function settleRoundEconomy(state, { won, rng = Math.random } = {}) {
+export function settleRoundEconomy(state, { won, rng = Math.random, freeRerollBonus = 0 } = {}) {
   const baseIncome = 5;
-  const interest = calculateInterest(state.gold);
+  const interest = calculateInterest(state.gold, state.interestCap ?? 5);
 
   if (won) {
     state.winStreak += 1;
@@ -381,6 +405,9 @@ export function settleRoundEconomy(state, { won, rng = Math.random } = {}) {
 
   state.gold += totalIncome;
   state.round += 1;
+  if (freeRerollBonus > 0) {
+    state.freeRerolls = (state.freeRerolls ?? 0) + freeRerollBonus;
+  }
   addXp(state, 2);
   state.shop = generateShopOffers(state.level, rng);
 

@@ -1,9 +1,11 @@
 /**
- * 2D HUD、商店、備戰席、浮動血條與 3 步驟新手引導
+ * 2D HUD、商店、備戰席、浮動血條、神諭賜福三選一、神器鍛造、DPS 統計面板與圖鑑
  */
 
-import { getHeroById } from '../data/heroes.js';
+import { HEROES, getHeroById } from '../data/heroes.js';
 import { PANTHEON_SYNERGIES, ROLE_SYNERGIES } from '../data/synergies.js';
+import { getBlessingById } from '../data/blessings.js';
+import { findRelicByMaterials, MATERIALS, RELICS, RELIC_MAP } from '../data/relics.js';
 import { calculateInterest, calculateSellValue } from '../engine/economy.js';
 
 const ALTAR_DESC = Object.freeze({
@@ -25,6 +27,7 @@ export class HudController {
     this.elGold = document.getElementById('gold-badge');
     this.elLevel = document.getElementById('level-badge');
     this.elSynergy = document.getElementById('synergy-list');
+    this.elBlessings = document.getElementById('blessing-list');
     this.elAltars = document.getElementById('altar-list');
     this.elBench = document.getElementById('bench-slots');
     this.elShop = document.getElementById('shop-cards');
@@ -39,9 +42,34 @@ export class HudController {
     this.elBuyXpBtn = document.getElementById('buy-xp-btn');
     this.elRerollBtn = document.getElementById('reroll-btn');
     this.elBattleBtn = document.getElementById('battle-btn');
+    this.elSpeedBtn = document.getElementById('speed-btn');
+    this.elForgeBtn = document.getElementById('forge-btn');
+    this.elCodexBtn = document.getElementById('codex-btn');
     this.elThemeSelect = document.getElementById('theme-select');
     this.elMuteBtn = document.getElementById('mute-btn');
     this.elGuideBtn = document.getElementById('guide-btn');
+
+    this.elDpsBody = document.getElementById('dps-body');
+    this.elDpsToggleBtn = document.getElementById('dps-toggle-btn');
+    this.elDpsRows = document.getElementById('dps-rows');
+    this.dpsMetric = 'damageDealt';
+    this.dpsCollapsed = false;
+
+    this.elBlessingModal = document.getElementById('blessing-modal');
+    this.elBlessingChoices = document.getElementById('blessing-choices');
+
+    this.elForgeModal = document.getElementById('forge-modal');
+    this.elForgeCloseBtn = document.getElementById('forge-close-btn');
+    this.elForgeMaterials = document.getElementById('forge-materials');
+    this.elForgePreview = document.getElementById('forge-preview');
+    this.elForgeRelics = document.getElementById('forge-relics');
+    this.elForgeHeroes = document.getElementById('forge-heroes');
+    this.selectedMaterialIndices = [];
+    this.selectedRelicIndex = null;
+
+    this.elCodexModal = document.getElementById('codex-modal');
+    this.elCodexCloseBtn = document.getElementById('codex-close-btn');
+    this.elCodexContent = document.getElementById('codex-content');
 
     this.elToast = document.getElementById('toast-banner');
     this.elGuideModal = document.getElementById('guide-modal');
@@ -65,6 +93,18 @@ export class HudController {
     this.elSellBtn.addEventListener('click', () => this.cb.onSellSelected());
     this.elCancelSelectBtn.addEventListener('click', () => this.cb.onCancelSelection());
     this.elThemeSelect.addEventListener('change', (e) => this.cb.onThemeChange(e.target.value));
+    this.elSpeedBtn.addEventListener('click', () => {
+      const speed = this.cb.onToggleSpeed();
+      this.elSpeedBtn.textContent = `${speed}x`;
+    });
+    this.elForgeBtn.addEventListener('click', () => {
+      this.selectedMaterialIndices = [];
+      this.selectedRelicIndex = null;
+      this.cb.onOpenForge();
+    });
+    this.elForgeCloseBtn.addEventListener('click', () => this.elForgeModal.classList.add('hidden'));
+    this.elCodexBtn.addEventListener('click', () => this.cb.onOpenCodex());
+    this.elCodexCloseBtn.addEventListener('click', () => this.elCodexModal.classList.add('hidden'));
     this.elMuteBtn.addEventListener('click', () => {
       const muted = this.cb.onToggleMute();
       this.elMuteBtn.textContent = muted ? '🔇' : '🔊';
@@ -77,6 +117,20 @@ export class HudController {
     this.elRestartBtn.addEventListener('click', () => {
       this.elEndgameModal.classList.add('hidden');
       this.cb.onRestart();
+    });
+
+    this.elDpsToggleBtn.addEventListener('click', () => {
+      this.dpsCollapsed = !this.dpsCollapsed;
+      this.elDpsBody.classList.toggle('hidden', this.dpsCollapsed);
+      this.elDpsToggleBtn.textContent = this.dpsCollapsed ? '展開' : '收起';
+    });
+    document.querySelectorAll('.dps-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.dpsMetric = btn.dataset.metric;
+        document.querySelectorAll('.dps-tab').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.cb.onRefreshDps();
+      });
     });
   }
 
@@ -104,25 +158,191 @@ export class HudController {
   }
 
   showEndgame({ victory, stage }) {
-    this.elEndgameTitle.textContent = victory ? '🏆 諸神試煉通關！' : '⚔ 試煉落幕';
+    this.elEndgameTitle.textContent = victory ? '🏆 10 關諸神試煉通關！' : '⚔ 試煉落幕';
     this.elEndgameDesc.textContent = victory
-      ? `恭喜制霸全部 ${stage} 關諸神試煉！你可以立刻再戰一局，嘗試不同神系共鳴與神壇靈格站位。`
-      : `你在第 ${stage} 關倒下了。善用「神壇靈格」加成與三合一升階，再挑戰一次吧！`;
+      ? `恭喜擊敗終極首領「創世太陽神·拉」，制霸全部 ${stage} 關諸神試煉！進度已收錄至本機圖鑑。`
+      : `你在第 ${stage} 關倒下了。善用「神諭賜福」「神器鍛造」與「神壇靈格」站位，再挑戰一次吧！`;
     this.elEndgameModal.classList.remove('hidden');
+  }
+
+  showBlessingModal(choices, onPick) {
+    this.elBlessingChoices.innerHTML = '';
+    for (const b of choices) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `blessing-tablet tier-${b.tier}`;
+      btn.innerHTML = `
+        <div>
+          <div class="blessing-tablet-name">${b.name}</div>
+          <div class="blessing-tablet-desc">${b.desc}</div>
+        </div>
+        <div class="shop-card-skill">點擊接受賜福</div>
+      `;
+      btn.addEventListener('click', () => {
+        this.elBlessingModal.classList.add('hidden');
+        onPick(b.id);
+      });
+      this.elBlessingChoices.appendChild(btn);
+    }
+    this.elBlessingModal.classList.remove('hidden');
+  }
+
+  renderForgeModal(state) {
+    this.elForgeMaterials.innerHTML = '';
+    if (state.materials.length === 0) {
+      this.elForgeMaterials.innerHTML = '<div class="altar-item">尚無神材（通關第 1、3、5、6、8、9 關或選擇神匠賜福可獲得）</div>';
+    } else {
+      state.materials.forEach((matId, idx) => {
+        const mat = MATERIALS[matId];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isSel = this.selectedMaterialIndices.includes(idx);
+        btn.className = `forge-item-btn ${isSel ? 'selected' : ''}`;
+        btn.innerHTML = `<strong>${mat.icon} ${mat.name}</strong><br><small>${mat.desc}</small>`;
+        btn.addEventListener('click', () => {
+          if (isSel) {
+            this.selectedMaterialIndices = this.selectedMaterialIndices.filter((i) => i !== idx);
+          } else if (this.selectedMaterialIndices.length < 2) {
+            this.selectedMaterialIndices.push(idx);
+          } else {
+            this.selectedMaterialIndices = [this.selectedMaterialIndices[1], idx];
+          }
+          this.renderForgeModal(state);
+        });
+        this.elForgeMaterials.appendChild(btn);
+      });
+    }
+
+    if (this.selectedMaterialIndices.length === 2) {
+      const [iA, iB] = this.selectedMaterialIndices;
+      const preview = findRelicByMaterials(state.materials[iA], state.materials[iB]);
+      if (preview) {
+        this.elForgePreview.classList.remove('hidden');
+        this.elForgePreview.innerHTML = `
+          <div><strong>${preview.icon} ${preview.name}</strong> — ${preview.desc}</div>
+          <button id="confirm-forge-btn" class="btn btn-primary" type="button">鍛造神器</button>
+        `;
+        document.getElementById('confirm-forge-btn').addEventListener('click', () => {
+          this.selectedMaterialIndices = [];
+          this.cb.onForgeRelic(iA, iB);
+        });
+      }
+    } else {
+      this.elForgePreview.classList.add('hidden');
+    }
+
+    this.elForgeRelics.innerHTML = '';
+    if (state.relics.length === 0) {
+      this.elForgeRelics.innerHTML = '<div class="altar-item">尚無已鍛造神器</div>';
+    } else {
+      state.relics.forEach((relicId, idx) => {
+        const r = RELIC_MAP[relicId];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `forge-item-btn ${this.selectedRelicIndex === idx ? 'selected' : ''}`;
+        btn.innerHTML = `<strong>${r.icon} ${r.name}</strong><br><small>${r.desc}</small>`;
+        btn.addEventListener('click', () => {
+          this.selectedRelicIndex = this.selectedRelicIndex === idx ? null : idx;
+          this.renderForgeModal(state);
+        });
+        this.elForgeRelics.appendChild(btn);
+      });
+    }
+
+    const ownedHeroes = [...state.board, ...state.bench.filter(Boolean)];
+    if (this.selectedRelicIndex !== null && ownedHeroes.length > 0) {
+      this.elForgeHeroes.classList.remove('hidden');
+      this.elForgeHeroes.innerHTML = '';
+      for (const u of ownedHeroes) {
+        const hero = getHeroById(u.heroId);
+        const count = (u.items ?? []).length;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-secondary';
+        btn.disabled = count >= 3;
+        btn.textContent = `${hero.name} ${STAR_TEXT[u.star]} (${count}/3)`;
+        btn.addEventListener('click', () => {
+          const rIdx = this.selectedRelicIndex;
+          this.selectedRelicIndex = null;
+          this.cb.onEquipRelic(rIdx, u.instanceId);
+        });
+        this.elForgeHeroes.appendChild(btn);
+      }
+    } else {
+      this.elForgeHeroes.classList.add('hidden');
+    }
+
+    this.elForgeModal.classList.remove('hidden');
+  }
+
+  renderCodexModal(codex) {
+    this.elCodexContent.innerHTML = `
+      <div class="codex-summary">
+        <span class="pill">最高關卡：第 ${codex.bestStage} / 10 關</span>
+        <span class="pill pill-gold">總通關次數：${codex.totalClears}</span>
+        <span class="pill">挑戰次數：${codex.totalRuns}</span>
+      </div>
+      <div>
+        <h3 class="forge-subtitle">世界神話英雄圖鑑（${codex.heroes.length} / ${HEROES.length}）</h3>
+        <div class="codex-grid">
+          ${HEROES.map((h) => {
+            const ok = codex.heroes.includes(h.id);
+            return `<div class="codex-tile ${ok ? 'unlocked' : ''}">${ok ? h.name : '???'} (${h.cost}✦)</div>`;
+          }).join('')}
+        </div>
+      </div>
+      <div>
+        <h3 class="forge-subtitle">原創神話神器圖鑑（${codex.relics.length} / ${RELICS.length}）</h3>
+        <div class="codex-grid">
+          ${RELICS.map((r) => {
+            const ok = codex.relics.includes(r.id);
+            return `<div class="codex-tile ${ok ? 'unlocked' : ''}">${ok ? `${r.icon} ${r.name}` : '???'}</div>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+    this.elCodexModal.classList.remove('hidden');
+  }
+
+  renderDpsMeter(units = []) {
+    const playerUnits = units
+      .filter((u) => u.side === 'player')
+      .map((u) => ({
+        name: u.name,
+        val: Math.round(u.stats?.[this.dpsMetric] ?? u[this.dpsMetric] ?? 0),
+      }))
+      .sort((a, b) => b.val - a.val);
+
+    if (playerUnits.length === 0) {
+      this.elDpsRows.innerHTML = '<div class="altar-item">開戰後即時顯示統計</div>';
+      return;
+    }
+    const maxVal = Math.max(1, playerUnits[0].val);
+    this.elDpsRows.innerHTML = playerUnits.map((row) => `
+      <div>
+        <div class="dps-row-top"><span>${row.name}</span><span>${row.val}</span></div>
+        <div class="dps-bar-bg"><div class="dps-bar-fill" style="width:${Math.round((row.val / maxVal) * 100)}%"></div></div>
+      </div>
+    `).join('');
   }
 
   renderState({ state, phase, totalStages, synergies, altars, selection }) {
     const isPrep = phase === 'prep';
-    const interest = calculateInterest(state.gold);
+    const interest = calculateInterest(state.gold, state.interestCap ?? 5);
+    const maxBoard = state.level + (state.bonusBoardCap ?? 0);
 
     this.elStage.textContent = `第 ${Math.min(state.round, totalStages)} / ${totalStages} 關`;
     this.elPhase.textContent = isPrep ? '備戰布陣' : '自動戰鬥中';
     this.elHp.textContent = `❤ ${state.playerHp}`;
     this.elGold.textContent = `✦ ${state.gold} 聖幣 (+${interest}息)`;
-    this.elLevel.textContent = `Lv.${state.level} · 上場 ${state.board.length}/${state.level}`;
+    this.elLevel.textContent = `Lv.${state.level} · 上場 ${state.board.length}/${maxBoard}`;
+    this.elForgeBtn.textContent = `⚒ ${state.materials.length + state.relics.length}`;
 
     this.elBuyXpBtn.disabled = !isPrep || state.gold < 4;
-    this.elRerollBtn.disabled = !isPrep || state.gold < 2;
+    this.elRerollBtn.disabled = !isPrep || (state.gold < 2 && (state.freeRerolls ?? 0) <= 0);
+    this.elRerollBtn.textContent = (state.freeRerolls ?? 0) > 0
+      ? `免費刷新 (${state.freeRerolls})`
+      : '刷新 (2✦)';
     this.elBattleBtn.disabled = !isPrep || state.board.length === 0;
 
     // 共鳴列表
@@ -140,7 +360,15 @@ export class HudController {
           </div>
         `).join('');
 
-    // 本局神壇靈格（去重顯示玩家半場）
+    // 已選神諭賜福
+    this.elBlessings.innerHTML = state.blessings.length === 0
+      ? '<div class="altar-item">第 2、4、7 關觸發三選一</div>'
+      : state.blessings.map((id) => {
+          const b = getBlessingById(id);
+          return `<div class="altar-item">✨ ${b?.name ?? id}</div>`;
+        }).join('');
+
+    // 本局神壇靈格
     const uniqueTypes = [...new Set(altars.filter((a) => a.side === 'player').map((a) => a.typeId))];
     this.elAltars.innerHTML = uniqueTypes.map((typeId) => {
       const info = ALTAR_DESC[typeId] ?? { color: '#facc15', text: typeId };
@@ -156,7 +384,8 @@ export class HudController {
       btn.className = `bench-slot ${unit ? '' : 'empty'} ${isSelected ? 'selected' : ''}`;
       if (unit) {
         const hero = getHeroById(unit.heroId);
-        btn.innerHTML = `<strong>${hero.name}</strong><span>${STAR_TEXT[unit.star] ?? '★'}</span>`;
+        const icons = (unit.items ?? []).map((id) => RELIC_MAP[id]?.icon ?? '').join('');
+        btn.innerHTML = `<strong>${hero.name}${icons}</strong><span>${STAR_TEXT[unit.star] ?? '★'}</span>`;
         btn.addEventListener('click', () => this.cb.onSelectBench(idx));
       } else {
         btn.textContent = '空位';
@@ -221,7 +450,8 @@ export class HudController {
 
       el.style.left = `${u.x}px`;
       el.style.top = `${u.y}px`;
-      el.querySelector('.unit-bar-name').textContent = `${u.name} ${STAR_TEXT[u.star] ?? '★'}`;
+      const icons = (u.items ?? []).map((id) => RELIC_MAP[id]?.icon ?? '').join('');
+      el.querySelector('.unit-bar-name').textContent = `${u.name} ${STAR_TEXT[u.star] ?? '★'}${icons}`;
 
       const hpEl = el.querySelector('.bar-hp');
       hpEl.className = `bar-hp ${u.side === 'enemy' ? 'enemy' : ''}`;

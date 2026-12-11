@@ -4,6 +4,8 @@
  */
 
 import { getHeroById, STAR_MULTIPLIERS } from '../data/heroes.js';
+import { getItemById } from '../data/relics.js';
+import { aggregateBlessingModifiers } from './blessings.js';
 import { calculateSynergies } from './synergy.js';
 import { findNextStep, hexDistance, hexKey } from './hex.js';
 
@@ -11,7 +13,7 @@ export const TICK_SEC = 0.1;
 export const MAX_COMBAT_SECONDS = 45;
 const MOVE_COOLDOWN_SEC = 0.45;
 
-function buildCombatUnit(raw, side, index, synergies, altarByKey) {
+function buildCombatUnit(raw, side, index, synergies, altarByKey, blessingMods = null) {
   const hero = getHeroById(raw.heroId);
   if (!hero) {
     throw new Error(`Unknown heroId: ${raw.heroId}`);
@@ -23,8 +25,9 @@ function buildCombatUnit(raw, side, index, synergies, altarByKey) {
   const roleTier = synergies.roles[hero.role]?.activeTier ?? null;
   const altar = altarByKey.get(hexKey(raw.row, raw.col)) ?? null;
 
-  let maxHp = Math.round(hero.maxHp * mult.hp);
-  let atk = Math.round(hero.atk * mult.atk);
+  let maxHp = Math.round(hero.maxHp * mult.hp * (raw.bossHpMult ?? 1));
+  let atk = Math.round(hero.atk * mult.atk * (raw.bossAtkMult ?? 1));
+  let armor = hero.armor;
   let attackSpeed = hero.attackSpeed;
   let dodge = 0;
   let critChance = 0.05;
@@ -35,6 +38,7 @@ function buildCombatUnit(raw, side, index, synergies, altarByKey) {
   let skillPowerPct = 0;
   let manaPerSec = 0;
   let regenMaxHpPctPerSec = 0;
+  let extraLifestealPct = 0;
 
   // 職階共鳴加成
   if (roleTier) {
@@ -59,29 +63,76 @@ function buildCombatUnit(raw, side, index, synergies, altarByKey) {
     shield += Math.round(maxHp * greekTier.startShieldPct);
   }
 
-  // 神壇靈格開戰加成
+  // 神壇靈格開戰加成（支援「神壇倍增」賜福）
+  const altarMult = side === 'player' && blessingMods ? blessingMods.altarMultiplier : 1;
   if (altar) {
-    if (altar.startManaBonus) mana = Math.min(hero.maxMana, mana + altar.startManaBonus);
-    if (altar.dodgeBonus) dodge += altar.dodgeBonus;
-    if (altar.atkBonusPct) atk = Math.round(atk * (1 + altar.atkBonusPct));
-    if (altar.regenMaxHpPctPerSec) regenMaxHpPctPerSec += altar.regenMaxHpPctPerSec;
+    if (altar.startManaBonus) mana = Math.min(hero.maxMana, mana + Math.round(altar.startManaBonus * altarMult));
+    if (altar.dodgeBonus) dodge += altar.dodgeBonus * altarMult;
+    if (altar.atkBonusPct) atk = Math.round(atk * (1 + altar.atkBonusPct * altarMult));
+    if (altar.regenMaxHpPctPerSec) regenMaxHpPctPerSec += altar.regenMaxHpPctPerSec * altarMult;
+  }
+
+  // 神諭賜福（Oracle Blessing）隊伍加成
+  if (side === 'player' && blessingMods) {
+    if (blessingMods.teamMaxHpPct) maxHp = Math.round(maxHp * (1 + blessingMods.teamMaxHpPct));
+    if (blessingMods.teamAtkPct) atk = Math.round(atk * (1 + blessingMods.teamAtkPct));
+    if (blessingMods.pantheonAtkBonus[hero.pantheon]) {
+      atk = Math.round(atk * (1 + blessingMods.pantheonAtkBonus[hero.pantheon]));
+    }
+    if (star >= 2) {
+      if (blessingMods.highStarHpPct) maxHp = Math.round(maxHp * (1 + blessingMods.highStarHpPct));
+      if (blessingMods.highStarAtkPct) atk = Math.round(atk * (1 + blessingMods.highStarAtkPct));
+    }
+    if (blessingMods.teamStartShield) shield += blessingMods.teamStartShield;
+    if (blessingMods.teamStartMana) mana = Math.min(hero.maxMana, mana + blessingMods.teamStartMana);
+    if (blessingMods.teamAttackSpeedPct) attackSpeed *= 1 + blessingMods.teamAttackSpeedPct;
+    if (blessingMods.teamDodgeBonus) dodge += blessingMods.teamDodgeBonus;
+    if (blessingMods.teamCritChance) critChance += blessingMods.teamCritChance;
+    if (blessingMods.teamDamageReductionPct) damageReductionPct += blessingMods.teamDamageReductionPct;
+    if (blessingMods.teamManaPerSec) manaPerSec += blessingMods.teamManaPerSec;
+    if (blessingMods.teamSkillPowerPct) skillPowerPct += blessingMods.teamSkillPowerPct;
+    if (blessingMods.teamRegenPctPerSec) regenMaxHpPctPerSec += blessingMods.teamRegenPctPerSec;
+    if (blessingMods.teamLifestealPct) extraLifestealPct += blessingMods.teamLifestealPct;
+  }
+
+  // 神器與神材裝備加成（Relic Forge）
+  const items = Array.isArray(raw.items) ? raw.items : [];
+  for (const itemId of items) {
+    const item = getItemById(itemId);
+    if (!item?.stats) continue;
+    const s = item.stats;
+    if (s.flatHp) maxHp += s.flatHp;
+    if (s.flatAtk) atk += s.flatAtk;
+    if (s.flatArmor) armor += s.flatArmor;
+    if (s.startShield) shield += s.startShield;
+    if (s.startMana) mana = Math.min(hero.maxMana, mana + s.startMana);
+    if (s.attackSpeedPct) attackSpeed *= 1 + s.attackSpeedPct;
+    if (s.dodgeBonus) dodge += s.dodgeBonus;
+    if (s.critChance) critChance += s.critChance;
+    if (s.armorPenPct) armorPenPct += s.armorPenPct;
+    if (s.manaPerSec) manaPerSec += s.manaPerSec;
+    if (s.skillPowerPct) skillPowerPct += s.skillPowerPct;
+    if (s.regenPctPerSec) regenMaxHpPctPerSec += s.regenPctPerSec;
+    if (s.lifestealPct) extraLifestealPct += s.lifestealPct;
   }
 
   return {
     id: `${side}_${hero.id}_${index}`,
     heroId: hero.id,
-    name: hero.name,
+    name: raw.isBossUnit ? `【首領】${hero.name}` : hero.name,
     pantheon: hero.pantheon,
     role: hero.role,
     side,
     star,
+    isBossUnit: Boolean(raw.isBossUnit),
+    items: [...items],
     row: raw.row,
     col: raw.col,
     maxHp,
     hp: maxHp,
     shield,
     atk,
-    armor: hero.armor,
+    armor,
     attackSpeed,
     range: hero.range,
     mana,
@@ -95,6 +146,7 @@ function buildCombatUnit(raw, side, index, synergies, altarByKey) {
     skillPowerPct,
     manaPerSec,
     regenMaxHpPctPerSec,
+    extraLifestealPct,
     slowTimer: 0,
     slowPct: 0,
     burnTimer: 0,
@@ -270,17 +322,19 @@ export function createCombatSession({
   playerUnits = [],
   enemyUnits = [],
   altars = [],
+  playerBlessings = [],
   rng = Math.random,
 } = {}) {
   const playerSynergies = calculateSynergies(playerUnits);
   const enemySynergies = calculateSynergies(enemyUnits);
   const altarByKey = new Map(altars.map((a) => [hexKey(a.row, a.col), a]));
+  const blessingMods = aggregateBlessingModifiers(playerBlessings);
 
   const pUnits = playerUnits.map((u, idx) =>
-    buildCombatUnit(u, 'player', idx, playerSynergies, altarByKey)
+    buildCombatUnit(u, 'player', idx, playerSynergies, altarByKey, blessingMods)
   );
   const eUnits = enemyUnits.map((u, idx) =>
-    buildCombatUnit(u, 'enemy', idx, enemySynergies, altarByKey)
+    buildCombatUnit(u, 'enemy', idx, enemySynergies, altarByKey, null)
   );
   const allUnits = [...pUnits, ...eUnits];
 
@@ -420,8 +474,12 @@ export function stepCombatTick(session) {
           ranged: unit.range > 1,
         });
 
-        if (unit.pantheon === 'norse' && unit.pantheonTier && dealt > 0) {
-          healUnit(unit, unit, dealt * unit.pantheonTier.lifestealPct);
+        // 阿斯嘉特吸血＋賜福／神器吸血
+        const totalLifesteal =
+          ((unit.pantheon === 'norse' && unit.pantheonTier) ? unit.pantheonTier.lifestealPct : 0) +
+          (unit.extraLifestealPct ?? 0);
+        if (totalLifesteal > 0 && dealt > 0) {
+          healUnit(unit, unit, dealt * totalLifesteal);
         }
 
         const egyptTier = synergies.pantheons.egyptian?.activeTier ?? null;
