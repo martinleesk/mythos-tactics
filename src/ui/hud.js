@@ -47,6 +47,8 @@ export class HudController {
     this.elForgeBtn = document.getElementById('forge-btn');
     this.elCodexBtn = document.getElementById('codex-btn');
     this.elCinematicBtn = document.getElementById('cinematic-btn');
+    this.elBgmBtn = document.getElementById('bgm-btn');
+    this.elInstallBtn = document.getElementById('install-btn');
     this.elThemeSelect = document.getElementById('theme-select');
     this.elMuteBtn = document.getElementById('mute-btn');
     this.elGuideBtn = document.getElementById('guide-btn');
@@ -107,6 +109,12 @@ export class HudController {
       const enabled = this.cb.onToggleCinematic();
       this.elCinematicBtn.style.opacity = enabled ? '1' : '0.45';
     });
+    this.elBgmBtn.style.opacity = '0.5';
+    this.elBgmBtn.addEventListener('click', () => {
+      const playing = this.cb.onToggleBgm();
+      this.elBgmBtn.style.opacity = playing ? '1' : '0.5';
+    });
+    this.elInstallBtn.addEventListener('click', () => this.cb.onInstallPwa());
     this.elSpectateResetBtn.addEventListener('click', () => this.cb.onSpectate(null));
     this.elSpeedBtn.addEventListener('click', () => {
       const speed = this.cb.onToggleSpeed();
