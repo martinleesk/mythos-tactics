@@ -1,0 +1,19 @@
+{
+  "name": "諸神弈界 Mythos Tactics",
+  "short_name": "諸神弈界",
+  "description": "100% 原創世界神話 3D 自走棋 — 跨神系諸神組隊 × 3D 神壇靈格站位博弈",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1224",
+  "theme_color": "#0b1224",
+  "icons": [
+    {
+      "src": "./assets/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

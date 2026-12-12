@@ -1,15 +1,22 @@
 /**
- * 零素材 Web Audio API 合成音效引擎
+ * 零素材 Web Audio API 合成音效與動態神話氛圍 BGM 引擎
+ * 支援備戰（空靈五聲豎琴）與戰鬥（史詩節奏和弦）雙模式切換，獨立音樂／音效開關
  */
+
+const PREP_SCALE = [293.66, 329.63, 392.0, 440.0, 523.25, 587.33]; // D 五聲音階
+const COMBAT_BASS = [146.83, 146.83, 174.61, 130.81, 146.83, 196.0, 164.81, 130.81];
 
 class SoundEngine {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    this.bgmEnabled = false;
+    this.bgmMode = 'prep'; // 'prep' | 'combat'
+    this._bgmTimer = null;
+    this._bgmStep = 0;
   }
 
   _ensureCtx() {
-    if (this.muted) return null;
     if (!this.ctx && typeof window !== 'undefined') {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) this.ctx = new AudioCtx();
@@ -22,10 +29,68 @@ class SoundEngine {
 
   toggleMute() {
     this.muted = !this.muted;
+    if (this.muted) this.stopBgm();
+    else if (this.bgmEnabled) this._startBgmLoop();
     return this.muted;
   }
 
+  toggleBgm() {
+    this.bgmEnabled = !this.bgmEnabled;
+    if (this.bgmEnabled && !this.muted) {
+      this._ensureCtx();
+      this._startBgmLoop();
+    } else {
+      this.stopBgm();
+    }
+    return this.bgmEnabled;
+  }
+
+  setBgmMode(mode) {
+    if (this.bgmMode === mode) return;
+    this.bgmMode = mode;
+    if (this.bgmEnabled && !this.muted) {
+      this._startBgmLoop();
+    }
+  }
+
+  _startBgmLoop() {
+    this.stopBgm();
+    const stepMs = this.bgmMode === 'combat' ? 280 : 620;
+    this._bgmTimer = setInterval(() => {
+      if (this.muted || !this.bgmEnabled) return;
+      this._playBgmStep();
+    }, stepMs);
+  }
+
+  stopBgm() {
+    if (this._bgmTimer) {
+      clearInterval(this._bgmTimer);
+      this._bgmTimer = null;
+    }
+  }
+
+  _playBgmStep() {
+    const step = this._bgmStep;
+    this._bgmStep += 1;
+
+    if (this.bgmMode === 'prep') {
+      const note = PREP_SCALE[(step * 2 + (step % 3)) % PREP_SCALE.length];
+      this._tone(note, 0.55, { type: 'sine', gain: 0.025 });
+      if (step % 4 === 0) {
+        this._tone(note * 0.5, 0.9, { type: 'triangle', gain: 0.02 });
+      }
+    } else {
+      const bass = COMBAT_BASS[step % COMBAT_BASS.length];
+      this._tone(bass, 0.22, { type: 'sawtooth', gain: 0.022, slideTo: bass * 0.96 });
+      if (step % 2 === 0) {
+        const lead = PREP_SCALE[(step + 2) % PREP_SCALE.length];
+        this._tone(lead, 0.18, { type: 'triangle', gain: 0.02 });
+      }
+    }
+  }
+
   _tone(freq, duration, { type = 'sine', gain = 0.08, slideTo = null, delay = 0 } = {}) {
+    if (this.muted) return;
     const ctx = this._ensureCtx();
     if (!ctx) return;
     const now = ctx.currentTime + delay;

@@ -64,9 +64,23 @@ let combatSession = null;
 let combatAccumulator = 0;
 let combatSpeed = 1; // 1x | 2x
 let lastCombatSummary = [];
+let deferredInstallPrompt = null;
 
 // 預載輕量 .glb manifest（無 .glb 時自動無縫降級為程序化低模）
 heroModelLoader.init();
+
+// 註冊 PWA Service Worker 與離線安裝提示
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const installBtn = document.getElementById('install-btn');
+  if (installBtn) installBtn.classList.remove('hidden');
+});
 
 // 場上 3D 棋子實例 Map<visualId, { mesh, targetPos, unitRef }>
 const unitVisuals = new Map();
@@ -287,6 +301,7 @@ function handleStartBattle() {
   });
 
   rebuildCombatVisuals();
+  sfx.setBgmMode('combat');
   refreshUI();
   hud.renderDpsMeter(combatSession.allUnits);
 
@@ -370,6 +385,7 @@ function finishCombatRound() {
 
   phase = 'prep';
   combatSession = null;
+  sfx.setBgmMode('prep');
   rebuildPrepVisuals();
   refreshUI();
 
@@ -555,6 +571,22 @@ const hud = new HudController({
 
   onToggleMute() {
     return sfx.toggleMute();
+  },
+
+  onToggleBgm() {
+    const on = sfx.toggleBgm();
+    sfx.setBgmMode(phase === 'combat' ? 'combat' : 'prep');
+    hud.showToast(on ? '🎵 已開啟神話氛圍背景音樂' : '已關閉背景音樂', 1400);
+    return on;
+  },
+
+  async onInstallPwa() {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    const installBtn = document.getElementById('install-btn');
+    if (installBtn) installBtn.classList.add('hidden');
   },
 
   onRestart() {
