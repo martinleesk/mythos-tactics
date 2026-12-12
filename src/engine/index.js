@@ -4,3 +4,4 @@ export * from './economy.js';
 export * from './blessings.js';
 export * from './relics.js';
 export * from './combat.js';
+export * from './tournament.js';

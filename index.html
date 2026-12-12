@@ -33,6 +33,7 @@
     </div>
 
     <div class="utility-group">
+      <button id="mode-btn" class="icon-btn" type="button" title="切換遊戲模式">試煉模式</button>
       <button id="speed-btn" class="icon-btn" type="button" title="切換戰鬥倍速">1x</button>
       <button id="forge-btn" class="icon-btn" type="button" title="神器鍛造">⚒ 0</button>
       <button id="codex-btn" class="icon-btn" type="button" title="諸神圖鑑">📖</button>
@@ -41,7 +42,9 @@
         <option value="eastern">東方天庭</option>
         <option value="norse">阿斯嘉特</option>
         <option value="egyptian">太陽神殿</option>
+        <option value="japanese">高天原</option>
       </select>
+      <button id="cinematic-btn" class="icon-btn" type="button" title="動態運鏡特寫開關">🎥</button>
       <button id="mute-btn" class="icon-btn" type="button" title="音效開關">🔊</button>
       <button id="guide-btn" class="icon-btn" type="button" title="新手引導">?</button>
     </div>
@@ -63,8 +66,15 @@
     </section>
   </aside>
 
-  <!-- 右側：可摺疊即時戰鬥統計面板（DPS Meter） -->
+  <!-- 右側：可摺疊即時戰鬥統計面板（DPS Meter）與 8 人錦標賽排名觀戰 -->
   <aside id="dps-panel" class="dps-panel">
+    <div id="tournament-box" class="tournament-box hidden">
+      <div class="dps-header">
+        <span class="panel-title">8 人錦標賽排名</span>
+        <button id="spectate-reset-btn" class="mini-btn hidden" type="button">回己方</button>
+      </div>
+      <div id="tournament-standings" class="tournament-standings"></div>
+    </div>
     <div class="dps-header">
       <span class="panel-title">戰鬥統計</span>
       <button id="dps-toggle-btn" class="mini-btn" type="button">收起</button>

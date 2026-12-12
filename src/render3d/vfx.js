@@ -10,6 +10,7 @@ const PANTHEON_VFX_COLOR = Object.freeze({
   greek:    0x60a5fa,
   norse:    0x38bdf8,
   egyptian: 0xffb703,
+  japanese: 0xf472b6,
 });
 
 function disposeObject3D(obj) {
@@ -184,6 +185,26 @@ export class VfxManager {
     const isLightning = heroId === 'zeus' || heroId === 'thor';
     const isShieldDome = heroId === 'athena';
     const isTidal = heroId === 'poseidon';
+    const isTakamagaharaBarrier = pantheon === 'japanese';
+
+    if (isTakamagaharaBarrier) {
+      // 高天原專屬結界領域＋劍氣斬光環
+      const domainGeo = new THREE.RingGeometry(1.1, 2.2, 8);
+      const domainMat = new THREE.MeshBasicMaterial({
+        color: heroId === 'amaterasu' ? 0xfde047 : 0xf472b6,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.85,
+      });
+      const domain = new THREE.Mesh(domainGeo, domainMat);
+      domain.position.copy(casterPos).add(new THREE.Vector3(0, 0.16, 0));
+      domain.rotation.x = -Math.PI / 2;
+      this._register(domain, 0.82, (p) => {
+        domain.rotation.z += 0.08;
+        domain.scale.setScalar(0.65 + p * 1.35);
+        domainMat.opacity = (1 - p) * 0.85;
+      });
+    }
 
     if (isShieldDome) {
       const domeGeo = new THREE.SphereGeometry(1.05, 14, 12);

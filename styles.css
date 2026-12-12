@@ -631,6 +631,53 @@ body {
   background: linear-gradient(90deg, #f59e0b, #facc15);
 }
 
+/* 8 人錦標賽排名與觀戰切換 */
+.tournament-box {
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.tournament-standings {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 6px;
+}
+
+.standing-row {
+  width: 100%;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(15, 23, 42, 0.72);
+  color: var(--text-main);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.standing-row.is-human {
+  border-color: var(--accent-gold);
+  background: rgba(250, 204, 21, 0.14);
+}
+
+.standing-row.is-opponent {
+  border-color: #fb7185;
+}
+
+.standing-row.is-spectating {
+  border-color: var(--accent-blue);
+  background: rgba(56, 189, 248, 0.2);
+}
+
+.standing-row.eliminated {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+
 /* 神諭賜福石碑三選一 */
 .blessing-choices {
   display: grid;

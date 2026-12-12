@@ -35,6 +35,14 @@ export const PANTHEON_SYNERGIES = Object.freeze({
       { count: 4, onKillTeamHeal: 180, burnOnAttack: 18 },
     ],
   },
+  japanese: {
+    id: 'japanese',
+    name: '高天原',
+    tiers: [
+      { count: 2, armorPenPct: 0.22, teamSkillPowerPct: 0.16 },
+      { count: 4, armorPenPct: 0.45, teamSkillPowerPct: 0.36 },
+    ],
+  },
 });
 
 export const ROLE_SYNERGIES = Object.freeze({

@@ -42,12 +42,18 @@ export class HudController {
     this.elBuyXpBtn = document.getElementById('buy-xp-btn');
     this.elRerollBtn = document.getElementById('reroll-btn');
     this.elBattleBtn = document.getElementById('battle-btn');
+    this.elModeBtn = document.getElementById('mode-btn');
     this.elSpeedBtn = document.getElementById('speed-btn');
     this.elForgeBtn = document.getElementById('forge-btn');
     this.elCodexBtn = document.getElementById('codex-btn');
+    this.elCinematicBtn = document.getElementById('cinematic-btn');
     this.elThemeSelect = document.getElementById('theme-select');
     this.elMuteBtn = document.getElementById('mute-btn');
     this.elGuideBtn = document.getElementById('guide-btn');
+
+    this.elTournamentBox = document.getElementById('tournament-box');
+    this.elTournamentStandings = document.getElementById('tournament-standings');
+    this.elSpectateResetBtn = document.getElementById('spectate-reset-btn');
 
     this.elDpsBody = document.getElementById('dps-body');
     this.elDpsToggleBtn = document.getElementById('dps-toggle-btn');
@@ -93,6 +99,15 @@ export class HudController {
     this.elSellBtn.addEventListener('click', () => this.cb.onSellSelected());
     this.elCancelSelectBtn.addEventListener('click', () => this.cb.onCancelSelection());
     this.elThemeSelect.addEventListener('change', (e) => this.cb.onThemeChange(e.target.value));
+    this.elModeBtn.addEventListener('click', () => {
+      const mode = this.cb.onToggleMode();
+      this.elModeBtn.textContent = mode === 'tournament' ? '8人錦標賽' : '試煉模式';
+    });
+    this.elCinematicBtn.addEventListener('click', () => {
+      const enabled = this.cb.onToggleCinematic();
+      this.elCinematicBtn.style.opacity = enabled ? '1' : '0.45';
+    });
+    this.elSpectateResetBtn.addEventListener('click', () => this.cb.onSpectate(null));
     this.elSpeedBtn.addEventListener('click', () => {
       const speed = this.cb.onToggleSpeed();
       this.elSpeedBtn.textContent = `${speed}x`;
@@ -326,12 +341,41 @@ export class HudController {
     `).join('');
   }
 
-  renderState({ state, phase, totalStages, synergies, altars, selection }) {
+  renderTournament({ visible, standings = [], opponentId = null, spectatingId = null }) {
+    this.elTournamentBox.classList.toggle('hidden', !visible);
+    if (!visible) return;
+    this.elSpectateResetBtn.classList.toggle('hidden', !spectatingId);
+    this.elTournamentStandings.innerHTML = '';
+
+    standings.forEach((p, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const classes = ['standing-row'];
+      if (p.isHuman) classes.push('is-human');
+      if (p.id === opponentId && p.alive) classes.push('is-opponent');
+      if (p.id === spectatingId) classes.push('is-spectating');
+      if (!p.alive) classes.push('eliminated');
+      btn.className = classes.join(' ');
+      const tag = p.id === opponentId && p.alive ? ' ⚔' : '';
+      btn.innerHTML = `<span>#${idx + 1} ${p.name}${tag}</span><span>❤ ${p.hp}</span>`;
+      if (!p.isHuman && p.alive) {
+        btn.title = '點擊預覽／觀戰該 AI 陣容';
+        btn.addEventListener('click', () => this.cb.onSpectate(p.id));
+      } else if (p.isHuman) {
+        btn.addEventListener('click', () => this.cb.onSpectate(null));
+      }
+      this.elTournamentStandings.appendChild(btn);
+    });
+  }
+
+  renderState({ state, phase, totalStages, synergies, altars, selection, mode = 'trial' }) {
     const isPrep = phase === 'prep';
     const interest = calculateInterest(state.gold, state.interestCap ?? 5);
     const maxBoard = state.level + (state.bonusBoardCap ?? 0);
 
-    this.elStage.textContent = `第 ${Math.min(state.round, totalStages)} / ${totalStages} 關`;
+    this.elStage.textContent = mode === 'tournament'
+      ? `錦標賽 · 第 ${state.round} 回合`
+      : `第 ${Math.min(state.round, totalStages)} / ${totalStages} 關`;
     this.elPhase.textContent = isPrep ? '備戰布陣' : '自動戰鬥中';
     this.elHp.textContent = `❤ ${state.playerHp}`;
     this.elGold.textContent = `✦ ${state.gold} 聖幣 (+${interest}息)`;
