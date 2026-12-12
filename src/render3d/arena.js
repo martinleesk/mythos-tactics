@@ -56,6 +56,17 @@ export const PANTHEON_THEMES = Object.freeze({
     enemyTile: 0x451c1c,
     trim: 0xffbe3b,
   },
+  japanese: {
+    name: '高天原櫻月',
+    bg: 0x180b1e,
+    fog: 0x180b1e,
+    ambient: 0xf9a8d4,
+    key: 0xffe4f0,
+    rim: 0xf43f5e,
+    playerTile: 0x3b1838,
+    enemyTile: 0x261233,
+    trim: 0xf472b6,
+  },
 });
 
 export const ALTAR_COLORS = Object.freeze({
@@ -124,6 +135,12 @@ export class Arena3D {
     this.shakeDuration = 0;
     this.shakeIntensity = 0;
     this._shakeOffset = new THREE.Vector3();
+
+    // 動態運鏡特寫狀態（3★ 神格升階／首領登場）
+    this.cinematicEnabled = true;
+    this.cinematic = null;
+    this._defaultCamPos = new THREE.Vector3(0, 12.2, 11.4);
+    this._defaultTarget = new THREE.Vector3(0, 0, 0.5);
 
     this._buildLights();
     this._buildSanctuaryPlatform();
@@ -414,11 +431,47 @@ export class Arena3D {
     this.shakeTime = Math.max(this.shakeTime, duration);
   }
 
+  setCinematicEnabled(enabled) {
+    this.cinematicEnabled = Boolean(enabled);
+    if (!this.cinematicEnabled) this.cinematic = null;
+  }
+
+  triggerCinematicFocus(worldPos, duration = 1.4) {
+    if (!this.cinematicEnabled) return;
+    this.cinematic = {
+      elapsed: 0,
+      duration,
+      startCamPos: this.camera.position.clone(),
+      startTarget: this.controls.target.clone(),
+      focusTarget: worldPos.clone().add(new THREE.Vector3(0, 0.9, 0)),
+      focusCamPos: worldPos.clone().add(new THREE.Vector3(0, 4.4, 5.2)),
+    };
+  }
+
   update(dt, time) {
     // 還原上一幀的鏡頭震動偏移，避免干擾 OrbitControls
     if (this._shakeOffset.lengthSq() > 0) {
       this.camera.position.sub(this._shakeOffset);
       this._shakeOffset.set(0, 0, 0);
+    }
+
+    if (this.cinematic) {
+      this.cinematic.elapsed += dt;
+      const p = Math.min(1, this.cinematic.elapsed / this.cinematic.duration);
+      // 前 35% 推近、中段停留、後 35% 絲滑回位
+      const weight = p < 0.35
+        ? p / 0.35
+        : p < 0.65
+          ? 1
+          : 1 - (p - 0.65) / 0.35;
+      const smooth = weight * weight * (3 - 2 * weight);
+      this.camera.position.lerpVectors(this.cinematic.startCamPos, this.cinematic.focusCamPos, smooth);
+      this.controls.target.lerpVectors(this.cinematic.startTarget, this.cinematic.focusTarget, smooth);
+      if (p >= 1) {
+        this.camera.position.copy(this.cinematic.startCamPos);
+        this.controls.target.copy(this.cinematic.startTarget);
+        this.cinematic = null;
+      }
     }
 
     this.controls.update();

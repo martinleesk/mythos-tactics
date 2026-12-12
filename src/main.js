@@ -15,14 +15,18 @@ import {
   calculateSynergies,
   createCombatSession,
   createInitialGameState,
+  createTournamentState,
   deployFromBench,
   equipRelicToUnit,
   forgeRelic,
   getCombatResult,
+  getTournamentOpponent,
+  getTournamentStandings,
   grantRandomMaterial,
   moveBoardUnit,
   recallToBench,
   rerollShop,
+  resolveTournamentRound,
   rollBlessingChoices,
   sellUnit,
   settleRoundEconomy,
@@ -32,6 +36,7 @@ import {
 } from './engine/index.js';
 import { Arena3D, hexToWorld } from './render3d/arena.js';
 import { createHeroMesh, disposeHeroMesh, setHeroHitFlash } from './render3d/heroFactory.js';
+import { heroModelLoader } from './render3d/modelLoader.js';
 import { VfxManager } from './render3d/vfx.js';
 import { HudController } from './ui/hud.js';
 import {
@@ -48,6 +53,10 @@ const arena = new Arena3D(container);
 const vfx = new VfxManager(arena.scene);
 
 let state = null;
+let gameMode = 'trial'; // 'trial' | 'tournament'
+let tournament = null;
+let spectatingAiId = null;
+let cinematicEnabled = true;
 let altars = [];
 let phase = 'prep'; // 'prep' | 'combat' | 'ended'
 let selection = null;
@@ -55,6 +64,9 @@ let combatSession = null;
 let combatAccumulator = 0;
 let combatSpeed = 1; // 1x | 2x
 let lastCombatSummary = [];
+
+// 預載輕量 .glb manifest（無 .glb 時自動無縫降級為程序化低模）
+heroModelLoader.init();
 
 // 場上 3D 棋子實例 Map<visualId, { mesh, targetPos, unitRef }>
 const unitVisuals = new Map();
@@ -68,8 +80,30 @@ function clearUnitVisuals() {
 }
 
 function getCurrentWave() {
+  if (gameMode === 'tournament' && tournament) {
+    const targetId = spectatingAiId ?? tournament.currentOpponentId;
+    const ai = tournament.players.find((p) => p.id === targetId) ?? getTournamentOpponent(tournament);
+    return {
+      stage: tournament.round,
+      name: ai ? `對戰 ${ai.name}` : '錦標賽',
+      dropMaterial: tournament.round % 2 === 1,
+      units: ai?.board ?? [],
+    };
+  }
   const idx = Math.min(state.round - 1, WAVES.length - 1);
   return WAVES[idx];
+}
+
+function buildHeroWithOptionalGlb(opts) {
+  const mesh = createHeroMesh(opts);
+  if (heroModelLoader.hasGlbFor(opts.heroId)) {
+    if (!heroModelLoader.attachCachedModelIfReady(mesh, opts.heroId)) {
+      heroModelLoader.preloadHero(opts.heroId).then((loaded) => {
+        if (loaded) heroModelLoader.attachCachedModelIfReady(mesh, opts.heroId);
+      });
+    }
+  }
+  return mesh;
 }
 
 function makeVisualRecord(mesh, pos, unitRef) {
@@ -93,7 +127,7 @@ function rebuildPrepVisuals() {
   // 玩家己方棋子
   for (const unit of state.board) {
     const hero = getHeroById(unit.heroId);
-    const mesh = createHeroMesh({
+    const mesh = buildHeroWithOptionalGlb({
       heroId: hero.id,
       pantheon: hero.pantheon,
       star: unit.star,
@@ -123,7 +157,7 @@ function rebuildPrepVisuals() {
   const wave = getCurrentWave();
   wave.units.forEach((enemy, idx) => {
     const hero = getHeroById(enemy.heroId);
-    const mesh = createHeroMesh({
+    const mesh = buildHeroWithOptionalGlb({
       heroId: hero.id,
       pantheon: hero.pantheon,
       star: enemy.star ?? 1,
@@ -154,7 +188,7 @@ function rebuildPrepVisuals() {
 function rebuildCombatVisuals() {
   clearUnitVisuals();
   for (const unit of combatSession.allUnits) {
-    const mesh = createHeroMesh({
+    const mesh = buildHeroWithOptionalGlb({
       heroId: unit.heroId,
       pantheon: unit.pantheon,
       star: unit.star,
@@ -177,6 +211,13 @@ function refreshUI() {
     synergies,
     altars,
     selection,
+    mode: gameMode,
+  });
+  hud.renderTournament({
+    visible: gameMode === 'tournament' && Boolean(tournament),
+    standings: tournament ? getTournamentStandings(tournament) : [],
+    opponentId: tournament?.currentOpponentId ?? null,
+    spectatingId: spectatingAiId,
   });
 
   const selectedHexKey = selection?.source === 'board'
@@ -214,19 +255,26 @@ function startNewMatch() {
   altars = generateSymmetricAltars({ count: 2 });
   phase = 'prep';
   selection = null;
+  spectatingAiId = null;
   combatSession = null;
   lastCombatSummary = [];
+  tournament = gameMode === 'tournament' ? createTournamentState() : null;
 
   arena.setAltars(altars);
   rebuildPrepVisuals();
   refreshUI();
   hud.renderDpsMeter([]);
-  hud.showToast('歡迎來到《諸神弈界》10 關諸神試煉！招募英雄並站上神壇靈格開戰');
+  hud.showToast(
+    gameMode === 'tournament'
+      ? '🏆 8 人 AI 錦標賽開打！點右側排名可預覽對手陣容，淘汰其餘 7 名對手奪冠'
+      : '歡迎來到《諸神弈界》10 關諸神試煉！招募英雄並站上神壇靈格開戰'
+  );
 }
 
 function handleStartBattle() {
   if (phase !== 'prep' || state.board.length === 0) return;
   selection = null;
+  spectatingAiId = null;
   phase = 'combat';
   combatAccumulator = 0;
 
@@ -241,7 +289,16 @@ function handleStartBattle() {
   rebuildCombatVisuals();
   refreshUI();
   hud.renderDpsMeter(combatSession.allUnits);
-  hud.showToast(`第 ${state.round} 關「${wave.name}」開戰！`, 1800);
+
+  // 巨型首領開戰時觸發動態運鏡特寫
+  const bossUnit = combatSession.eUnits.find((u) => u.isBossUnit);
+  if (bossUnit) {
+    arena.triggerCinematicFocus(hexToWorld(bossUnit.row, bossUnit.col), 1.5);
+  }
+  hud.showToast(
+    gameMode === 'tournament' ? `${wave.name} 開戰！` : `第 ${state.round} 關「${wave.name}」開戰！`,
+    1800
+  );
 }
 
 function finishCombatRound() {
@@ -255,23 +312,48 @@ function finishCombatRound() {
     sfx.playVictory();
   } else {
     sfx.playDefeat();
-    state.playerHp = Math.max(0, state.playerHp - result.playerDamageTaken);
   }
 
-  if (state.playerHp <= 0) {
-    phase = 'ended';
-    recordRunResult({ stage: state.round, cleared: false });
-    refreshUI();
-    hud.showEndgame({ victory: false, stage: state.round });
-    return;
-  }
+  if (gameMode === 'tournament' && tournament) {
+    const tRes = resolveTournamentRound(tournament, {
+      playerWon: won,
+      playerDamageTaken: result.playerDamageTaken,
+      remainingPlayerUnits: result.remainingPlayers,
+      altars,
+    });
+    state.playerHp = tRes.humanHp;
 
-  if (won && state.round >= WAVES.length) {
-    phase = 'ended';
-    recordRunResult({ stage: WAVES.length, cleared: true });
-    refreshUI();
-    hud.showEndgame({ victory: true, stage: WAVES.length });
-    return;
+    if (tRes.finished) {
+      phase = 'ended';
+      const isChamp = tRes.humanPlacement === 1;
+      recordRunResult({ stage: state.round, cleared: isChamp });
+      refreshUI();
+      hud.showEndgame({
+        victory: isChamp,
+        stage: `第 ${tRes.humanPlacement ?? '?'} 名（共 ${state.round} 回合）`,
+      });
+      return;
+    }
+  } else {
+    if (!won) {
+      state.playerHp = Math.max(0, state.playerHp - result.playerDamageTaken);
+    }
+
+    if (state.playerHp <= 0) {
+      phase = 'ended';
+      recordRunResult({ stage: state.round, cleared: false });
+      refreshUI();
+      hud.showEndgame({ victory: false, stage: state.round });
+      return;
+    }
+
+    if (won && state.round >= WAVES.length) {
+      phase = 'ended';
+      recordRunResult({ stage: WAVES.length, cleared: true });
+      refreshUI();
+      hud.showEndgame({ victory: true, stage: WAVES.length });
+      return;
+    }
   }
 
   let dropMsg = '';
@@ -321,7 +403,11 @@ const hud = new HudController({
         hud.showToast(`✨ 神格升階！${hero.name} 進階至 ${up.newStar}★！`, 2400);
         const onBoard = state.board.find((u) => u.instanceId === up.instanceId);
         if (onBoard) {
-          vfx.spawnStarUpPillar(hexToWorld(onBoard.row, onBoard.col), up.newStar);
+          const pos = hexToWorld(onBoard.row, onBoard.col);
+          vfx.spawnStarUpPillar(pos, up.newStar);
+          if (up.newStar >= 3) {
+            arena.triggerCinematicFocus(pos, 1.4);
+          }
         }
       }
       rebuildPrepVisuals();
@@ -390,6 +476,30 @@ const hud = new HudController({
   },
 
   onStartBattle: handleStartBattle,
+
+  onToggleMode() {
+    gameMode = gameMode === 'trial' ? 'tournament' : 'trial';
+    startNewMatch();
+    return gameMode;
+  },
+
+  onToggleCinematic() {
+    cinematicEnabled = !cinematicEnabled;
+    arena.setCinematicEnabled(cinematicEnabled);
+    hud.showToast(cinematicEnabled ? '已開啟 3★／首領動態運鏡特寫' : '已關閉動態運鏡特寫', 1400);
+    return cinematicEnabled;
+  },
+
+  onSpectate(aiId) {
+    if (phase !== 'prep' || gameMode !== 'tournament') return;
+    spectatingAiId = aiId;
+    rebuildPrepVisuals();
+    refreshUI();
+    if (aiId) {
+      const target = tournament.players.find((p) => p.id === aiId);
+      if (target) hud.showToast(`👁 正在預覽 ${target.name} 陣容`, 1400);
+    }
+  },
 
   onToggleSpeed() {
     combatSpeed = combatSpeed === 1 ? 2 : 1;

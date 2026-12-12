@@ -57,10 +57,17 @@ function buildCombatUnit(raw, side, index, synergies, altarByKey, blessingMods =
     }
   }
 
-  // 神系開戰加成（奧林匹斯金色神盾）
+  // 神系開戰加成（奧林匹斯金色神盾、高天原劍氣破防與結界增幅）
   const greekTier = synergies.pantheons.greek?.activeTier ?? null;
   if (greekTier) {
     shield += Math.round(maxHp * greekTier.startShieldPct);
+  }
+  const japaneseTier = synergies.pantheons.japanese?.activeTier ?? null;
+  if (japaneseTier) {
+    skillPowerPct += japaneseTier.teamSkillPowerPct;
+    if (hero.pantheon === 'japanese') {
+      armorPenPct += japaneseTier.armorPenPct;
+    }
   }
 
   // 神壇靈格開戰加成（支援「神壇倍增」賜福）

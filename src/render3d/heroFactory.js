@@ -10,6 +10,7 @@ const PANTHEON_PALETTE = Object.freeze({
   greek:    { primary: 0x3b82f6, accent: 0xf8fafc, glow: 0xfacc15 },
   norse:    { primary: 0x0ea5e9, accent: 0x94a3b8, glow: 0x67e8f9 },
   egyptian: { primary: 0xd97706, accent: 0xfef08a, glow: 0xff9f1c },
+  japanese: { primary: 0xbe123c, accent: 0xfde68a, glow: 0xf472b6 },
 });
 
 const STAR_SCALE = Object.freeze({ 1: 1.0, 2: 1.18, 3: 1.38 });
@@ -172,6 +173,45 @@ function addSignatureProp(group, heroId, palette) {
       const scepter = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.38, 6), goldMat);
       scepter.position.set(0.36, 0.74, 0.14);
       group.add(scepter);
+      break;
+    }
+    case 'amaterasu': {
+      // 八咫鏡光輪＋神聖玉杖
+      const mirror = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.04, 8, 16), glowMat);
+      mirror.position.set(0, 1.02, -0.28);
+      group.add(mirror);
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), goldMat);
+      orb.position.set(0.38, 0.92, 0.16);
+      group.add(orb);
+      break;
+    }
+    case 'susanoo': {
+      // 天叢雲太刀
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.35, 0.03), glowMat);
+      blade.position.set(0.38, 0.85, 0.18);
+      blade.rotation.z = -0.24;
+      group.add(blade);
+      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 0.08), goldMat);
+      guard.position.set(0.34, 0.42, 0.18);
+      group.add(guard);
+      break;
+    }
+    case 'tsukuyomi': {
+      // 弦月光輪＋月刃
+      const crescent = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.04, 6, 14, Math.PI * 1.25), glowMat);
+      crescent.position.set(0.34, 0.82, 0.16);
+      crescent.rotation.z = -0.6;
+      group.add(crescent);
+      break;
+    }
+    case 'orochi': {
+      // 多首蛇冠鱗角
+      for (const sx of [-0.22, 0, 0.22]) {
+        const serpent = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.44, 5), glowMat);
+        serpent.position.set(sx, 1.24, -0.06);
+        serpent.rotation.z = -sx * 1.2;
+        group.add(serpent);
+      }
       break;
     }
     default:
