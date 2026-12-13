@@ -1,9 +1,10 @@
 /**
- * 16 位公領域世界神話英雄 — 高精風格化分節關節 3D 英雄模型工廠
- * 具備獨立腿部、胸甲與戰裙、披風、左右關節手臂＋肩甲、專屬頭冠／面具／神兵與星級環繞光晶
+ * 16 位公領域世界神話英雄 — 2.5 頭身 Q 版卡通描邊（Chibi-Heroic + Inverted-Hull Toon Outline）
+ * 結合 Canvas 手繪表情臉部貼圖、分節關節手臂＋肩甲、16 位專屬神兵與星級環繞光晶
  */
 
 import * as THREE from 'three';
+import { getChibiFaceTexture } from './textures.js';
 
 const HERO_STYLE = Object.freeze({
   // === 東方天庭 ===
@@ -410,20 +411,40 @@ export function createHeroMesh({ heroId, pantheon, star = 1, side = 'player', is
   addMesh(rightArm, new THREE.CylinderGeometry(0.065, 0.055, 0.36, 6), mats.armorMat, { y: -0.18 });
   addMesh(rightArm, new THREE.SphereGeometry(0.065, 6, 6), mats.skinMat, { y: -0.37 });
 
-  // === 4. 精緻頭部與發光神目 ===
+  // === 4. 2.5 頭身 Q 版大頭（手繪表情貼圖＋卡通描邊）===
   const headGroup = new THREE.Group();
-  headGroup.position.set(0, 1.15, 0);
+  headGroup.position.set(0, 1.24, 0);
   bodyRoot.add(headGroup);
 
-  addMesh(headGroup, new THREE.SphereGeometry(0.2, 12, 10), mats.skinMat, { sy: 1.06 });
-  for (const s of [-1, 1]) {
-    addMesh(headGroup, new THREE.BoxGeometry(0.055, 0.032, 0.04), mats.glowMat, {
-      x: s * 0.072, y: 0.02, z: 0.175,
-    });
-  }
+  const faceTex = getChibiFaceTexture(heroId, style);
+  const headMat = new THREE.MeshStandardMaterial({
+    map: faceTex,
+    roughness: 0.52,
+    metalness: 0.04,
+  });
+  // SphereGeometry 預設正面在 +X，繞 Y 旋轉 -PI/2 使手繪五官朝向 +Z（面向敵人）
+  addMesh(headGroup, new THREE.SphereGeometry(0.28, 16, 14), headMat, { ry: -Math.PI / 2, sy: 1.02 });
 
   // === 5. 套用 16 位神話英雄專屬頭冠、神兵與光輪 ===
   decorateHeroIdentity({ heroId, headGroup, torsoGroup, leftArm, rightArm, orbitGroup, mats });
+
+  // === 6. 卡通黑邊外輪廓（Inverted-Hull Toon Outline，大幅提升手機／等角視角辨識度）===
+  const outlineMat = new THREE.MeshBasicMaterial({
+    color: 0x0b1020,
+    side: THREE.BackSide,
+  });
+  const outlineTargets = [];
+  bodyRoot.traverse((child) => {
+    if (child.isMesh && child.geometry) {
+      outlineTargets.push(child);
+    }
+  });
+  for (const src of outlineTargets) {
+    const outline = new THREE.Mesh(src.geometry, outlineMat);
+    outline.scale.setScalar(1.06);
+    outline.castShadow = false;
+    src.add(outline);
+  }
 
   // 記錄各材質初始發光狀態，供受擊閃白後精準還原
   const flashTargets = [];

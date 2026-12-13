@@ -310,7 +310,10 @@ export class HudController {
         <div class="codex-grid">
           ${HEROES.map((h) => {
             const ok = codex.heroes.includes(h.id);
-            return `<div class="codex-tile ${ok ? 'unlocked' : ''}">${ok ? h.name : '???'} (${h.cost}✦)</div>`;
+            return `<div class="codex-tile ${ok ? 'unlocked' : ''}">
+              <img class="codex-thumb ${ok ? '' : 'locked'}" src="./assets/portraits/${h.id}.jpg" alt="${h.name}" loading="lazy" />
+              <span>${ok ? h.name : '???'} (${h.cost}✦)</span>
+            </div>`;
           }).join('')}
         </div>
       </div>
@@ -427,7 +430,7 @@ export class HudController {
       return `<div class="altar-item"><span class="altar-dot" style="background:${info.color}"></span><span>${info.text}</span></div>`;
     }).join('');
 
-    // 備戰席
+    // 備戰席（含原創英雄頭像縮圖）
     this.elBench.innerHTML = '';
     state.bench.forEach((unit, idx) => {
       const btn = document.createElement('button');
@@ -437,7 +440,10 @@ export class HudController {
       if (unit) {
         const hero = getHeroById(unit.heroId);
         const icons = (unit.items ?? []).map((id) => RELIC_MAP[id]?.icon ?? '').join('');
-        btn.innerHTML = `<strong>${hero.name}${icons}</strong><span>${STAR_TEXT[unit.star] ?? '★'}</span>`;
+        btn.innerHTML = `
+          <img class="bench-avatar" src="./assets/portraits/${hero.id}.jpg" alt="${hero.name}" />
+          <div class="bench-meta"><strong>${hero.name}${icons}</strong><span>${STAR_TEXT[unit.star] ?? '★'}</span></div>
+        `;
         btn.addEventListener('click', () => this.cb.onSelectBench(idx));
       } else {
         btn.textContent = '空位';
@@ -445,23 +451,26 @@ export class HudController {
       this.elBench.appendChild(btn);
     });
 
-    // 招募商店
+    // 招募商店（滿版立繪卡面＋費用稀有度金屬邊框）
     this.elShop.innerHTML = '';
     state.shop.forEach((offer, idx) => {
       const hero = getHeroById(offer.heroId);
       const card = document.createElement('button');
       card.type = 'button';
-      card.className = 'shop-card';
+      card.className = `shop-card cost-${hero.cost}`;
       card.disabled = !isPrep || offer.purchased || state.gold < offer.cost;
       const pName = PANTHEON_SYNERGIES[hero.pantheon]?.name ?? hero.pantheon;
       const rName = ROLE_SYNERGIES[hero.role]?.name ?? hero.role;
       card.innerHTML = `
-        <div class="shop-card-top">
-          <span>${offer.purchased ? '已招募' : hero.name}</span>
-          <span class="shop-card-cost">${offer.cost}✦</span>
+        <div class="shop-card-art">
+          <img src="./assets/portraits/${hero.id}.jpg" alt="${hero.name}" loading="eager" />
+          <span class="shop-card-cost-pill">${offer.cost}✦</span>
+          <span class="shop-card-tags-pill">${pName}·${rName}</span>
         </div>
-        <div class="shop-card-tags">${pName} · ${rName}</div>
-        <div class="shop-card-skill">${hero.skill.name}</div>
+        <div class="shop-card-footer">
+          <span class="shop-card-name">${offer.purchased ? '已招募' : hero.name}</span>
+          <span class="shop-card-skill">${hero.skill.name}</span>
+        </div>
       `;
       card.addEventListener('click', () => this.cb.onBuyShop(idx));
       this.elShop.appendChild(card);

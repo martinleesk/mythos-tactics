@@ -3,7 +3,7 @@
  * 策略：核心靜態資源預快取 + Network-First（確保版本即時更新，離線時自動回退快取）
  */
 
-const CACHE_NAME = 'mythos-tactics-v5';
+const CACHE_NAME = 'mythos-tactics-v6';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -31,6 +31,7 @@ const CORE_ASSETS = [
   './src/render3d/arena.js',
   './src/render3d/heroFactory.js',
   './src/render3d/modelLoader.js',
+  './src/render3d/textures.js',
   './src/render3d/vfx.js',
   './src/ui/codex.js',
   './src/ui/hud.js',

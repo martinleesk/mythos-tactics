@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { HEROES } from '../src/data/heroes.js';
 import {
   createRoomCode,
   createRoomMessage,
@@ -43,4 +44,14 @@ test('roomProtocol generates unambiguous 6-char room codes and validates message
   assert.equal(validateRoomMessage(msg).ok, true);
   assert.equal(validateRoomMessage({ ...msg, v: 99 }).ok, false);
   assert.equal(validateRoomMessage({ ...msg, roomCode: 'BAD' }).ok, false);
+});
+
+test('all 16 mythos heroes have lightweight original portrait artwork (<= 60 KB)', () => {
+  assert.equal(HEROES.length, 16);
+  for (const hero of HEROES) {
+    const p = resolve(root, `assets/portraits/${hero.id}.jpg`);
+    assert.equal(existsSync(p), true, `Missing portrait for ${hero.id}`);
+    const size = statSync(p).size;
+    assert.equal(size <= 60 * 1024, true, `Portrait ${hero.id}.jpg too large (${size} bytes)`);
+  }
 });

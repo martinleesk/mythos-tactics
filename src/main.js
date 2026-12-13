@@ -12,6 +12,7 @@ import {
   applyBlessingToState,
   buyFromShop,
   buyXp,
+  calculateInterest,
   calculateSynergies,
   createCombatSession,
   createInitialGameState,
@@ -241,6 +242,8 @@ function refreshUI() {
     selectedHexKey,
     highlightPlayerHalf: phase === 'prep' && Boolean(selection),
   });
+  arena.setInterestCount(calculateInterest(state.gold, state.interestCap ?? 5));
+  arena.setCombatVisualMode(phase === 'combat');
 }
 
 function maybeTriggerOracleBlessing() {
