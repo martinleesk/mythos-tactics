@@ -788,10 +788,14 @@ function animate() {
     }
   }
 
-  // 更新全部 3D 棋子程序化動作（呼吸待機、前衝砍擊、大招躍起、受擊閃白、陣亡倒下）
+  // 更新全部 3D 棋子程序化動作（呼吸待機、手臂揮刀、大招雙臂高舉、環繞光晶、受擊閃白、陣亡倒下）
   for (const v of unitVisuals.values()) {
-    const bodyRoot = v.mesh.userData?.bodyRoot;
+    const { bodyRoot, leftArm, rightArm, orbitGroup } = v.mesh.userData || {};
     if (!bodyRoot) continue;
+
+    if (orbitGroup) {
+      orbitGroup.rotation.y += rawDt * 1.1;
+    }
 
     if (v.hitFlashTimer > 0) {
       v.hitFlashTimer = Math.max(0, v.hitFlashTimer - dt);
@@ -813,31 +817,41 @@ function animate() {
       continue;
     }
 
-    // 待機呼吸
-    const breath = Math.sin(totalTime * 3.1 + (v.mesh.userData.animPhase || 0)) * 0.035;
+    // 待機呼吸與手臂微擺
+    const phaseT = totalTime * 3.1 + (v.mesh.userData.animPhase || 0);
+    const breath = Math.sin(phaseT) * 0.035;
     let offsetY = breath;
     let offsetZ = 0;
+    let rightArmPitch = Math.sin(phaseT) * 0.08;
+    let leftArmPitch = -Math.sin(phaseT) * 0.08;
 
-    // 普攻前衝／後坐力
+    // 普攻前衝砍擊／遠程抬手後坐力
     if (v.lungeTimer > 0) {
       v.lungeTimer = Math.max(0, v.lungeTimer - dt);
       const wave = Math.sin((v.lungeTimer / 0.22) * Math.PI);
       offsetZ += wave * (v.lungeDir.length() > 0.25 ? 0.36 : -0.16);
       bodyRoot.rotation.x = wave * 0.22;
+      rightArmPitch = -wave * 1.45;
+      leftArmPitch = wave * 0.45;
     } else {
       bodyRoot.rotation.x = 0;
     }
 
-    // 大招蓄力躍起
+    // 大招蓄力躍起＋雙臂高舉
     if (v.castTimer > 0) {
       v.castTimer = Math.max(0, v.castTimer - dt);
       const arc = Math.sin((v.castTimer / 0.48) * Math.PI);
       offsetY += arc * 0.58;
+      rightArmPitch = -arc * 2.2;
+      leftArmPitch = -arc * 2.1;
       const baseScale = v.mesh.userData.baseScale || 1;
       v.mesh.scale.setScalar(baseScale * (1 + arc * 0.22));
     } else {
       v.mesh.scale.setScalar(v.mesh.userData.baseScale || 1);
     }
+
+    if (rightArm) rightArm.rotation.x = rightArmPitch;
+    if (leftArm) leftArm.rotation.x = leftArmPitch;
 
     // 受擊微幅震動
     const jitterX = v.hitFlashTimer > 0 ? (Math.random() - 0.5) * 0.14 : 0;

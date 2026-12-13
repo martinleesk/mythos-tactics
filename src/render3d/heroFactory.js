@@ -1,297 +1,429 @@
 /**
- * 12 位公領域世界神話英雄 — 風格化低多邊形（Stylized Low-Poly）3D 棋子工廠
- * 每個角色具備獨特輪廓、神系配色、標誌神兵與星級光環（Ⅰ★ / Ⅱ★★ / Ⅲ★★★）
+ * 16 位公領域世界神話英雄 — 高精風格化分節關節 3D 英雄模型工廠
+ * 具備獨立腿部、胸甲與戰裙、披風、左右關節手臂＋肩甲、專屬頭冠／面具／神兵與星級環繞光晶
  */
 
 import * as THREE from 'three';
 
-const PANTHEON_PALETTE = Object.freeze({
-  eastern:  { primary: 0xe63946, accent: 0xffd166, glow: 0x5ef2c0 },
-  greek:    { primary: 0x3b82f6, accent: 0xf8fafc, glow: 0xfacc15 },
-  norse:    { primary: 0x0ea5e9, accent: 0x94a3b8, glow: 0x67e8f9 },
-  egyptian: { primary: 0xd97706, accent: 0xfef08a, glow: 0xff9f1c },
-  japanese: { primary: 0xbe123c, accent: 0xfde68a, glow: 0xf472b6 },
+const HERO_STYLE = Object.freeze({
+  // === 東方天庭 ===
+  sun_wukong:      { armor: 0xd97706, cloth: 0xb91c1c, metal: 0xfacc15, glow: 0xfef08a, skin: 0xf2c094, cape: 0xdc2626 },
+  nezha:           { armor: 0xdc2626, cloth: 0xfef2f2, metal: 0xfbbf24, glow: 0xff6b35, skin: 0xf7d8be, cape: 0xef4444 },
+  nine_tailed_fox: { armor: 0xf8fafc, cloth: 0xbe123c, metal: 0xfde047, glow: 0xf472b6, skin: 0xfde8dc, cape: 0xfda4af },
+
+  // === 奧林匹斯 ===
+  zeus:            { armor: 0xf8fafc, cloth: 0x1d4ed8, metal: 0xfacc15, glow: 0x7dd3fc, skin: 0xf0cbb0, cape: 0x2563eb },
+  athena:          { armor: 0xe2e8f0, cloth: 0x1e3a8a, metal: 0xf59e0b, glow: 0xfef08a, skin: 0xf3d1b8, cape: 0x991b1b },
+  poseidon:        { armor: 0x0f766e, cloth: 0x164e63, metal: 0xfbbf24, glow: 0x38bdf8, skin: 0xe2c2a8, cape: 0x0284c7 },
+
+  // === 阿斯嘉特 ===
+  thor:            { armor: 0x334155, cloth: 0x991b1b, metal: 0xcbd5e1, glow: 0x38bdf8, skin: 0xefc9ad, cape: 0xb91c1c },
+  loki:            { armor: 0x064e3b, cloth: 0x111827, metal: 0xfacc15, glow: 0x34d399, skin: 0xedd5c5, cape: 0x047857 },
+  valkyrie:        { armor: 0xe2e8f0, cloth: 0x1e40af, metal: 0xfbbf24, glow: 0x93c5fd, skin: 0xf5d6c0, cape: 0x1d4ed8 },
+
+  // === 太陽神殿 ===
+  anubis:          { armor: 0x18181b, cloth: 0x1e3a8a, metal: 0xf59e0b, glow: 0x22d3ee, skin: 0x18181b, cape: 0x1e293b },
+  horus:           { armor: 0x1d4ed8, cloth: 0xfef3c7, metal: 0xf59e0b, glow: 0xffb703, skin: 0xd99b66, cape: 0xd97706 },
+  ra:              { armor: 0xfef3c7, cloth: 0xb45309, metal: 0xfacc15, glow: 0xff9f1c, skin: 0xd99b66, cape: 0xf59e0b },
+
+  // === 高天原 ===
+  amaterasu:       { armor: 0xf8fafc, cloth: 0xbe123c, metal: 0xfacc15, glow: 0xfde047, skin: 0xfbe5d8, cape: 0xe11d48 },
+  susanoo:         { armor: 0x1e1b4b, cloth: 0x9f1239, metal: 0xe2e8f0, glow: 0x60a5fa, skin: 0xf0d2be, cape: 0x312e81 },
+  tsukuyomi:       { armor: 0x312e81, cloth: 0x1e1b4b, metal: 0xe2e8f0, glow: 0xc084fc, skin: 0xf6e4dc, cape: 0x4c1d95 },
+  orochi:          { armor: 0x1f1235, cloth: 0x581c87, metal: 0x94a3b8, glow: 0xc026d3, skin: 0x3b2854, cape: 0x4c1d95 },
 });
 
-const STAR_SCALE = Object.freeze({ 1: 1.0, 2: 1.18, 3: 1.38 });
+const STAR_SCALE = Object.freeze({ 1: 1.0, 2: 1.16, 3: 1.34 });
 const STAR_AURA_COLOR = Object.freeze({ 1: 0x94a3b8, 2: 0x60a5fa, 3: 0xfacc15 });
 
-function makeMat(color, { emissive = 0x000000, emissiveIntensity = 0, metalness = 0.3, roughness = 0.45 } = {}) {
+function makeMat(color, { emissive = 0x000000, emissiveIntensity = 0, metalness = 0.25, roughness = 0.5, flatShading = false, transparent = false, opacity = 1 } = {}) {
   return new THREE.MeshStandardMaterial({
     color,
     emissive,
     emissiveIntensity,
     metalness,
     roughness,
+    flatShading,
+    transparent,
+    opacity,
   });
 }
 
-function addSignatureProp(group, heroId, palette) {
-  const goldMat = makeMat(palette.accent, { metalness: 0.75, roughness: 0.25 });
-  const glowMat = makeMat(palette.glow, { emissive: palette.glow, emissiveIntensity: 0.85 });
+function addMesh(parent, geo, mat, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1, castShadow = true } = {}) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.rotation.set(rx, ry, rz);
+  m.scale.set(sx, sy, sz);
+  m.castShadow = castShadow;
+  parent.add(m);
+  return m;
+}
+
+/**
+ * 替 16 位神話英雄分別打造專屬頭冠／面具、背部光輪／羽翼與雙手神兵
+ */
+function decorateHeroIdentity({ heroId, headGroup, torsoGroup, leftArm, rightArm, orbitGroup, mats }) {
+  const { metalMat, glowMat, clothMat, darkMat, whiteMat } = mats;
 
   switch (heroId) {
     case 'sun_wukong': {
-      // 金箍棒＋金箍
-      const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.5, 6), goldMat);
-      staff.position.set(0.38, 0.78, 0.12);
-      staff.rotation.z = -0.22;
-      group.add(staff);
-      const band = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.03, 6, 12), goldMat);
-      band.position.set(0, 1.15, 0);
-      band.rotation.x = Math.PI / 2;
-      group.add(band);
+      // 紫金冠＋雙長雉翎
+      addMesh(headGroup, new THREE.TorusGeometry(0.21, 0.032, 8, 16), metalMat, { y: 0.12, rx: Math.PI / 2 });
+      addMesh(headGroup, new THREE.CylinderGeometry(0.11, 0.14, 0.12, 6), metalMat, { y: 0.22 });
+      for (const s of [-1, 1]) {
+        addMesh(headGroup, new THREE.ConeGeometry(0.035, 0.65, 5), clothMat, {
+          x: s * 0.14, y: 0.44, z: -0.18, rx: -0.75, rz: -s * 0.35,
+        });
+      }
+      // 捲曲靈猴尾
+      addMesh(torsoGroup, new THREE.TorusGeometry(0.18, 0.032, 6, 12, Math.PI * 1.3), metalMat, {
+        y: 0.28, z: -0.26, ry: Math.PI / 2,
+      });
+      // 如意金箍棒（兩端金箍發光）
+      addMesh(rightArm, new THREE.CylinderGeometry(0.04, 0.04, 1.55, 8), clothMat, { y: -0.18, z: 0.16, rx: 0.35 });
+      addMesh(rightArm, new THREE.CylinderGeometry(0.055, 0.055, 0.24, 8), glowMat, { y: 0.44, z: 0.38, rx: 0.35 });
+      addMesh(rightArm, new THREE.CylinderGeometry(0.055, 0.055, 0.24, 8), glowMat, { y: -0.8, z: -0.06, rx: 0.35 });
       break;
     }
+
     case 'nezha': {
-      // 風火輪雙環＋火尖槍
-      for (const sx of [-0.26, 0.26]) {
-        const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.035, 6, 12), glowMat);
-        wheel.position.set(sx, 0.18, -0.05);
-        wheel.rotation.y = Math.PI / 2;
-        group.add(wheel);
+      // 哪吒雙髮髻
+      for (const s of [-1, 1]) {
+        addMesh(headGroup, new THREE.SphereGeometry(0.095, 8, 8), darkMat, { x: s * 0.17, y: 0.18, z: -0.02 });
+        addMesh(headGroup, new THREE.TorusGeometry(0.085, 0.02, 6, 12), clothMat, { x: s * 0.17, y: 0.18, z: -0.02, ry: Math.PI / 2 });
       }
-      const spear = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.35, 6), goldMat);
-      spear.position.set(0.35, 0.75, 0.15);
-      spear.rotation.z = -0.18;
-      group.add(spear);
+      // 浮空混天綾弧帶
+      addMesh(torsoGroup, new THREE.TorusGeometry(0.46, 0.038, 8, 22, Math.PI * 1.4), clothMat, {
+        y: 0.85, z: -0.1, rx: 0.35, rz: -0.6,
+      });
+      // 腳下雙風火輪
+      for (const s of [-1, 1]) {
+        addMesh(torsoGroup, new THREE.TorusGeometry(0.17, 0.04, 8, 16), glowMat, {
+          x: s * 0.24, y: 0.14, z: 0.02, ry: Math.PI / 2,
+        });
+      }
+      // 乾坤圈（左手）＋火尖槍（右手）
+      addMesh(leftArm, new THREE.TorusGeometry(0.16, 0.028, 8, 16), metalMat, { y: -0.22, z: 0.14 });
+      addMesh(rightArm, new THREE.CylinderGeometry(0.028, 0.028, 1.48, 6), metalMat, { y: -0.1, z: 0.18, rx: 0.3 });
+      addMesh(rightArm, new THREE.ConeGeometry(0.075, 0.28, 6), glowMat, { y: 0.62, z: 0.4, rx: 0.3 });
       break;
     }
+
     case 'nine_tailed_fox': {
-      // 靈狐扇形尾＋浮空幻焰珠
-      for (let i = -2; i <= 2; i += 1) {
-        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.55, 5), glowMat);
-        tail.position.set(i * 0.13, 0.55, -0.32);
-        tail.rotation.x = -0.6;
-        tail.rotation.z = -i * 0.28;
-        group.add(tail);
+      // 尖狐耳
+      for (const s of [-1, 1]) {
+        addMesh(headGroup, new THREE.ConeGeometry(0.075, 0.24, 5), whiteMat, { x: s * 0.13, y: 0.24, rz: -s * 0.25 });
       }
-      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), glowMat);
-      orb.position.set(0.36, 0.92, 0.22);
-      group.add(orb);
+      // 7 條扇形發光靈尾光輪
+      for (let i = -3; i <= 3; i += 1) {
+        const angle = i * 0.28;
+        addMesh(torsoGroup, new THREE.ConeGeometry(0.095, 0.78, 6), i % 2 === 0 ? whiteMat : glowMat, {
+          x: Math.sin(angle) * 0.42,
+          y: 0.68 + Math.cos(angle) * 0.26,
+          z: -0.34,
+          rx: -0.45,
+          rz: -angle,
+        });
+      }
+      // 懸浮青丘妖火寶珠
+      addMesh(orbitGroup, new THREE.OctahedronGeometry(0.15, 0), glowMat, { x: 0.46, y: 0.96, z: 0.22 });
       break;
     }
+
     case 'zeus': {
-      // 雷霆權杖＋金冠
-      const bolt = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), glowMat);
-      bolt.scale.set(0.55, 2.2, 0.55);
-      bolt.position.set(0.4, 0.92, 0.15);
-      bolt.rotation.z = -0.2;
-      group.add(bolt);
-      const crown = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.22, 6), goldMat);
-      crown.position.set(0, 1.26, 0);
-      group.add(crown);
+      // 奧林匹斯月桂金冠＋銀白威嚴長鬚
+      addMesh(headGroup, new THREE.TorusGeometry(0.21, 0.032, 8, 16), metalMat, { y: 0.12, rx: Math.PI / 2 });
+      for (let i = -2; i <= 2; i += 1) {
+        addMesh(headGroup, new THREE.ConeGeometry(0.04, 0.14, 4), metalMat, {
+          x: i * 0.07, y: 0.22, z: 0.12, rx: -0.25,
+        });
+      }
+      addMesh(headGroup, new THREE.ConeGeometry(0.14, 0.28, 6), whiteMat, { y: -0.14, z: 0.12, rx: Math.PI });
+      // 主神天雷巨杖（鋸齒雷電）
+      addMesh(rightArm, new THREE.ConeGeometry(0.09, 0.55, 4), glowMat, { y: 0.22, z: 0.22, rz: -0.25 });
+      addMesh(rightArm, new THREE.ConeGeometry(0.08, 0.55, 4), glowMat, { y: -0.12, z: 0.16, rz: 0.25, rx: Math.PI });
+      addMesh(orbitGroup, new THREE.TorusGeometry(0.45, 0.02, 6, 18), glowMat, { y: 1.05, rx: Math.PI / 2 });
       break;
     }
+
     case 'athena': {
-      // 雅典娜神盾＋長矛
-      const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.08, 8), goldMat);
-      shield.rotation.x = Math.PI / 2;
-      shield.position.set(-0.34, 0.66, 0.24);
-      group.add(shield);
-      const spear = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.45, 6), goldMat);
-      spear.position.set(0.36, 0.78, 0.12);
-      group.add(spear);
+      // 科林斯高羽冠戰盔
+      addMesh(headGroup, new THREE.CylinderGeometry(0.21, 0.22, 0.22, 8), metalMat, { y: 0.06 });
+      addMesh(headGroup, new THREE.BoxGeometry(0.07, 0.26, 0.44), clothMat, { y: 0.28, z: -0.04 });
+      // 左手多層雅典娜神盾（帶發光徽記）
+      addMesh(leftArm, new THREE.CylinderGeometry(0.36, 0.36, 0.08, 12), metalMat, { x: -0.12, y: -0.16, z: 0.22, rx: Math.PI / 2 });
+      addMesh(leftArm, new THREE.SphereGeometry(0.12, 8, 8), glowMat, { x: -0.12, y: -0.16, z: 0.28 });
+      // 右手神殿長矛
+      addMesh(rightArm, new THREE.CylinderGeometry(0.028, 0.028, 1.58, 6), metalMat, { y: -0.05, z: 0.16, rx: 0.24 });
+      addMesh(rightArm, new THREE.ConeGeometry(0.075, 0.28, 5), glowMat, { y: 0.72, z: 0.34, rx: 0.24 });
       break;
     }
+
     case 'poseidon': {
-      // 三叉戟
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.45, 6), goldMat);
-      pole.position.set(0.38, 0.76, 0.12);
-      group.add(pole);
-      for (const ox of [-0.12, 0, 0.12]) {
-        const prong = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.26, 5), glowMat);
-        prong.position.set(0.38 + ox, 1.54, 0.12);
-        group.add(prong);
+      // 珊瑚海王金冠＋海浪銀鬚
+      for (let i = -2; i <= 2; i += 1) {
+        addMesh(headGroup, new THREE.ConeGeometry(0.045, 0.22, 5), metalMat, {
+          x: i * 0.08, y: 0.23, z: 0.05, rz: -i * 0.18,
+        });
+      }
+      addMesh(headGroup, new THREE.ConeGeometry(0.14, 0.25, 6), whiteMat, { y: -0.13, z: 0.12, rx: Math.PI });
+      // 三叉海神戟
+      addMesh(rightArm, new THREE.CylinderGeometry(0.032, 0.032, 1.55, 6), metalMat, { y: -0.05, z: 0.18, rx: 0.25 });
+      addMesh(rightArm, new THREE.BoxGeometry(0.34, 0.055, 0.055), metalMat, { y: 0.64, z: 0.36, rx: 0.25 });
+      for (const ox of [-0.14, 0, 0.14]) {
+        addMesh(rightArm, new THREE.ConeGeometry(0.04, ox === 0 ? 0.34 : 0.24, 5), glowMat, {
+          x: ox, y: ox === 0 ? 0.84 : 0.78, z: 0.4, rx: 0.25,
+        });
       }
       break;
     }
+
     case 'thor': {
-      // 雷神之錘
-      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.75, 6), goldMat);
-      handle.position.set(0.38, 0.62, 0.18);
-      handle.rotation.z = -0.35;
-      group.add(handle);
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.24, 0.24), glowMat);
-      head.position.set(0.49, 0.96, 0.18);
-      group.add(head);
+      // 翼盔＋紅棕長鬚
+      addMesh(headGroup, new THREE.SphereGeometry(0.22, 8, 8, 0, Math.PI * 2, 0, Math.PI * 0.6), metalMat, { y: 0.04 });
+      for (const s of [-1, 1]) {
+        addMesh(headGroup, new THREE.BoxGeometry(0.24, 0.14, 0.04), whiteMat, { x: s * 0.24, y: 0.16, rz: s * 0.45 });
+      }
+      addMesh(headGroup, new THREE.BoxGeometry(0.2, 0.18, 0.12), clothMat, { y: -0.14, z: 0.12 });
+      // 雷神之錘（Mjolnir）
+      addMesh(rightArm, new THREE.CylinderGeometry(0.038, 0.038, 0.65, 6), darkMat, { y: -0.12, z: 0.2, rx: 0.55 });
+      addMesh(rightArm, new THREE.BoxGeometry(0.38, 0.24, 0.24), metalMat, { y: 0.14, z: 0.38, rx: 0.55 });
+      addMesh(rightArm, new THREE.BoxGeometry(0.41, 0.07, 0.26), glowMat, { y: 0.14, z: 0.38, rx: 0.55 });
       break;
     }
+
     case 'loki': {
-      // 雙角冠＋霜影雙刃
-      for (const sx of [-0.14, 0.14]) {
-        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.34, 5), goldMat);
-        horn.position.set(sx, 1.24, 0.02);
-        horn.rotation.z = sx > 0 ? -0.35 : 0.35;
-        group.add(horn);
-        const dagger = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.45, 4), glowMat);
-        dagger.position.set(sx * 2.5, 0.62, 0.26);
-        dagger.rotation.x = Math.PI / 2;
-        group.add(dagger);
+      // 標誌性彎曲雙金角頭冠
+      for (const s of [-1, 1]) {
+        addMesh(headGroup, new THREE.TorusGeometry(0.22, 0.034, 6, 12, Math.PI * 0.75), metalMat, {
+          x: s * 0.12, y: 0.24, z: 0.06, ry: s * 0.4, rz: s > 0 ? -0.4 : 1.1,
+        });
+      }
+      // 雙手霜翠飛刃
+      for (const arm of [leftArm, rightArm]) {
+        addMesh(arm, new THREE.ConeGeometry(0.06, 0.52, 4), glowMat, { y: -0.22, z: 0.28, rx: Math.PI / 2 });
       }
       break;
     }
+
     case 'valkyrie': {
-      // 英靈雙翼＋聖劍
-      for (const sx of [-0.34, 0.34]) {
-        const wing = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.55, 0.06), goldMat);
-        wing.position.set(sx, 0.85, -0.24);
-        wing.rotation.y = sx > 0 ? -0.35 : 0.35;
-        wing.rotation.z = sx > 0 ? -0.25 : 0.25;
-        group.add(wing);
+      // 銀金翼盔＋三層羽翼
+      addMesh(headGroup, new THREE.SphereGeometry(0.22, 8, 8, 0, Math.PI * 2, 0, Math.PI * 0.58), metalMat, { y: 0.04 });
+      for (const s of [-1, 1]) {
+        for (let k = 0; k < 3; k += 1) {
+          addMesh(torsoGroup, new THREE.BoxGeometry(0.46 - k * 0.08, 0.14, 0.04), k === 0 ? whiteMat : metalMat, {
+            x: s * (0.42 - k * 0.04),
+            y: 0.96 - k * 0.18,
+            z: -0.28,
+            ry: -s * 0.32,
+            rz: -s * (0.28 - k * 0.14),
+          });
+        }
       }
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.85, 0.04), glowMat);
-      blade.position.set(0.36, 0.78, 0.2);
-      group.add(blade);
+      // 盧恩聖劍
+      addMesh(rightArm, new THREE.BoxGeometry(0.07, 1.05, 0.03), glowMat, { y: 0.12, z: 0.22, rx: 0.3 });
+      addMesh(rightArm, new THREE.BoxGeometry(0.26, 0.06, 0.08), metalMat, { y: -0.26, z: 0.12, rx: 0.3 });
       break;
     }
+
     case 'anubis': {
-      // 豺狼雙耳＋冥界權杖
-      for (const sx of [-0.11, 0.11]) {
-        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.32, 4), goldMat);
-        ear.position.set(sx, 1.26, 0);
-        group.add(ear);
+      // 黑曜石豺狼尖吻＋高聳金邊雙耳
+      addMesh(headGroup, new THREE.BoxGeometry(0.14, 0.12, 0.24), darkMat, { y: -0.02, z: 0.16 });
+      for (const s of [-1, 1]) {
+        addMesh(headGroup, new THREE.ConeGeometry(0.065, 0.38, 4), darkMat, { x: s * 0.11, y: 0.3, rz: -s * 0.12 });
+        addMesh(headGroup, new THREE.ConeGeometry(0.035, 0.28, 4), metalMat, { x: s * 0.11, y: 0.28, z: 0.03, rz: -s * 0.12 });
       }
-      const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.38, 6), goldMat);
-      staff.position.set(0.36, 0.72, 0.14);
-      group.add(staff);
+      // 冥界神杖（帶發光生命之符圓環）
+      addMesh(rightArm, new THREE.CylinderGeometry(0.032, 0.032, 1.48, 6), metalMat, { y: -0.08, z: 0.16, rx: 0.22 });
+      addMesh(rightArm, new THREE.TorusGeometry(0.13, 0.03, 6, 12), glowMat, { y: 0.66, z: 0.32 });
       break;
     }
+
     case 'horus': {
-      // 太陽神弓
-      const bow = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.035, 6, 12, Math.PI), glowMat);
-      bow.position.set(0.34, 0.76, 0.18);
-      bow.rotation.z = -Math.PI / 2;
-      group.add(bow);
-      break;
-    }
-    case 'ra': {
-      // 頭頂日輪光盤＋聖杖
-      const sunDisk = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 10), glowMat);
-      sunDisk.position.set(0, 1.36, 0);
-      group.add(sunDisk);
-      const scepter = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.38, 6), goldMat);
-      scepter.position.set(0.36, 0.74, 0.14);
-      group.add(scepter);
-      break;
-    }
-    case 'amaterasu': {
-      // 八咫鏡光輪＋神聖玉杖
-      const mirror = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.04, 8, 16), glowMat);
-      mirror.position.set(0, 1.02, -0.28);
-      group.add(mirror);
-      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), goldMat);
-      orb.position.set(0.38, 0.92, 0.16);
-      group.add(orb);
-      break;
-    }
-    case 'susanoo': {
-      // 天叢雲太刀
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.35, 0.03), glowMat);
-      blade.position.set(0.38, 0.85, 0.18);
-      blade.rotation.z = -0.24;
-      group.add(blade);
-      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 0.08), goldMat);
-      guard.position.set(0.34, 0.42, 0.18);
-      group.add(guard);
-      break;
-    }
-    case 'tsukuyomi': {
-      // 弦月光輪＋月刃
-      const crescent = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.04, 6, 14, Math.PI * 1.25), glowMat);
-      crescent.position.set(0.34, 0.82, 0.16);
-      crescent.rotation.z = -0.6;
-      group.add(crescent);
-      break;
-    }
-    case 'orochi': {
-      // 多首蛇冠鱗角
-      for (const sx of [-0.22, 0, 0.22]) {
-        const serpent = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.44, 5), glowMat);
-        serpent.position.set(sx, 1.24, -0.06);
-        serpent.rotation.z = -sx * 1.2;
-        group.add(serpent);
+      // 隼鷹戰盔＋金色背翼＋太陽長弓
+      addMesh(headGroup, new THREE.ConeGeometry(0.09, 0.2, 4), metalMat, { y: 0.0, z: 0.2, rx: Math.PI / 2 });
+      addMesh(headGroup, new THREE.SphereGeometry(0.11, 8, 8), glowMat, { y: 0.26 });
+      for (const s of [-1, 1]) {
+        addMesh(torsoGroup, new THREE.BoxGeometry(0.42, 0.24, 0.05), metalMat, {
+          x: s * 0.38, y: 0.84, z: -0.26, ry: -s * 0.35, rz: -s * 0.25,
+        });
       }
+      addMesh(leftArm, new THREE.TorusGeometry(0.46, 0.036, 8, 16, Math.PI), metalMat, { y: -0.05, z: 0.22, rz: -Math.PI / 2 });
+      addMesh(rightArm, new THREE.CylinderGeometry(0.022, 0.022, 0.72, 6), glowMat, { y: -0.05, z: 0.28, rx: Math.PI / 2 });
       break;
     }
+
+    case 'ra': {
+      // 巨型熾熱日輪＋雙蛇彎角冠
+      addMesh(headGroup, new THREE.TorusGeometry(0.24, 0.032, 8, 16, Math.PI), metalMat, { y: 0.26, rz: Math.PI });
+      addMesh(orbitGroup, new THREE.SphereGeometry(0.24, 14, 14), glowMat, { y: 1.56 });
+      addMesh(orbitGroup, new THREE.TorusGeometry(0.36, 0.025, 6, 16), metalMat, { y: 1.56 });
+      // 太陽聖杖
+      addMesh(rightArm, new THREE.CylinderGeometry(0.035, 0.035, 1.55, 6), metalMat, { y: -0.05, z: 0.16, rx: 0.2 });
+      addMesh(rightArm, new THREE.OctahedronGeometry(0.15, 0), glowMat, { y: 0.72, z: 0.32 });
+      break;
+    }
+
+    case 'amaterasu': {
+      // 巨型八咫鏡太陽神輪＋8 道放射金芒
+      addMesh(orbitGroup, new THREE.TorusGeometry(0.56, 0.045, 8, 24), glowMat, { y: 1.05, z: -0.3 });
+      for (let i = 0; i < 8; i += 1) {
+        const a = (Math.PI * 2 * i) / 8;
+        addMesh(orbitGroup, new THREE.ConeGeometry(0.045, 0.24, 4), metalMat, {
+          x: Math.cos(a) * 0.7,
+          y: 1.05 + Math.sin(a) * 0.7,
+          z: -0.3,
+          rz: a - Math.PI / 2,
+        });
+      }
+      addMesh(rightArm, new THREE.OctahedronGeometry(0.14, 0), glowMat, { y: -0.1, z: 0.24 });
+      break;
+    }
+
+    case 'susanoo': {
+      // 侍大將兜帽＋新月前立＋天叢雲太刀
+      addMesh(headGroup, new THREE.CylinderGeometry(0.22, 0.25, 0.2, 8), darkMat, { y: 0.08 });
+      addMesh(headGroup, new THREE.TorusGeometry(0.2, 0.03, 6, 12, Math.PI), metalMat, { y: 0.24, z: 0.16, rz: Math.PI });
+      addMesh(rightArm, new THREE.BoxGeometry(0.06, 1.48, 0.028), glowMat, { y: 0.24, z: 0.24, rx: 0.32 });
+      addMesh(rightArm, new THREE.CylinderGeometry(0.09, 0.09, 0.03, 8), metalMat, { y: -0.34, z: 0.06, rx: 0.32 });
+      break;
+    }
+
+    case 'tsukuyomi': {
+      // 浮空弦月光輪＋月影雙輪
+      addMesh(orbitGroup, new THREE.TorusGeometry(0.48, 0.055, 8, 18, Math.PI * 1.15), glowMat, {
+        y: 1.18, z: -0.26, rz: 0.55,
+      });
+      addMesh(leftArm, new THREE.TorusGeometry(0.32, 0.032, 8, 16, Math.PI * 1.3), glowMat, { y: -0.1, z: 0.22, rz: -0.5 });
+      addMesh(rightArm, new THREE.ConeGeometry(0.045, 0.65, 4), metalMat, { y: -0.1, z: 0.28, rx: Math.PI / 2 });
+      break;
+    }
+
+    case 'orochi': {
+      // 五首蛇龍冠＋背脊毒焰蛇角
+      for (let i = -2; i <= 2; i += 1) {
+        addMesh(torsoGroup, new THREE.ConeGeometry(0.085, 0.56, 5), i % 2 === 0 ? glowMat : darkMat, {
+          x: i * 0.16,
+          y: 1.15 + (2 - Math.abs(i)) * 0.08,
+          z: -0.22,
+          rx: 0.3,
+          rz: -i * 0.28,
+        });
+      }
+      addMesh(rightArm, new THREE.OctahedronGeometry(0.16, 0), glowMat, { y: -0.15, z: 0.24 });
+      addMesh(leftArm, new THREE.OctahedronGeometry(0.16, 0), glowMat, { y: -0.15, z: 0.24 });
+      break;
+    }
+
     default:
       break;
   }
 }
 
 export function createHeroMesh({ heroId, pantheon, star = 1, side = 'player', isBossUnit = false }) {
-  const palette = PANTHEON_PALETTE[pantheon] ?? PANTHEON_PALETTE.greek;
+  const style = HERO_STYLE[heroId] ?? HERO_STYLE.zeus;
   const group = new THREE.Group();
 
-  // 陣營底座
-  const baseColor = isBossUnit ? 0xf59e0b : (side === 'player' ? 0x22c55e : 0xef4444);
-  const baseGeo = new THREE.CylinderGeometry(0.46, 0.52, 0.12, 8);
-  const baseMat = makeMat(baseColor, { emissive: baseColor, emissiveIntensity: isBossUnit ? 0.65 : 0.25, roughness: 0.4 });
-  const base = new THREE.Mesh(baseGeo, baseMat);
-  base.position.y = 0.06;
-  base.receiveShadow = true;
-  group.add(base);
+  // 共用精選材質集（PBR 金屬光澤＋發光符文）
+  const mats = {
+    armorMat: makeMat(style.armor, { metalness: 0.42, roughness: 0.36 }),
+    clothMat: makeMat(style.cloth, { metalness: 0.12, roughness: 0.68 }),
+    metalMat: makeMat(style.metal, { metalness: 0.85, roughness: 0.22 }),
+    glowMat:  makeMat(style.glow,  { emissive: style.glow, emissiveIntensity: 1.35, roughness: 0.2 }),
+    skinMat:  makeMat(style.skin,  { roughness: 0.62, metalness: 0.05 }),
+    capeMat:  makeMat(style.cape,  { roughness: 0.72, metalness: 0.1 }),
+    darkMat:  makeMat(0x18181b,    { roughness: 0.55, metalness: 0.35 }),
+    whiteMat: makeMat(0xf8fafc,    { roughness: 0.45, metalness: 0.15 }),
+  };
 
-  // 星級／首領光環
+  // === 1. 雙層神殿八角底座＋陣營光環 ===
+  const baseColor = isBossUnit ? 0xf59e0b : (side === 'player' ? 0x22c55e : 0xef4444);
+  const plinthMat = makeMat(0x141c2f, { metalness: 0.45, roughness: 0.4 });
+  const rimMat = makeMat(baseColor, { emissive: baseColor, emissiveIntensity: isBossUnit ? 0.9 : 0.45, roughness: 0.3 });
+
+  addMesh(group, new THREE.CylinderGeometry(0.46, 0.54, 0.11, 8), plinthMat, { y: 0.055, castShadow: false });
+  addMesh(group, new THREE.TorusGeometry(0.51, 0.032, 8, 24), rimMat, { y: 0.1, rx: Math.PI / 2, castShadow: false });
+
+  // 星級／首領環繞光晶容器
+  const orbitGroup = new THREE.Group();
+  group.add(orbitGroup);
+
   if (star >= 2 || isBossUnit) {
     const auraColor = isBossUnit ? 0xff4500 : (STAR_AURA_COLOR[star] ?? 0xfacc15);
-    const ringGeo = new THREE.TorusGeometry(0.56, isBossUnit || star === 3 ? 0.055 : 0.032, 8, 20);
-    const ringMat = makeMat(auraColor, { emissive: auraColor, emissiveIntensity: isBossUnit || star === 3 ? 1.25 : 0.7 });
-    const ring = new THREE.Mesh(ringGeo, ringMat);
-    ring.rotation.x = Math.PI / 2;
-    ring.position.y = 0.13;
-    group.add(ring);
+    const auraMat = makeMat(auraColor, { emissive: auraColor, emissiveIntensity: 1.3 });
+    addMesh(group, new THREE.TorusGeometry(0.6, isBossUnit || star === 3 ? 0.042 : 0.026, 8, 24), auraMat, {
+      y: 0.12, rx: Math.PI / 2, castShadow: false,
+    });
+
+    const shardCount = isBossUnit ? 4 : star;
+    for (let i = 0; i < shardCount; i += 1) {
+      const a = (Math.PI * 2 * i) / shardCount;
+      addMesh(orbitGroup, new THREE.OctahedronGeometry(0.075, 0), auraMat, {
+        x: Math.cos(a) * 0.62,
+        y: 0.35,
+        z: Math.sin(a) * 0.62,
+        castShadow: false,
+      });
+    }
   }
 
-  // 可獨立做待機呼吸、前衝砍擊、躍起大招與陣亡倒下動畫的身體容器
+  // === 2. 可動身體主骨架 ===
   const bodyRoot = new THREE.Group();
   bodyRoot.name = 'bodyRoot';
   group.add(bodyRoot);
 
-  // 風格化低模身軀
-  const bodyGeo = new THREE.CylinderGeometry(0.22, 0.34, 0.68, 6);
-  const bodyMat = makeMat(palette.primary, { roughness: 0.48, metalness: 0.25 });
-  const body = new THREE.Mesh(bodyGeo, bodyMat);
-  body.position.y = 0.48;
-  body.castShadow = true;
-  bodyRoot.add(body);
-
-  // 神話戰袍披風（增加正背面辨識度與剪影層次）
-  const capeGeo = new THREE.BoxGeometry(0.42, 0.56, 0.06);
-  const capeMat = makeMat(palette.primary, { roughness: 0.7, metalness: 0.1 });
-  const cape = new THREE.Mesh(capeGeo, capeMat);
-  cape.position.set(0, 0.52, -0.25);
-  cape.rotation.x = 0.2;
-  cape.castShadow = true;
-  bodyRoot.add(cape);
-
-  // 肩甲／披肩
-  const shoulderGeo = new THREE.CylinderGeometry(0.35, 0.26, 0.16, 6);
-  const shoulderMat = makeMat(palette.accent, { metalness: 0.68, roughness: 0.28 });
-  const shoulder = new THREE.Mesh(shoulderGeo, shoulderMat);
-  shoulder.position.y = 0.78;
-  shoulder.castShadow = true;
-  bodyRoot.add(shoulder);
-
-  // 頭部
-  const headGeo = new THREE.DodecahedronGeometry(0.21, 0);
-  const headMat = makeMat(0xf5d6ba, { roughness: 0.62 });
-  const head = new THREE.Mesh(headGeo, headMat);
-  head.position.y = 1.04;
-  head.castShadow = true;
-  bodyRoot.add(head);
-
-  // 發光神目（強化面向與神格感）
-  const eyeGeo = new THREE.BoxGeometry(0.05, 0.03, 0.04);
-  const eyeMat = makeMat(palette.glow, { emissive: palette.glow, emissiveIntensity: 1.4 });
-  for (const sx of [-0.07, 0.07]) {
-    const eye = new THREE.Mesh(eyeGeo, eyeMat);
-    eye.position.set(sx, 1.06, 0.18);
-    bodyRoot.add(eye);
+  // 雙腿與戰靴
+  for (const s of [-1, 1]) {
+    addMesh(bodyRoot, new THREE.CylinderGeometry(0.075, 0.09, 0.32, 6), mats.darkMat, { x: s * 0.13, y: 0.26 });
+    addMesh(bodyRoot, new THREE.BoxGeometry(0.13, 0.1, 0.18), mats.metalMat, { x: s * 0.13, y: 0.14, z: 0.03 });
   }
 
-  // 英雄專屬神兵與標誌
-  addSignatureProp(bodyRoot, heroId, palette);
+  // 胸甲、腰帶與戰裙
+  const torsoGroup = new THREE.Group();
+  bodyRoot.add(torsoGroup);
+
+  // 戰裙／下擺
+  addMesh(torsoGroup, new THREE.CylinderGeometry(0.24, 0.34, 0.24, 8), mats.clothMat, { y: 0.45 });
+  // 金屬腰帶＋中央寶石扣
+  addMesh(torsoGroup, new THREE.CylinderGeometry(0.25, 0.25, 0.08, 8), mats.metalMat, { y: 0.56 });
+  addMesh(torsoGroup, new THREE.OctahedronGeometry(0.065, 0), mats.glowMat, { y: 0.56, z: 0.24 });
+  // 雕刻倒梯形胸甲（更有英雄英武比例）
+  addMesh(torsoGroup, new THREE.CylinderGeometry(0.3, 0.22, 0.42, 6), mats.armorMat, { y: 0.78 });
+  // 胸口發光神紋核心
+  addMesh(torsoGroup, new THREE.OctahedronGeometry(0.085, 0), mats.glowMat, { y: 0.82, z: 0.25 });
+  // 雙層流暢披風
+  addMesh(torsoGroup, new THREE.BoxGeometry(0.46, 0.66, 0.05), mats.capeMat, { y: 0.62, z: -0.26, rx: 0.22 });
+  addMesh(torsoGroup, new THREE.BoxGeometry(0.5, 0.08, 0.06), mats.metalMat, { y: 0.94, z: -0.2, rx: 0.2 });
+
+  // === 3. 獨立關節左右手臂＋多層肩甲（可揮舞武器／高舉施法）===
+  const leftArm = new THREE.Group();
+  leftArm.position.set(-0.34, 0.92, 0);
+  bodyRoot.add(leftArm);
+  addMesh(leftArm, new THREE.SphereGeometry(0.15, 8, 8), mats.metalMat, { y: 0.04, sx: 1.15, sy: 0.85 });
+  addMesh(leftArm, new THREE.CylinderGeometry(0.065, 0.055, 0.36, 6), mats.armorMat, { y: -0.18 });
+  addMesh(leftArm, new THREE.SphereGeometry(0.065, 6, 6), mats.skinMat, { y: -0.37 });
+
+  const rightArm = new THREE.Group();
+  rightArm.position.set(0.34, 0.92, 0);
+  bodyRoot.add(rightArm);
+  addMesh(rightArm, new THREE.SphereGeometry(0.15, 8, 8), mats.metalMat, { y: 0.04, sx: 1.15, sy: 0.85 });
+  addMesh(rightArm, new THREE.CylinderGeometry(0.065, 0.055, 0.36, 6), mats.armorMat, { y: -0.18 });
+  addMesh(rightArm, new THREE.SphereGeometry(0.065, 6, 6), mats.skinMat, { y: -0.37 });
+
+  // === 4. 精緻頭部與發光神目 ===
+  const headGroup = new THREE.Group();
+  headGroup.position.set(0, 1.15, 0);
+  bodyRoot.add(headGroup);
+
+  addMesh(headGroup, new THREE.SphereGeometry(0.2, 12, 10), mats.skinMat, { sy: 1.06 });
+  for (const s of [-1, 1]) {
+    addMesh(headGroup, new THREE.BoxGeometry(0.055, 0.032, 0.04), mats.glowMat, {
+      x: s * 0.072, y: 0.02, z: 0.175,
+    });
+  }
+
+  // === 5. 套用 16 位神話英雄專屬頭冠、神兵與光輪 ===
+  decorateHeroIdentity({ heroId, headGroup, torsoGroup, leftArm, rightArm, orbitGroup, mats });
 
   // 記錄各材質初始發光狀態，供受擊閃白後精準還原
   const flashTargets = [];
@@ -309,14 +441,15 @@ export function createHeroMesh({ heroId, pantheon, star = 1, side = 'player', is
   group.scale.setScalar(scale);
   group.userData = {
     bodyRoot,
+    leftArm,
+    rightArm,
+    orbitGroup,
     flashTargets,
     baseScale: scale,
     animPhase: Math.random() * Math.PI * 2,
   };
 
-  // 面向對手
   group.rotation.y = side === 'player' ? Math.PI : 0;
-
   return group;
 }
 
