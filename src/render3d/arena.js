@@ -109,7 +109,7 @@ export class Arena3D {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.toneMappingExposure = 1.24;
     container.appendChild(this.renderer.domElement);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -153,10 +153,10 @@ export class Arena3D {
   }
 
   _buildLights() {
-    this.hemiLight = new THREE.HemisphereLight(0xaad4ff, 0x1a1528, 0.9);
+    this.hemiLight = new THREE.HemisphereLight(0xc2e0ff, 0x1e1830, 1.05);
     this.scene.add(this.hemiLight);
 
-    this.keyLight = new THREE.DirectionalLight(0xfff0cc, 1.55);
+    this.keyLight = new THREE.DirectionalLight(0xfff2d6, 1.85);
     this.keyLight.position.set(8, 16, 10);
     this.keyLight.castShadow = true;
     this.keyLight.shadow.mapSize.set(1024, 1024);
@@ -169,8 +169,8 @@ export class Arena3D {
     this.keyLight.shadow.camera.bottom = -d;
     this.scene.add(this.keyLight);
 
-    this.rimLight = new THREE.DirectionalLight(0x57b8ff, 0.75);
-    this.rimLight.position.set(-9, 7, -10);
+    this.rimLight = new THREE.DirectionalLight(0x6ecbff, 1.05);
+    this.rimLight.position.set(-9, 8, -10);
     this.scene.add(this.rimLight);
   }
 
