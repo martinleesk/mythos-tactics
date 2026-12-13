@@ -1,10 +1,11 @@
 /**
- * 3D 浮空神殿六角競技場（6×6 odd-r 六角陣 + 4 大神系主題光影 + 發光神壇靈格）
+ * 3D 立體浮空神殿競技場舞台（6×6 大理石符文六角陣＋北側神殿拱門階梯＋浮空雲海＋左側 5 顆 3D 利息晶球柱＋開戰棋格淡出）
  * 效能紅線：renderer.setPixelRatio 上限鎖定為 2
  */
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { createSkyGradientTexture, getMarbleTileTexture } from './textures.js';
 
 export const HEX_RADIUS = 0.88;
 export const HEX_GAP = 0.08;
@@ -14,58 +15,78 @@ export const BOARD_COLS = 6;
 export const PANTHEON_THEMES = Object.freeze({
   greek: {
     name: '奧林匹斯聖殿',
-    bg: 0x0b1224,
-    fog: 0x0b1224,
-    ambient: 0x89a9ff,
-    key: 0xfff0cc,
-    rim: 0x57b8ff,
-    playerTile: 0x1d3557,
-    enemyTile: 0x3b1f3b,
-    trim: 0xe6b85c,
+    skyTop: 0x162a52,
+    skyMid: 0x2a4a7f,
+    skyBot: 0x7aa4d6,
+    fog: 0x1f365c,
+    ambient: 0xdbeafe,
+    key: 0xfff5db,
+    rim: 0x60c5ff,
+    playerTile: 0x264b78,
+    enemyTile: 0x4b2b52,
+    trim: 0xf4c44e,
+    stone: 0xdbe4f0,
+    cloud: 0xe2ecff,
   },
   eastern: {
     name: '東方天庭雲宮',
-    bg: 0x091a1c,
-    fog: 0x091a1c,
-    ambient: 0x7be0c3,
-    key: 0xffe4a8,
-    rim: 0xff6b57,
-    playerTile: 0x154346,
-    enemyTile: 0x451c22,
-    trim: 0xf4c44e,
+    skyTop: 0x0d2b30,
+    skyMid: 0x1c595c,
+    skyBot: 0xd9a066,
+    fog: 0x164045,
+    ambient: 0xcffafe,
+    key: 0xffe6b3,
+    rim: 0xff7b66,
+    playerTile: 0x1e5c5e,
+    enemyTile: 0x5c242b,
+    trim: 0xfacc15,
+    stone: 0xe6e1d3,
+    cloud: 0xfff1d6,
   },
   norse: {
     name: '阿斯嘉特極光',
-    bg: 0x07111e,
-    fog: 0x07111e,
-    ambient: 0x7fd4ff,
-    key: 0xdff5ff,
-    rim: 0x53ffc8,
-    playerTile: 0x18304a,
-    enemyTile: 0x2d2042,
-    trim: 0x8fd6ff,
+    skyTop: 0x0a1930,
+    skyMid: 0x174463,
+    skyBot: 0x42c2a8,
+    fog: 0x122c44,
+    ambient: 0xbae6fd,
+    key: 0xeaf8ff,
+    rim: 0x5ef2c0,
+    playerTile: 0x1e3f63,
+    enemyTile: 0x3b2659,
+    trim: 0x7dd3fc,
+    stone: 0xcbd5e1,
+    cloud: 0xd6f4ff,
   },
   egyptian: {
     name: '太陽神殿金砂',
-    bg: 0x1b1008,
-    fog: 0x1b1008,
-    ambient: 0xffc478,
-    key: 0xffe3a3,
-    rim: 0xff7b29,
-    playerTile: 0x4a3118,
-    enemyTile: 0x451c1c,
-    trim: 0xffbe3b,
+    skyTop: 0x2c1608,
+    skyMid: 0x7c3a14,
+    skyBot: 0xf6b95b,
+    fog: 0x4a2410,
+    ambient: 0xffe0b2,
+    key: 0xffebc2,
+    rim: 0xff8c38,
+    playerTile: 0x6b4520,
+    enemyTile: 0x5c2222,
+    trim: 0xfbbf24,
+    stone: 0xe7cfa6,
+    cloud: 0xffe2b3,
   },
   japanese: {
     name: '高天原櫻月',
-    bg: 0x180b1e,
-    fog: 0x180b1e,
-    ambient: 0xf9a8d4,
+    skyTop: 0x1d0f33,
+    skyMid: 0x4c1d59,
+    skyBot: 0xf48fb1,
+    fog: 0x331645,
+    ambient: 0xfce7f3,
     key: 0xffe4f0,
-    rim: 0xf43f5e,
-    playerTile: 0x3b1838,
-    enemyTile: 0x261233,
+    rim: 0xf472b6,
+    playerTile: 0x4b224f,
+    enemyTile: 0x351a4a,
     trim: 0xf472b6,
+    stone: 0xeadde8,
+    cloud: 0xffd9eb,
   },
 });
 
@@ -92,15 +113,15 @@ export class Arena3D {
     this.container = container;
     this.themeId = 'greek';
 
+    const theme = PANTHEON_THEMES.greek;
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(PANTHEON_THEMES.greek.bg);
-    this.scene.fog = new THREE.FogExp2(PANTHEON_THEMES.greek.fog, 0.032);
+    this.scene.fog = new THREE.FogExp2(theme.fog, 0.018);
 
     const w = container.clientWidth || window.innerWidth;
     const h = container.clientHeight || window.innerHeight;
 
-    this.camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 120);
-    this.camera.position.set(0, 12.2, 11.4);
+    this.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 160);
+    this.camera.position.set(0, 12.0, 11.2);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     // AGENTS.md 強制效能上限：setPixelRatio 鎖定 <= 2
@@ -109,7 +130,7 @@ export class Arena3D {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.24;
+    this.renderer.toneMappingExposure = 1.2;
     container.appendChild(this.renderer.domElement);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -119,14 +140,18 @@ export class Arena3D {
     this.controls.minDistance = 7.5;
     this.controls.maxDistance = 19;
     this.controls.minPolarAngle = 0.38;
-    this.controls.maxPolarAngle = 1.25;
-    this.controls.target.set(0, 0, 0.5);
+    this.controls.maxPolarAngle = 1.22;
+    this.controls.target.set(0, 0, 0.4);
 
     this.tileMeshes = [];
+    this.tileRings = [];
     this.tileByKey = new Map();
     this.altarVisuals = [];
+    this.interestOrbs = [];
+    this.clouds = [];
     this.selectedHexKey = null;
     this.highlightPlayerHalf = false;
+    this.inCombatVisual = false;
 
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
@@ -136,133 +161,227 @@ export class Arena3D {
     this.shakeIntensity = 0;
     this._shakeOffset = new THREE.Vector3();
 
-    // 動態運鏡特寫狀態（3★ 神格升階／首領登場）
     this.cinematicEnabled = true;
     this.cinematic = null;
-    this._defaultCamPos = new THREE.Vector3(0, 12.2, 11.4);
-    this._defaultTarget = new THREE.Vector3(0, 0, 0.5);
 
+    this._buildSkyDome();
     this._buildLights();
-    this._buildSanctuaryPlatform();
-    this._buildTemplePillars();
+    this._buildSanctuaryDiorama();
+    this._buildInterestPedestals();
+    this._buildBenchPedestals();
     this._buildHexGrid();
-    this._buildStarfield();
+    this._buildFloatingClouds();
 
     this._onResize = () => this.resize();
     window.addEventListener('resize', this._onResize);
   }
 
+  _buildSkyDome() {
+    const theme = PANTHEON_THEMES[this.themeId];
+    const skyGeo = new THREE.SphereGeometry(75, 24, 16);
+    this.skyMat = new THREE.MeshBasicMaterial({
+      map: createSkyGradientTexture(theme.skyTop, theme.skyMid, theme.skyBot),
+      side: THREE.BackSide,
+      fog: false,
+    });
+    this.skyDome = new THREE.Mesh(skyGeo, this.skyMat);
+    this.scene.add(this.skyDome);
+  }
+
   _buildLights() {
-    this.hemiLight = new THREE.HemisphereLight(0xc2e0ff, 0x1e1830, 1.05);
+    const theme = PANTHEON_THEMES[this.themeId];
+    this.hemiLight = new THREE.HemisphereLight(theme.ambient, 0x252038, 1.15);
     this.scene.add(this.hemiLight);
 
-    this.keyLight = new THREE.DirectionalLight(0xfff2d6, 1.85);
-    this.keyLight.position.set(8, 16, 10);
+    this.keyLight = new THREE.DirectionalLight(theme.key, 1.85);
+    this.keyLight.position.set(8, 17, 10);
     this.keyLight.castShadow = true;
     this.keyLight.shadow.mapSize.set(1024, 1024);
     this.keyLight.shadow.camera.near = 2;
-    this.keyLight.shadow.camera.far = 40;
-    const d = 10;
+    this.keyLight.shadow.camera.far = 44;
+    const d = 11.5;
     this.keyLight.shadow.camera.left = -d;
     this.keyLight.shadow.camera.right = d;
     this.keyLight.shadow.camera.top = d;
     this.keyLight.shadow.camera.bottom = -d;
     this.scene.add(this.keyLight);
 
-    this.rimLight = new THREE.DirectionalLight(0x6ecbff, 1.05);
-    this.rimLight.position.set(-9, 8, -10);
+    this.rimLight = new THREE.DirectionalLight(theme.rim, 1.05);
+    this.rimLight.position.set(-10, 9, -11);
     this.scene.add(this.rimLight);
   }
 
-  _buildSanctuaryPlatform() {
+  _buildSanctuaryDiorama() {
+    const theme = PANTHEON_THEMES[this.themeId];
     const group = new THREE.Group();
 
-    const baseGeo = new THREE.CylinderGeometry(8.2, 6.8, 0.9, 6);
+    this.stoneMat = new THREE.MeshStandardMaterial({
+      color: theme.stone,
+      roughness: 0.62,
+      metalness: 0.12,
+    });
     this.platformMat = new THREE.MeshStandardMaterial({
-      color: 0x131b2e,
-      roughness: 0.7,
-      metalness: 0.25,
+      color: 0x1b263d,
+      roughness: 0.65,
+      metalness: 0.22,
     });
-    const base = new THREE.Mesh(baseGeo, this.platformMat);
-    base.position.y = -0.62;
-    base.receiveShadow = true;
-    group.add(base);
-
-    const trimGeo = new THREE.TorusGeometry(8.15, 0.09, 8, 6);
     this.trimMat = new THREE.MeshStandardMaterial({
-      color: PANTHEON_THEMES.greek.trim,
-      emissive: PANTHEON_THEMES.greek.trim,
-      emissiveIntensity: 0.25,
-      metalness: 0.8,
-      roughness: 0.25,
+      color: theme.trim,
+      emissive: theme.trim,
+      emissiveIntensity: 0.28,
+      metalness: 0.82,
+      roughness: 0.24,
     });
-    const trim = new THREE.Mesh(trimGeo, this.trimMat);
-    trim.rotation.x = Math.PI / 2;
-    trim.rotation.z = Math.PI / 6;
-    trim.position.y = -0.18;
-    group.add(trim);
+
+    // 多層立體浮空島底座（大理石主台＋浮空底岩）
+    const topDeck = new THREE.Mesh(new THREE.CylinderGeometry(8.9, 8.2, 0.72, 8), this.platformMat);
+    topDeck.position.y = -0.52;
+    topDeck.receiveShadow = true;
+    group.add(topDeck);
+
+    const lowerRock = new THREE.Mesh(new THREE.ConeGeometry(7.8, 3.6, 8), new THREE.MeshStandardMaterial({
+      color: 0x131b2c,
+      roughness: 0.9,
+      flatShading: true,
+    }));
+    lowerRock.position.y = -2.65;
+    lowerRock.rotation.x = Math.PI;
+    group.add(lowerRock);
+
+    // 圍繞舞台的金色浮雕邊框
+    const trimRing = new THREE.Mesh(new THREE.TorusGeometry(8.85, 0.11, 8, 8), this.trimMat);
+    trimRing.rotation.x = Math.PI / 2;
+    trimRing.rotation.z = Math.PI / 8;
+    trimRing.position.y = -0.15;
+    group.add(trimRing);
+
+    // 北側宏偉神殿拱門與階梯（營造立體微型舞台景深）
+    const archGroup = new THREE.Group();
+    archGroup.position.set(0, -0.15, -6.5);
+    const step1 = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.26, 1.8), this.stoneMat);
+    step1.position.y = 0.13;
+    step1.receiveShadow = true;
+    archGroup.add(step1);
+
+    const step2 = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.26, 1.3), this.stoneMat);
+    step2.position.set(0, 0.39, -0.2);
+    step2.receiveShadow = true;
+    archGroup.add(step2);
+
+    for (const px of [-2.5, -1.1, 1.1, 2.5]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 3.4, 10), this.stoneMat);
+      col.position.set(px, 2.2, -0.35);
+      col.castShadow = true;
+      archGroup.add(col);
+    }
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.42, 0.85), this.stoneMat);
+    lintel.position.set(0, 4.05, -0.35);
+    lintel.castShadow = true;
+    archGroup.add(lintel);
+
+    const pediment = new THREE.Mesh(new THREE.ConeGeometry(3.4, 1.15, 4), this.trimMat);
+    pediment.position.set(0, 4.82, -0.35);
+    pediment.rotation.y = Math.PI / 4;
+    pediment.scale.set(1.35, 1, 0.28);
+    archGroup.add(pediment);
+    group.add(archGroup);
+
+    // 四角神殿火盆石柱
+    this.pillarFlames = [];
+    this.pillarFlameMat = new THREE.MeshStandardMaterial({
+      color: theme.trim,
+      emissive: theme.trim,
+      emissiveIntensity: 1.2,
+      roughness: 0.2,
+    });
+    const corners = [[-6.8, -5.0], [6.8, -5.0], [-6.9, 5.2], [6.9, 5.2]];
+    for (const [x, z] of corners) {
+      const pg = new THREE.Group();
+      pg.position.set(x, -0.2, z);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 2.8, 8), this.stoneMat);
+      shaft.position.y = 1.4;
+      shaft.castShadow = true;
+      pg.add(shaft);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.32, 0.28, 8), this.trimMat);
+      cap.position.y = 2.9;
+      pg.add(cap);
+      const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), this.pillarFlameMat);
+      flame.position.y = 3.4;
+      pg.add(flame);
+      this.pillarFlames.push(flame);
+      group.add(pg);
+    }
 
     this.scene.add(group);
   }
 
-  _buildTemplePillars() {
-    this.pillarFlames = [];
-    const pillarGeo = new THREE.CylinderGeometry(0.32, 0.42, 4.4, 8);
-    const capGeo = new THREE.CylinderGeometry(0.55, 0.36, 0.35, 8);
-    const flameGeo = new THREE.OctahedronGeometry(0.24, 0);
+  /**
+   * 左側 5 顆 3D 利息神域晶球柱（每 10 聖幣亮起 1 顆，視覺直觀回饋經濟利息）
+   */
+  _buildInterestPedestals() {
+    this.interestOrbs = [];
+    for (let i = 0; i < 5; i += 1) {
+      const z = 3.2 - i * 1.55;
+      const x = -6.2;
 
-    const pillarMat = new THREE.MeshStandardMaterial({
-      color: 0x1e293b,
-      roughness: 0.65,
-      metalness: 0.25,
-    });
-    this.pillarFlameMat = new THREE.MeshStandardMaterial({
-      color: PANTHEON_THEMES.greek.trim,
-      emissive: PANTHEON_THEMES.greek.trim,
-      emissiveIntensity: 1.1,
-      roughness: 0.2,
-    });
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.55, 6), this.stoneMat);
+      base.position.set(x, 0.12, z);
+      base.castShadow = true;
+      this.scene.add(base);
 
-    const corners = [
-      [-6.8, -5.6],
-      [6.8, -5.6],
-      [-6.8, 5.6],
-      [6.8, 5.6],
-    ];
+      const orbMat = new THREE.MeshStandardMaterial({
+        color: 0x334155,
+        emissive: 0xfacc15,
+        emissiveIntensity: 0,
+        metalness: 0.5,
+        roughness: 0.2,
+      });
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 1), orbMat);
+      orb.position.set(x, 0.72, z);
+      this.scene.add(orb);
+      this.interestOrbs.push({ mesh: orb, mat: orbMat, lit: false });
+    }
+  }
 
-    for (const [x, z] of corners) {
-      const g = new THREE.Group();
-      g.position.set(x, -0.4, z);
+  setInterestCount(count) {
+    const litCount = Math.max(0, Math.min(5, count));
+    for (let i = 0; i < this.interestOrbs.length; i += 1) {
+      const item = this.interestOrbs[i];
+      const shouldLit = i < litCount;
+      item.lit = shouldLit;
+      item.mat.color.setHex(shouldLit ? 0xfef08a : 0x334155);
+      item.mat.emissiveIntensity = shouldLit ? 1.35 : 0;
+    }
+  }
 
-      const shaft = new THREE.Mesh(pillarGeo, pillarMat);
-      shaft.position.y = 1.6;
-      shaft.castShadow = true;
-      g.add(shaft);
-
-      const cap = new THREE.Mesh(capGeo, this.trimMat);
-      cap.position.y = 3.9;
-      g.add(cap);
-
-      const flame = new THREE.Mesh(flameGeo, this.pillarFlameMat);
-      flame.position.y = 4.45;
-      g.add(flame);
-
-      this.pillarFlames.push(flame);
-      this.scene.add(g);
+  /**
+   * 南側 8 座 3D 備戰石台裝飾，強化立體棋盤舞台完整度
+   */
+  _buildBenchPedestals() {
+    const geo = new THREE.BoxGeometry(0.95, 0.16, 0.82);
+    for (let i = 0; i < 8; i += 1) {
+      const x = (i - 3.5) * 1.15;
+      const pad = new THREE.Mesh(geo, this.stoneMat);
+      pad.position.set(x, -0.08, 5.45);
+      pad.receiveShadow = true;
+      this.scene.add(pad);
     }
   }
 
   _buildHexGrid() {
-    const hexGeo = new THREE.CylinderGeometry(HEX_RADIUS, HEX_RADIUS * 0.96, 0.2, 6);
+    const hexGeo = new THREE.CylinderGeometry(HEX_RADIUS, HEX_RADIUS * 0.96, 0.22, 6);
+    const borderGeo = new THREE.RingGeometry(HEX_RADIUS * 0.86, HEX_RADIUS * 0.96, 6);
     const theme = PANTHEON_THEMES[this.themeId];
+    const pTex = getMarbleTileTexture(theme.playerTile, theme.trim);
+    const eTex = getMarbleTileTexture(theme.enemyTile, theme.trim);
 
     for (let row = 0; row < BOARD_ROWS; row += 1) {
       for (let col = 0; col < BOARD_COLS; col += 1) {
         const isPlayerSide = row >= BOARD_ROWS / 2;
         const mat = new THREE.MeshStandardMaterial({
-          color: isPlayerSide ? theme.playerTile : theme.enemyTile,
-          roughness: 0.55,
-          metalness: 0.2,
+          map: isPlayerSide ? pTex : eTex,
+          roughness: 0.46,
+          metalness: 0.18,
           emissive: 0x000000,
           emissiveIntensity: 0,
         });
@@ -275,51 +394,87 @@ export class Arena3D {
         this.scene.add(tile);
         this.tileMeshes.push(tile);
         this.tileByKey.set(tile.userData.key, tile);
+
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: isPlayerSide ? theme.trim : 0xfb7185,
+          transparent: true,
+          opacity: isPlayerSide ? 0.36 : 0.2,
+          side: THREE.DoubleSide,
+        });
+        const ring = new THREE.Mesh(borderGeo, ringMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.rotation.z = Math.PI / 6;
+        ring.position.set(pos.x, 0.025, pos.z);
+        this.scene.add(ring);
+        this.tileRings.push({ ring, mat: ringMat, isPlayerSide });
       }
     }
   }
 
-  _buildStarfield() {
-    const count = 260;
-    const positions = new Float32Array(count * 3);
-    for (let i = 0; i < count; i += 1) {
-      const r = 18 + Math.random() * 28;
-      const theta = Math.random() * Math.PI * 2;
-      const y = (Math.random() - 0.35) * 20;
-      positions[i * 3] = Math.cos(theta) * r;
-      positions[i * 3 + 1] = y;
-      positions[i * 3 + 2] = Math.sin(theta) * r;
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    const mat = new THREE.PointsMaterial({
-      color: 0xdbe9ff,
-      size: 0.16,
+  _buildFloatingClouds() {
+    const theme = PANTHEON_THEMES[this.themeId];
+    this.cloudMat = new THREE.MeshStandardMaterial({
+      color: theme.cloud,
+      roughness: 0.95,
+      metalness: 0.0,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.78,
+      flatShading: true,
     });
-    this.stars = new THREE.Points(geo, mat);
-    this.scene.add(this.stars);
+
+    for (let i = 0; i < 14; i += 1) {
+      const g = new THREE.Group();
+      const angle = (Math.PI * 2 * i) / 14;
+      const radius = 12.5 + (i % 3) * 3.8;
+      const y = -2.2 - (i % 3) * 1.1;
+      g.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+
+      for (let p = 0; p < 3; p += 1) {
+        const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(1.1 + (p === 1 ? 0.45 : 0), 1), this.cloudMat);
+        puff.position.set((p - 1) * 1.15, p === 1 ? 0.25 : 0, (p % 2) * 0.3);
+        puff.scale.set(1.2, 0.65, 1.0);
+        g.add(puff);
+      }
+
+      this.scene.add(g);
+      this.clouds.push({ group: g, angle, radius, y, speed: 0.025 + (i % 3) * 0.01 });
+    }
+  }
+
+  setCombatVisualMode(inCombat) {
+    this.inCombatVisual = Boolean(inCombat);
   }
 
   setTheme(themeId) {
     const theme = PANTHEON_THEMES[themeId];
     if (!theme) return;
     this.themeId = themeId;
-    this.scene.background.setHex(theme.bg);
+
+    if (this.skyMat.map) this.skyMat.map.dispose();
+    this.skyMat.map = createSkyGradientTexture(theme.skyTop, theme.skyMid, theme.skyBot);
+    this.skyMat.needsUpdate = true;
+
     this.scene.fog.color.setHex(theme.fog);
     this.hemiLight.color.setHex(theme.ambient);
     this.keyLight.color.setHex(theme.key);
     this.rimLight.color.setHex(theme.rim);
     this.trimMat.color.setHex(theme.trim);
     this.trimMat.emissive.setHex(theme.trim);
+    this.stoneMat.color.setHex(theme.stone);
+    if (this.cloudMat) this.cloudMat.color.setHex(theme.cloud);
     if (this.pillarFlameMat) {
       this.pillarFlameMat.color.setHex(theme.trim);
       this.pillarFlameMat.emissive.setHex(theme.trim);
     }
 
+    const pTex = getMarbleTileTexture(theme.playerTile, theme.trim);
+    const eTex = getMarbleTileTexture(theme.enemyTile, theme.trim);
     for (const tile of this.tileMeshes) {
-      tile.material.color.setHex(tile.userData.isPlayerSide ? theme.playerTile : theme.enemyTile);
+      tile.material.map = tile.userData.isPlayerSide ? pTex : eTex;
+      tile.material.needsUpdate = true;
+    }
+    for (const r of this.tileRings) {
+      if (r.isPlayerSide) r.mat.color.setHex(theme.trim);
     }
   }
 
@@ -339,27 +494,27 @@ export class Arena3D {
       const group = new THREE.Group();
       group.position.set(pos.x, 0.04, pos.z);
 
-      const ringGeo = new THREE.RingGeometry(HEX_RADIUS * 0.56, HEX_RADIUS * 0.78, 6);
+      const ringGeo = new THREE.RingGeometry(HEX_RADIUS * 0.56, HEX_RADIUS * 0.8, 6);
       const ringMat = new THREE.MeshBasicMaterial({
         color,
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.85,
+        opacity: 0.88,
       });
       const ring = new THREE.Mesh(ringGeo, ringMat);
       ring.rotation.x = -Math.PI / 2;
       ring.rotation.z = Math.PI / 6;
       group.add(ring);
 
-      const orbGeo = new THREE.OctahedronGeometry(0.14, 0);
+      const orbGeo = new THREE.OctahedronGeometry(0.15, 0);
       const orbMat = new THREE.MeshStandardMaterial({
         color,
         emissive: color,
-        emissiveIntensity: 0.9,
+        emissiveIntensity: 1.05,
         roughness: 0.2,
       });
       const orb = new THREE.Mesh(orbGeo, orbMat);
-      orb.position.y = 0.24;
+      orb.position.y = 0.26;
       group.add(orb);
 
       this.scene.add(group);
@@ -375,10 +530,10 @@ export class Arena3D {
       const { key, isPlayerSide } = tile.userData;
       if (key === selectedHexKey) {
         tile.material.emissive.setHex(0xffd166);
-        tile.material.emissiveIntensity = 0.65;
+        tile.material.emissiveIntensity = 0.6;
       } else if (highlightPlayerHalf && isPlayerSide) {
         tile.material.emissive.setHex(0x3a86ff);
-        tile.material.emissiveIntensity = 0.26;
+        tile.material.emissiveIntensity = 0.28;
       } else {
         tile.material.emissive.setHex(0x000000);
         tile.material.emissiveIntensity = 0;
@@ -398,7 +553,6 @@ export class Arena3D {
       const dx = e.clientX - this._pointerDownPos.x;
       const dy = e.clientY - this._pointerDownPos.y;
       this._pointerDownPos = null;
-      // 拖曳旋轉鏡頭不觸發點格
       if (Math.hypot(dx, dy) > 9) return;
 
       const rect = dom.getBoundingClientRect();
@@ -449,7 +603,6 @@ export class Arena3D {
   }
 
   update(dt, time) {
-    // 還原上一幀的鏡頭震動偏移，避免干擾 OrbitControls
     if (this._shakeOffset.lengthSq() > 0) {
       this.camera.position.sub(this._shakeOffset);
       this._shakeOffset.set(0, 0, 0);
@@ -458,7 +611,6 @@ export class Arena3D {
     if (this.cinematic) {
       this.cinematic.elapsed += dt;
       const p = Math.min(1, this.cinematic.elapsed / this.cinematic.duration);
-      // 前 35% 推近、中段停留、後 35% 絲滑回位
       const weight = p < 0.35
         ? p / 0.35
         : p < 0.65
@@ -492,22 +644,41 @@ export class Arena3D {
       }
     }
 
-    if (this.stars) {
-      this.stars.rotation.y += dt * 0.015;
+    // 浮空雲海慢速環繞飄動
+    for (const c of this.clouds) {
+      c.angle += dt * c.speed;
+      c.group.position.x = Math.cos(c.angle) * c.radius;
+      c.group.position.z = Math.sin(c.angle) * c.radius;
     }
+
+    // 利息晶球漂浮與旋轉
+    for (let i = 0; i < this.interestOrbs.length; i += 1) {
+      const o = this.interestOrbs[i];
+      o.mesh.rotation.y += dt * (o.lit ? 2.4 : 0.4);
+      o.mesh.position.y = 0.72 + (o.lit ? Math.sin(time * 3.5 + i) * 0.08 : 0);
+    }
+
+    // 開戰時自動淡出六角格金邊，讓英雄與大招 VFX 更突出
+    for (const r of this.tileRings) {
+      const targetOp = this.inCombatVisual ? 0.05 : (r.isPlayerSide ? 0.36 : 0.2);
+      r.mat.opacity += (targetOp - r.mat.opacity) * Math.min(1, dt * 6);
+    }
+
     if (this.pillarFlames) {
       for (let i = 0; i < this.pillarFlames.length; i += 1) {
         const f = this.pillarFlames[i];
         f.rotation.y += dt * 2.0;
-        f.position.y = 4.45 + Math.sin(time * 3.2 + i * 1.3) * 0.1;
+        f.position.y = 3.4 + Math.sin(time * 3.2 + i * 1.3) * 0.1;
       }
     }
+
     for (let i = 0; i < this.altarVisuals.length; i += 1) {
       const v = this.altarVisuals[i];
       v.orb.rotation.y += dt * 1.6;
-      v.orb.position.y = 0.24 + Math.sin(time * 2.5 + i) * 0.06;
-      v.ring.material.opacity = 0.65 + Math.sin(time * 3 + i) * 0.22;
+      v.orb.position.y = 0.26 + Math.sin(time * 2.5 + i) * 0.06;
+      v.ring.material.opacity = 0.68 + Math.sin(time * 3 + i) * 0.22;
     }
+
     this.renderer.render(this.scene, this.camera);
   }
 
