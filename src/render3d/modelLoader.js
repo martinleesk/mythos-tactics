@@ -5,22 +5,20 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 export const MAX_GLB_BYTES = 300 * 1024;
 
 class HeroModelLoader {
   constructor() {
     this.loader = new GLTFLoader();
-    this.loader.setMeshoptDecoder(MeshoptDecoder);
     this.manifest = {};
     this.cache = new Map();
     this.loadingPromises = new Map();
   }
 
-  async init(manifestUrl = './assets/models/manifest.json') {
+  async init(manifestUrl = './assets/models/manifest.json?v=9') {
     try {
-      const res = await fetch(manifestUrl);
+      const res = await fetch(manifestUrl, { cache: 'no-store' });
       if (!res.ok) return;
       const data = await res.json();
       if (data && typeof data.models === 'object') {
@@ -80,7 +78,8 @@ class HeroModelLoader {
           resolve(wrapper);
         },
         undefined,
-        () => {
+        (err) => {
+          console.warn(`[HeroModelLoader] Failed to load ${heroId}:`, err);
           this.loadingPromises.delete(heroId);
           resolve(null);
         }
