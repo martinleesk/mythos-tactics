@@ -67,8 +67,12 @@ let combatSpeed = 1; // 1x | 2x
 let lastCombatSummary = [];
 let deferredInstallPrompt = null;
 
-// 預載輕量 .glb manifest（無 .glb 時自動無縫降級為程序化低模）
-heroModelLoader.init();
+// 預載輕量 .glb manifest（載入完成後立即替換場上已生成英雄，無 .glb 時無縫降級）
+heroModelLoader.init().then(() => {
+  if (phase === 'prep' && state) {
+    rebuildPrepVisuals();
+  }
+});
 
 // 註冊 PWA Service Worker 與離線安裝提示
 if ('serviceWorker' in navigator) {

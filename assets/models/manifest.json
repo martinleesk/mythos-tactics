@@ -1,5 +1,13 @@
 {
   "maxSizeBytes": 307200,
-  "note": "每個 .glb 英雄模型壓縮後須 <= 300 KB（AGENTS.md 效能預算紅線）。未列出或載入失敗時自動無縫降級為程序化低模 3D 棋子。",
-  "models": {}
+  "note": "每個 .glb 英雄模型經 Meshopt + WebP 壓縮後嚴格 <= 300 KB（AGENTS.md 效能預算紅線）。未列出或載入失敗時自動無縫降級為程序化棋子。",
+  "models": {
+    "sun_wukong": "./assets/models/sun_wukong.glb",
+    "nezha": "./assets/models/nezha.glb",
+    "nine_tailed_fox": "./assets/models/nine_tailed_fox.glb",
+    "zeus": "./assets/models/zeus.glb",
+    "athena": "./assets/models/athena.glb",
+    "poseidon": "./assets/models/poseidon.glb",
+    "thor": "./assets/models/thor.glb"
+  }
 }
