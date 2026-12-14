@@ -800,11 +800,12 @@ function animate() {
     }
   }
 
-  // 更新全部 3D 棋子程序化動作（呼吸待機、手臂揮刀、大招雙臂高舉、環繞光晶、受擊閃白、陣亡倒下）
+  // 更新全部 3D 棋子生動動作（步態跳躍、揮擊扭身蓄力、大招 360° 躍起猛砸、受擊後仰、擠壓拉伸、骨骼動畫）
   for (const v of unitVisuals.values()) {
-    const { bodyRoot, leftArm, rightArm, orbitGroup } = v.mesh.userData || {};
+    const { bodyRoot, leftArm, rightArm, orbitGroup, mixer } = v.mesh.userData || {};
     if (!bodyRoot) continue;
 
+    if (mixer) mixer.update(dt);
     if (orbitGroup) {
       orbitGroup.rotation.y += rawDt * 1.1;
     }
@@ -820,7 +821,7 @@ function animate() {
     if (v.dying) {
       v.deathTimer = Math.max(0, v.deathTimer - dt);
       const p = 1 - v.deathTimer / 0.45;
-      bodyRoot.rotation.x = p * (Math.PI / 2);
+      bodyRoot.rotation.set(p * (Math.PI / 2), p * 1.2, 0);
       const s = Math.max(0.01, (v.mesh.userData.baseScale || 1) * (1 - p * 0.85));
       v.mesh.scale.setScalar(s);
       if (v.deathTimer === 0) {
@@ -829,45 +830,96 @@ function animate() {
       continue;
     }
 
-    // 待機呼吸與手臂微擺
-    const phaseT = totalTime * 3.1 + (v.mesh.userData.animPhase || 0);
-    const breath = Math.sin(phaseT) * 0.035;
-    let offsetY = breath;
+    const phaseT = totalTime * 3.4 + (v.mesh.userData.animPhase || 0);
+    const baseScale = v.mesh.userData.baseScale || 1;
+
+    // 判斷是否正在跨格移動 → 加入彈跳步態＋左右搖擺（告別僵硬滑行）
+    const moveDist = v.mesh.position.distanceTo(v.targetPos);
+    const isMoving = phase === 'combat' && moveDist > 0.06;
+
+    let offsetY = Math.sin(phaseT) * 0.032;
     let offsetZ = 0;
+    let rotX = 0;
+    let rotY = 0;
+    let rotZ = Math.sin(phaseT * 0.5) * 0.03;
+    let sx = 1;
+    let sy = 1 + Math.sin(phaseT) * 0.025;
+    let sz = 1;
     let rightArmPitch = Math.sin(phaseT) * 0.08;
     let leftArmPitch = -Math.sin(phaseT) * 0.08;
 
-    // 普攻前衝砍擊／遠程抬手後坐力
-    if (v.lungeTimer > 0) {
-      v.lungeTimer = Math.max(0, v.lungeTimer - dt);
-      const wave = Math.sin((v.lungeTimer / 0.22) * Math.PI);
-      offsetZ += wave * (v.lungeDir.length() > 0.25 ? 0.36 : -0.16);
-      bodyRoot.rotation.x = wave * 0.22;
-      rightArmPitch = -wave * 1.45;
-      leftArmPitch = wave * 0.45;
-    } else {
-      bodyRoot.rotation.x = 0;
+    if (isMoving) {
+      const hopPhase = totalTime * 15 + (v.mesh.userData.animPhase || 0);
+      const hop = Math.abs(Math.sin(hopPhase));
+      offsetY = hop * 0.28;
+      rotZ = Math.cos(hopPhase) * 0.14;
+      rotX = 0.12;
+      sy = 1 + (hop - 0.35) * 0.14;
+      sx = 1 - (hop - 0.35) * 0.07;
+      sz = sx;
     }
 
-    // 大招蓄力躍起＋雙臂高舉
+    // 普攻：蓄力扭身 → 爆發前衝揮擊 → 彈性回位
+    if (v.lungeTimer > 0) {
+      v.lungeTimer = Math.max(0, v.lungeTimer - dt);
+      const p = 1 - v.lungeTimer / 0.22; // 0 -> 1
+      const isMelee = v.lungeDir.length() > 0.25;
+      if (p < 0.3) {
+        // 蓄力後仰扭腰
+        const w = p / 0.3;
+        offsetZ -= w * 0.14;
+        rotY = -w * 0.45;
+        rotX = -w * 0.15;
+        sy = 1 - w * 0.1;
+        sx = 1 + w * 0.08;
+        sz = sx;
+      } else {
+        // 爆發前衝＋揮刀扭轉
+        const snap = Math.sin(((p - 0.3) / 0.7) * Math.PI);
+        offsetZ += snap * (isMelee ? 0.52 : -0.22);
+        offsetY += snap * 0.12;
+        rotY = snap * (isMelee ? 0.65 : -0.22);
+        rotX = snap * (isMelee ? 0.32 : -0.2);
+        sy = 1 + snap * 0.12;
+        sx = 1 - snap * 0.06;
+        sz = sx;
+        rightArmPitch = -snap * 1.45;
+        leftArmPitch = snap * 0.45;
+      }
+    }
+
+    // 大招：高躍起＋360° 戰神旋斬＋落地擠壓衝擊
     if (v.castTimer > 0) {
       v.castTimer = Math.max(0, v.castTimer - dt);
-      const arc = Math.sin((v.castTimer / 0.48) * Math.PI);
-      offsetY += arc * 0.58;
+      const p = 1 - v.castTimer / 0.48;
+      const arc = Math.sin(p * Math.PI);
+      offsetY += arc * 0.82;
+      rotY = p * Math.PI * 2;
+      rotX = arc * 0.18;
+      sy = 1 + (arc - 0.2) * 0.2;
+      sx = 1 + arc * 0.12;
+      sz = sx;
       rightArmPitch = -arc * 2.2;
       leftArmPitch = -arc * 2.1;
-      const baseScale = v.mesh.userData.baseScale || 1;
-      v.mesh.scale.setScalar(baseScale * (1 + arc * 0.22));
-    } else {
-      v.mesh.scale.setScalar(v.mesh.userData.baseScale || 1);
+    }
+
+    // 受擊：後仰＋微震＋橫向擠壓
+    let jitterX = 0;
+    if (v.hitFlashTimer > 0) {
+      const hitP = v.hitFlashTimer / 0.14;
+      jitterX = (Math.random() - 0.5) * 0.16;
+      rotX -= hitP * 0.26;
+      sy *= 1 - hitP * 0.12;
+      sx *= 1 + hitP * 0.1;
+      sz = sx;
     }
 
     if (rightArm) rightArm.rotation.x = rightArmPitch;
     if (leftArm) leftArm.rotation.x = leftArmPitch;
 
-    // 受擊微幅震動
-    const jitterX = v.hitFlashTimer > 0 ? (Math.random() - 0.5) * 0.14 : 0;
     bodyRoot.position.set(jitterX, offsetY, offsetZ);
+    bodyRoot.rotation.set(rotX, rotY, rotZ);
+    v.mesh.scale.set(baseScale * sx, baseScale * sy, baseScale * sz);
   }
 
   vfx.update(dt);

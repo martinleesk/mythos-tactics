@@ -51,7 +51,8 @@ class HeroModelLoader {
           box.getCenter(center);
 
           const maxDim = Math.max(0.01, size.y, size.x, size.z);
-          const normScale = 1.52 / maxDim;
+          // 放大至 1.85 單位，讓真 3D 英雄在固定遠距俯角下細節清晰突出
+          const normScale = 1.85 / maxDim;
 
           // 包裹一層 pivot 群組：底部貼齊 y=0、水平置中
           const wrapper = new THREE.Group();
@@ -67,13 +68,20 @@ class HeroModelLoader {
               child.castShadow = true;
               child.receiveShadow = true;
               if (child.material) {
+                // 降低過度金屬吸光，令暗色鎧甲喺棋盤上依然層次分明
+                if (typeof child.material.metalness === 'number') {
+                  child.material.metalness = Math.min(child.material.metalness, 0.55);
+                }
+                if (typeof child.material.roughness === 'number') {
+                  child.material.roughness = Math.max(child.material.roughness, 0.35);
+                }
                 child.material.needsUpdate = true;
               }
             }
           });
 
           wrapper.add(root);
-          this.cache.set(heroId, wrapper);
+          this.cache.set(heroId, { wrapper, animations: gltf.animations || [] });
           this.loadingPromises.delete(heroId);
           resolve(wrapper);
         },
@@ -94,8 +102,9 @@ class HeroModelLoader {
    * 若該英雄 .glb 已快取，將其克隆並替換到英雄群組的 bodyRoot 中，同時綁定受擊閃白材質
    */
   attachCachedModelIfReady(heroGroup, heroId) {
-    const cached = this.cache.get(heroId);
-    if (!cached || !heroGroup?.userData?.bodyRoot) return false;
+    const entry = this.cache.get(heroId);
+    if (!entry || !heroGroup?.userData?.bodyRoot) return false;
+    const cached = entry.wrapper;
 
     const bodyRoot = heroGroup.userData.bodyRoot;
     while (bodyRoot.children.length > 0) {
@@ -140,6 +149,15 @@ class HeroModelLoader {
     heroGroup.userData.flashTargets = flashTargets;
     heroGroup.userData.leftArm = null;
     heroGroup.userData.rightArm = null;
+    heroGroup.userData.isGlb = true;
+
+    // 若未來匯入帶骨骼動畫的 .glb（如 Mixamo 綁骨），自動啟動 AnimationMixer
+    if (entry.animations && entry.animations.length > 0) {
+      const mixer = new THREE.AnimationMixer(cloned);
+      const idleClip = entry.animations[0];
+      mixer.clipAction(idleClip).play();
+      heroGroup.userData.mixer = mixer;
+    }
     return true;
   }
 }
