@@ -36,6 +36,7 @@ import {
   TICK_SEC,
 } from './engine/index.js';
 import { Arena3D, hexToWorld } from './render3d/arena.js';
+import { lerpAngle } from './render3d/animController.js';
 import { createHeroMesh, disposeHeroMesh, setHeroHitFlash } from './render3d/heroFactory.js';
 import { heroModelLoader } from './render3d/modelLoader.js';
 import { VfxManager } from './render3d/vfx.js';
@@ -129,6 +130,7 @@ function makeVisualRecord(mesh, pos, unitRef) {
   return {
     mesh,
     targetPos: pos.clone(),
+    targetYaw: mesh.rotation.y,
     unitRef,
     lungeTimer: 0,
     lungeDir: new THREE.Vector3(),
@@ -673,15 +675,17 @@ function animate() {
           const fromV = unitVisuals.get(ev.attackerId);
           const toV = unitVisuals.get(ev.targetId);
           if (fromV && toV) {
-            // 攻擊者轉向目標＋前衝砍擊／後坐力
+            // 攻擊者平滑轉向目標＋觸發近戰揮打／遠程射擊骨骼動作（或無骨骼前衝）
             const dx = toV.mesh.position.x - fromV.mesh.position.x;
             const dz = toV.mesh.position.z - fromV.mesh.position.z;
-            fromV.mesh.rotation.y = Math.atan2(dx, dz);
+            fromV.targetYaw = Math.atan2(dx, dz);
             fromV.lungeTimer = 0.22;
             fromV.lungeDir.set(dx, 0, dz).normalize().multiplyScalar(ev.ranged ? -0.18 : 0.42);
+            fromV.mesh.userData?.animCtrl?.play(ev.ranged ? 'shoot' : 'attack', { forceRestart: true });
 
-            // 受擊者閃白＋微幅震動
+            // 受擊者閃白＋受擊動作
             toV.hitFlashTimer = 0.13;
+            toV.mesh.userData?.animCtrl?.play('hit');
             if (!toV.hitFlashing) {
               setHeroHitFlash(toV.mesh, true);
               toV.hitFlashing = true;
@@ -724,6 +728,7 @@ function animate() {
           const casterV = unitVisuals.get(ev.unitId);
           if (casterV) {
             casterV.castTimer = 0.48;
+            casterV.mesh.userData?.animCtrl?.play('cast', { forceRestart: true });
             arena.triggerShake(0.28, 0.32);
 
             const targetVisuals = (ev.targetIds ?? [])
@@ -733,7 +738,7 @@ function animate() {
 
             if (targetVisuals.length > 0) {
               const firstPos = targetVisuals[0].mesh.position;
-              casterV.mesh.rotation.y = Math.atan2(
+              casterV.targetYaw = Math.atan2(
                 firstPos.x - casterV.mesh.position.x,
                 firstPos.z - casterV.mesh.position.z
               );
@@ -773,7 +778,7 @@ function animate() {
       if (unit.alive) {
         const nextPos = hexToWorld(unit.row, unit.col);
         if (nextPos.distanceToSquared(v.targetPos) > 0.01) {
-          v.mesh.rotation.y = Math.atan2(
+          v.targetYaw = Math.atan2(
             nextPos.x - v.mesh.position.x,
             nextPos.z - v.mesh.position.z
           );
@@ -782,7 +787,8 @@ function animate() {
         v.mesh.position.lerp(v.targetPos, Math.min(1, dt * 10));
       } else if (!v.dying) {
         v.dying = true;
-        v.deathTimer = 0.45;
+        v.deathTimer = v.mesh.userData?.animCtrl?.hasState('death') ? 0.95 : 0.45;
+        v.mesh.userData?.animCtrl?.play('death', { forceRestart: true });
         if (v.hitFlashing) {
           setHeroHitFlash(v.mesh, false);
           v.hitFlashing = false;
@@ -800,12 +806,14 @@ function animate() {
     }
   }
 
-  // 更新全部 3D 棋子生動動作（步態跳躍、揮擊扭身蓄力、大招 360° 躍起猛砸、受擊後仰、擠壓拉伸、骨骼動畫）
+  // 更新全部 3D 棋子動作（平滑轉身 + 帶骨骼 .glb 真四肢狀態機 / 無骨骼彈性動作降級）
   for (const v of unitVisuals.values()) {
-    const { bodyRoot, leftArm, rightArm, orbitGroup, mixer } = v.mesh.userData || {};
+    const { bodyRoot, leftArm, rightArm, orbitGroup, animCtrl } = v.mesh.userData || {};
     if (!bodyRoot) continue;
 
-    if (mixer) mixer.update(dt);
+    // 所有英雄一律平滑轉身（不再瞬間閃轉）
+    v.mesh.rotation.y = lerpAngle(v.mesh.rotation.y, v.targetYaw, dt * 12);
+
     if (orbitGroup) {
       orbitGroup.rotation.y += rawDt * 1.1;
     }
@@ -816,6 +824,21 @@ function animate() {
         setHeroHitFlash(v.mesh, false);
         v.hitFlashing = false;
       }
+    }
+
+    const moveDist = v.mesh.position.distanceTo(v.targetPos);
+    const isMoving = phase === 'combat' && moveDist > 0.06;
+
+    // 若此 .glb 具備真正骨骼動作軌道（Mixamo / Blender 綁骨），直接交給 AnimationMixer 狀態機驅動
+    if (animCtrl?.hasRiggedClips) {
+      animCtrl.update(dt, { isMoving });
+      if (v.dying) {
+        v.deathTimer = Math.max(0, v.deathTimer - dt);
+        if (v.deathTimer === 0) v.mesh.visible = false;
+      }
+      bodyRoot.position.set(0, 0, 0);
+      bodyRoot.rotation.set(0, 0, 0);
+      continue;
     }
 
     if (v.dying) {
@@ -832,10 +855,6 @@ function animate() {
 
     const phaseT = totalTime * 3.4 + (v.mesh.userData.animPhase || 0);
     const baseScale = v.mesh.userData.baseScale || 1;
-
-    // 判斷是否正在跨格移動 → 加入彈跳步態＋左右搖擺（告別僵硬滑行）
-    const moveDist = v.mesh.position.distanceTo(v.targetPos);
-    const isMoving = phase === 'combat' && moveDist > 0.06;
 
     let offsetY = Math.sin(phaseT) * 0.032;
     let offsetZ = 0;

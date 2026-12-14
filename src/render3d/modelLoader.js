@@ -5,6 +5,8 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { HeroAnimController } from './animController.js';
 
 export const MAX_GLB_BYTES = 300 * 1024;
 
@@ -118,7 +120,8 @@ class HeroModelLoader {
       });
     }
 
-    const cloned = cached.clone(true);
+    // 使用 SkeletonUtils.clone 確保多隻同款帶骨骼英雄（如雙方哪吒）各自獨立播放動作不互相干擾
+    const cloned = SkeletonUtils.clone(cached);
     cloned.position.y = 0.11;
 
     // 獨立克隆材質，確保每隻場上棋子的受擊閃白互不干擾
@@ -151,12 +154,9 @@ class HeroModelLoader {
     heroGroup.userData.rightArm = null;
     heroGroup.userData.isGlb = true;
 
-    // 若未來匯入帶骨骼動畫的 .glb（如 Mixamo 綁骨），自動啟動 AnimationMixer
+    // 若 .glb 內含骨骼動作軌道（如 Mixamo / Blender / Tripo 匯出），啟用完整狀態機
     if (entry.animations && entry.animations.length > 0) {
-      const mixer = new THREE.AnimationMixer(cloned);
-      const idleClip = entry.animations[0];
-      mixer.clipAction(idleClip).play();
-      heroGroup.userData.mixer = mixer;
+      heroGroup.userData.animCtrl = new HeroAnimController(cloned, entry.animations);
     }
     return true;
   }
