@@ -4,7 +4,6 @@
  */
 
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createSkyGradientTexture, getMarbleTileTexture } from './textures.js';
 
 export const HEX_RADIUS = 0.88;
@@ -121,7 +120,8 @@ export class Arena3D {
     const h = container.clientHeight || window.innerHeight;
 
     this.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 160);
-    this.camera.position.set(0, 12.0, 11.2);
+    this._baseCamPos = new THREE.Vector3();
+    this._baseTarget = new THREE.Vector3(0, -0.2, 0.65);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     // AGENTS.md 強制效能上限：setPixelRatio 鎖定 <= 2
@@ -133,15 +133,8 @@ export class Arena3D {
     this.renderer.toneMappingExposure = 1.2;
     container.appendChild(this.renderer.domElement);
 
-    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.08;
-    this.controls.enablePan = false;
-    this.controls.minDistance = 7.5;
-    this.controls.maxDistance = 19;
-    this.controls.minPolarAngle = 0.38;
-    this.controls.maxPolarAngle = 1.22;
-    this.controls.target.set(0, 0, 0.4);
+    // 固定自走棋俯角鏡頭（不旋轉地圖，桌面與手機直向自動適配完整 6×6 棋盤）
+    this._applyFixedCamera(w, h);
 
     this.tileMeshes = [];
     this.tileRings = [];
@@ -590,13 +583,29 @@ export class Arena3D {
     if (!this.cinematicEnabled) this.cinematic = null;
   }
 
+  _applyFixedCamera(w, h) {
+    const aspect = w / Math.max(1, h);
+    if (aspect < 1.0) {
+      // 手機直向：自動拉高拉遠，確保 6 列六角棋盤完整入鏡、不裁切
+      const distScale = Math.min(1.9, Math.max(1.15, 0.92 / Math.max(0.42, aspect)));
+      this._baseCamPos.set(0, 12.8 * distScale, 9.6 * distScale);
+      this._baseTarget.set(0, -0.3, 1.05);
+    } else {
+      // 桌面／橫向：經典自走棋黃金固定俯角
+      this._baseCamPos.set(0, 12.6, 10.6);
+      this._baseTarget.set(0, -0.2, 0.55);
+    }
+    this.camera.position.copy(this._baseCamPos);
+    this.camera.lookAt(this._baseTarget);
+  }
+
   triggerCinematicFocus(worldPos, duration = 1.4) {
     if (!this.cinematicEnabled) return;
     this.cinematic = {
       elapsed: 0,
       duration,
-      startCamPos: this.camera.position.clone(),
-      startTarget: this.controls.target.clone(),
+      startCamPos: this._baseCamPos.clone(),
+      startTarget: this._baseTarget.clone(),
       focusTarget: worldPos.clone().add(new THREE.Vector3(0, 0.9, 0)),
       focusCamPos: worldPos.clone().add(new THREE.Vector3(0, 4.4, 5.2)),
     };
@@ -618,15 +627,17 @@ export class Arena3D {
           : 1 - (p - 0.65) / 0.35;
       const smooth = weight * weight * (3 - 2 * weight);
       this.camera.position.lerpVectors(this.cinematic.startCamPos, this.cinematic.focusCamPos, smooth);
-      this.controls.target.lerpVectors(this.cinematic.startTarget, this.cinematic.focusTarget, smooth);
+      const curTarget = new THREE.Vector3().lerpVectors(this.cinematic.startTarget, this.cinematic.focusTarget, smooth);
+      this.camera.lookAt(curTarget);
       if (p >= 1) {
-        this.camera.position.copy(this.cinematic.startCamPos);
-        this.controls.target.copy(this.cinematic.startTarget);
+        this.camera.position.copy(this._baseCamPos);
+        this.camera.lookAt(this._baseTarget);
         this.cinematic = null;
       }
+    } else {
+      this.camera.position.copy(this._baseCamPos);
+      this.camera.lookAt(this._baseTarget);
     }
-
-    this.controls.update();
 
     if (this.shakeTime > 0) {
       this.shakeTime = Math.max(0, this.shakeTime - dt);
@@ -688,5 +699,6 @@ export class Arena3D {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
+    this._applyFixedCamera(w, h);
   }
 }

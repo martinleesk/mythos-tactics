@@ -61,7 +61,12 @@ export class HudController {
     this.elDpsToggleBtn = document.getElementById('dps-toggle-btn');
     this.elDpsRows = document.getElementById('dps-rows');
     this.dpsMetric = 'damageDealt';
-    this.dpsCollapsed = false;
+    // 手機直向預設收起戰鬥統計，避免遮擋棋盤
+    this.dpsCollapsed = typeof window !== 'undefined' && window.innerWidth <= 780;
+    if (this.dpsCollapsed) {
+      this.elDpsBody.classList.add('hidden');
+      this.elDpsToggleBtn.textContent = '展開';
+    }
 
     this.elBlessingModal = document.getElementById('blessing-modal');
     this.elBlessingChoices = document.getElementById('blessing-choices');
