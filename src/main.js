@@ -309,6 +309,7 @@ function handleStartBattle() {
 
   rebuildCombatVisuals();
   sfx.setBgmMode('combat');
+  hud.setShopCollapsed(true); // 開戰自動收起商店，讓出完整 3D 戰場視野
   refreshUI();
   hud.renderDpsMeter(combatSession.allUnits);
 
@@ -465,6 +466,10 @@ const hud = new HudController({
     } else {
       selection = { source: 'bench', benchIndex, unit };
       sfx.playPlace();
+      // 手機／矮螢幕選取英雄布陣時自動收起商店，確保完整棋盤可點擊
+      if (window.innerHeight <= 560) {
+        hud.setShopCollapsed(true);
+      }
     }
     refreshUI();
   },

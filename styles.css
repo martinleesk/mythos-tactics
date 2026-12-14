@@ -180,22 +180,42 @@ body {
   flex-shrink: 0;
 }
 
-/* 選取操作條 */
+/* 選取操作條（固定於頂部下方，絕不遮擋中央 3D 棋盤） */
 .selection-bar {
   position: fixed;
   left: 50%;
-  bottom: 184px;
+  top: 54px;
   transform: translateX(-50%);
   z-index: 25;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 14px;
-  border-radius: 14px;
-  background: rgba(15, 23, 42, 0.92);
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.94);
   border: 1px solid var(--accent-gold);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-  font-size: 13px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.selection-bar .btn {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.shop-toggle-btn {
+  min-height: 36px;
+  padding: 0 10px;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.battle-btn-mini {
+  min-height: 36px;
+  padding: 0 14px;
+  white-space: nowrap;
 }
 
 .selection-actions {
@@ -966,8 +986,92 @@ body {
     flex: 1;
   }
   .selection-bar {
-    bottom: 224px;
-    width: calc(100% - 20px);
-    justify-content: space-between;
+    top: 102px;
+    bottom: auto;
+    max-width: calc(100% - 16px);
+    overflow-x: auto;
+  }
+}
+
+/* 手機橫向矮螢幕（<= 540px 高，如 iPhone 橫屏）：超薄單行頂欄＋緊湊底欄，讓出最大 3D 地圖視野 */
+@media (max-height: 540px) {
+  .brand-title,
+  .pill-phase,
+  .altar-card,
+  .blessing-card {
+    display: none;
+  }
+  .top-bar {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    padding: 4px 8px;
+    gap: 6px;
+    overflow-x: auto;
+  }
+  .brand-group,
+  .stats-group,
+  .utility-group {
+    flex-wrap: nowrap;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .pill {
+    padding: 3px 7px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .icon-btn,
+  .icon-select {
+    min-width: 34px;
+    min-height: 30px;
+    padding: 0 7px;
+    font-size: 11px;
+  }
+  .side-panel {
+    top: 42px;
+    left: 6px;
+    width: 126px;
+    max-height: 44vh;
+  }
+  .dps-panel {
+    top: 42px;
+    right: 6px;
+    width: auto;
+    min-width: 92px;
+    padding: 4px 8px;
+  }
+  .selection-bar {
+    top: 40px;
+    bottom: auto;
+    padding: 3px 10px;
+    font-size: 11px;
+  }
+  .bottom-dock {
+    padding: 4px 8px 6px;
+    gap: 4px;
+  }
+  .bench-slot {
+    min-width: 68px;
+    min-height: 36px;
+    padding: 2px 5px;
+  }
+  .bench-avatar {
+    width: 26px;
+    height: 26px;
+  }
+  .shop-card {
+    min-width: 104px;
+    min-height: 76px;
+  }
+  .shop-card-art {
+    height: 44px;
+  }
+  .shop-card-footer {
+    padding: 3px 6px 4px;
+  }
+  .action-btn,
+  .battle-btn {
+    min-height: 34px;
+    font-size: 12px;
   }
 }

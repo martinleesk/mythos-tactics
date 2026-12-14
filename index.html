@@ -107,14 +107,15 @@
   <!-- 戰鬥結果／系統提示橫幅 -->
   <div id="toast-banner" class="toast-banner hidden"></div>
 
-  <!-- 底部：備戰席 + 招募商店 + 行動按鈕 -->
+  <!-- 底部：備戰席 + 可收合招募商店 + 行動按鈕 -->
   <footer class="bottom-dock">
     <div class="bench-row">
-      <div class="bench-label">備戰席</div>
+      <button id="shop-toggle-btn" class="mini-btn shop-toggle-btn" type="button">🛒 收起商店</button>
       <div id="bench-slots" class="bench-slots"></div>
+      <button id="battle-btn-mini" class="btn btn-primary battle-btn-mini hidden" type="button">開戰！</button>
     </div>
 
-    <div class="shop-row">
+    <div id="shop-row" class="shop-row">
       <div class="action-col">
         <button id="buy-xp-btn" class="btn btn-secondary action-btn" type="button">升級 (4✦)</button>
         <button id="reroll-btn" class="btn btn-secondary action-btn" type="button">刷新 (2✦)</button>
