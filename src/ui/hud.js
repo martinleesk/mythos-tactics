@@ -42,6 +42,10 @@ export class HudController {
     this.elBuyXpBtn = document.getElementById('buy-xp-btn');
     this.elRerollBtn = document.getElementById('reroll-btn');
     this.elBattleBtn = document.getElementById('battle-btn');
+    this.elBattleBtnMini = document.getElementById('battle-btn-mini');
+    this.elShopRow = document.getElementById('shop-row');
+    this.elShopToggleBtn = document.getElementById('shop-toggle-btn');
+    this.shopCollapsed = false;
     this.elModeBtn = document.getElementById('mode-btn');
     this.elSpeedBtn = document.getElementById('speed-btn');
     this.elForgeBtn = document.getElementById('forge-btn');
@@ -102,6 +106,12 @@ export class HudController {
     this.elBuyXpBtn.addEventListener('click', () => this.cb.onBuyXp());
     this.elRerollBtn.addEventListener('click', () => this.cb.onReroll());
     this.elBattleBtn.addEventListener('click', () => this.cb.onStartBattle());
+    if (this.elBattleBtnMini) {
+      this.elBattleBtnMini.addEventListener('click', () => this.cb.onStartBattle());
+    }
+    if (this.elShopToggleBtn) {
+      this.elShopToggleBtn.addEventListener('click', () => this.setShopCollapsed(!this.shopCollapsed));
+    }
     this.elRecallBtn.addEventListener('click', () => this.cb.onRecallSelected());
     this.elSellBtn.addEventListener('click', () => this.cb.onSellSelected());
     this.elCancelSelectBtn.addEventListener('click', () => this.cb.onCancelSelection());
@@ -160,6 +170,15 @@ export class HudController {
         this.cb.onRefreshDps();
       });
     });
+  }
+
+  setShopCollapsed(collapsed) {
+    this.shopCollapsed = Boolean(collapsed);
+    if (this.elShopRow) this.elShopRow.classList.toggle('hidden', this.shopCollapsed);
+    if (this.elBattleBtnMini) this.elBattleBtnMini.classList.toggle('hidden', !this.shopCollapsed);
+    if (this.elShopToggleBtn) {
+      this.elShopToggleBtn.textContent = this.shopCollapsed ? '🛒 展開商店' : '🛒 收起商店';
+    }
   }
 
   maybeShowFirstTimeGuide() {
@@ -404,6 +423,9 @@ export class HudController {
       ? `免費刷新 (${state.freeRerolls})`
       : '刷新 (2✦)';
     this.elBattleBtn.disabled = !isPrep || state.board.length === 0;
+    if (this.elBattleBtnMini) {
+      this.elBattleBtnMini.disabled = !isPrep || state.board.length === 0;
+    }
 
     // 共鳴列表
     const entries = [

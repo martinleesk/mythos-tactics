@@ -590,8 +590,12 @@ export class Arena3D {
       const distScale = Math.min(1.9, Math.max(1.15, 0.92 / Math.max(0.42, aspect)));
       this._baseCamPos.set(0, 12.8 * distScale, 9.6 * distScale);
       this._baseTarget.set(0, -0.3, 1.05);
+    } else if (h <= 520) {
+      // 手機橫向矮螢幕：拉遠並略微上移棋盤焦點，避免被底部備戰席遮擋
+      this._baseCamPos.set(0, 14.2, 11.4);
+      this._baseTarget.set(0, -0.2, 1.35);
     } else {
-      // 桌面／橫向：經典自走棋黃金固定俯角
+      // 桌面／寬螢幕：經典自走棋黃金固定俯角
       this._baseCamPos.set(0, 12.6, 10.6);
       this._baseTarget.set(0, -0.2, 0.55);
     }
