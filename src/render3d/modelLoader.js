@@ -18,7 +18,7 @@ class HeroModelLoader {
     this.loadingPromises = new Map();
   }
 
-  async init(manifestUrl = './assets/models/manifest.json?v=10') {
+  async init(manifestUrl = './assets/models/manifest.json?v=11') {
     try {
       const res = await fetch(manifestUrl, { cache: 'no-store' });
       if (!res.ok) return;
@@ -168,10 +168,11 @@ class HeroModelLoader {
 
   /**
    * 業界標準武器掛載：將剛性武器直接綁定到右手骨骼（mixamorig:RightHand），
-   * 確保揮棍／施法／跑步時武器 100% 筆直唔變形，完全跟隨手部骨骼揮動。
+   * 確保揮棍／刺槍／劈錘／施法／跑步時武器 100% 筆直唔變形，完全跟隨手部骨骼揮動。
    */
   _attachRigidWeaponToHandBone(clonedRoot, heroId) {
-    if (heroId !== 'sun_wukong') return;
+    const WEAPON_HEROES = new Set(['sun_wukong', 'nezha', 'zeus', 'athena', 'poseidon', 'thor']);
+    if (!WEAPON_HEROES.has(heroId)) return;
 
     let rightHand = null;
     clonedRoot.traverse((obj) => {
@@ -186,46 +187,119 @@ class HeroModelLoader {
     rightHand.getWorldScale(worldScale);
     const invScale = 1 / Math.max(0.0001, worldScale.x);
 
-    const staff = new THREE.Group();
-    staff.name = 'hero_rigid_weapon';
+    const weapon = new THREE.Group();
+    weapon.name = 'hero_rigid_weapon';
 
-    const shaftMat = new THREE.MeshStandardMaterial({
-      color: 0xb91c1c,
-      metalness: 0.45,
-      roughness: 0.35,
-      emissive: 0x3b0707,
-      emissiveIntensity: 0.35,
-    });
-    const goldMat = new THREE.MeshStandardMaterial({
-      color: 0xfacc15,
-      metalness: 0.72,
-      roughness: 0.24,
-      emissive: 0x92400e,
-      emissiveIntensity: 0.35,
-    });
+    const makeMat = (color, metalness = 0.65, roughness = 0.28, emissive = 0x000000, emissiveIntensity = 0) =>
+      new THREE.MeshStandardMaterial({ color, metalness, roughness, emissive, emissiveIntensity });
 
-    // 如意金箍棒：紅金棍身 + 兩端鎏金箍環 + 圓頂金頭（世界單位總長 ~1.9）
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 1.45, 10), shaftMat);
-    shaft.castShadow = true;
-    staff.add(shaft);
-
-    for (const dir of [-1, 1]) {
-      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.048, 0.24, 10), goldMat);
-      collar.position.y = dir * 0.78;
-      collar.castShadow = true;
-      staff.add(collar);
-
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.056, 10, 8), goldMat);
-      cap.position.y = dir * 0.92;
-      staff.add(cap);
+    if (heroId === 'sun_wukong') {
+      const shaftMat = makeMat(0xb91c1c, 0.45, 0.35, 0x3b0707, 0.35);
+      const goldMat = makeMat(0xfacc15, 0.72, 0.24, 0x92400e, 0.35);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 1.45, 10), shaftMat);
+      shaft.castShadow = true;
+      weapon.add(shaft);
+      for (const dir of [-1, 1]) {
+        const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.048, 0.24, 10), goldMat);
+        collar.position.y = dir * 0.78;
+        weapon.add(collar);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.056, 10, 8), goldMat);
+        cap.position.y = dir * 0.92;
+        weapon.add(cap);
+      }
+    } else if (heroId === 'nezha') {
+      // 火尖槍：深紅木桿 + 鎏金槍座 + 熾炎槍刃
+      const shaftMat = makeMat(0x5c1a1a, 0.35, 0.48);
+      const goldMat = makeMat(0xf59e0b, 0.72, 0.25, 0x78350f, 0.3);
+      const flameMat = makeMat(0xff4500, 0.35, 0.25, 0xff2a00, 0.75);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.026, 1.55, 10), shaftMat);
+      weapon.add(shaft);
+      const guard = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.14, 8), goldMat);
+      guard.position.y = 0.76;
+      guard.rotation.x = Math.PI;
+      weapon.add(guard);
+      const blade = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.42, 6), flameMat);
+      blade.position.y = 1.02;
+      weapon.add(blade);
+      const pommel = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.14, 6), goldMat);
+      pommel.position.y = -0.82;
+      pommel.rotation.x = Math.PI;
+      weapon.add(pommel);
+    } else if (heroId === 'zeus') {
+      // 雷霆之矛：折線金藍發光閃電
+      const boltMat = makeMat(0xfde047, 0.55, 0.2, 0x38bdf8, 0.65);
+      const gripMat = makeMat(0x78350f, 0.4, 0.55);
+      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.34, 8), gripMat);
+      weapon.add(grip);
+      const segs = [
+        [0, 0.32, 0, 0.055, 0.38, -0.25],
+        [-0.06, 0.62, 0, 0.05, 0.36, 0.28],
+        [0.02, 0.92, 0, 0.045, 0.34, -0.18],
+        [0.04, -0.34, 0, 0.045, 0.36, 0.22],
+        [-0.02, -0.64, 0, 0.035, 0.32, -0.2],
+      ];
+      for (const [x, y, z, r, h, rz] of segs) {
+        const seg = new THREE.Mesh(new THREE.ConeGeometry(r, h, 5), boltMat);
+        seg.position.set(x, y, z);
+        seg.rotation.z = rz;
+        if (y < 0) seg.rotation.x = Math.PI;
+        weapon.add(seg);
+      }
+    } else if (heroId === 'athena') {
+      // 勝利黃金長槍：鎏金長桿 + 十字護手 + 闊刃金槍頭
+      const goldMat = makeMat(0xfbbf24, 0.78, 0.22, 0x92400e, 0.28);
+      const brightGold = makeMat(0xfef08a, 0.72, 0.18, 0xd97706, 0.45);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.026, 1.45, 10), goldMat);
+      weapon.add(shaft);
+      const cross = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, 0.05), goldMat);
+      cross.position.y = 0.52;
+      weapon.add(cross);
+      const blade = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.55, 4), brightGold);
+      blade.position.y = 0.84;
+      blade.scale.set(1.0, 1.0, 0.42);
+      weapon.add(blade);
+    } else if (heroId === 'poseidon') {
+      // 海神三叉戟：深海青金戟桿 + 三股發光海藍戟刃
+      const shaftMat = makeMat(0x0f766e, 0.58, 0.32);
+      const goldMat = makeMat(0xeab308, 0.75, 0.24);
+      const aquaMat = makeMat(0x38bdf8, 0.45, 0.2, 0x0ea5e9, 0.75);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.028, 1.5, 10), shaftMat);
+      weapon.add(shaft);
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.055, 0.055), goldMat);
+      bar.position.y = 0.74;
+      weapon.add(bar);
+      const midProng = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.42, 6), aquaMat);
+      midProng.position.y = 0.96;
+      weapon.add(midProng);
+      for (const side of [-1, 1]) {
+        const prong = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.34, 6), aquaMat);
+        prong.position.set(side * 0.15, 0.92, 0);
+        prong.rotation.z = -side * 0.14;
+        weapon.add(prong);
+      }
+    } else if (heroId === 'thor') {
+      // 雷神之錘 Mjölnir：短柄 + 符文發光重錘頭
+      const gripMat = makeMat(0x5c3a21, 0.3, 0.65);
+      const ironMat = makeMat(0x475569, 0.78, 0.28, 0x0284c7, 0.28);
+      const runeMat = makeMat(0x38bdf8, 0.4, 0.2, 0x38bdf8, 0.9);
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.032, 0.65, 8), gripMat);
+      handle.position.y = 0.16;
+      weapon.add(handle);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.26, 0.26), ironMat);
+      head.position.y = 0.56;
+      head.castShadow = true;
+      weapon.add(head);
+      const runeBand = new THREE.Mesh(new THREE.BoxGeometry(0.435, 0.06, 0.275), runeMat);
+      runeBand.position.y = 0.56;
+      weapon.add(runeBand);
     }
 
-    // Mixamo RightHand 骨骼局部座標：+Y 沿手指方向、+X 橫跨掌心（握棍軸線）
-    staff.rotation.set(0, 0, Math.PI / 2);
-    staff.position.set(0, 0.08 * invScale, 0.02 * invScale);
-    staff.scale.setScalar(invScale);
+    // Mixamo RightHand 骨骼局部座標：+Y 沿手指方向、+X 橫跨掌心（握柄軸線）
+    weapon.rotation.set(0, 0, Math.PI / 2);
+    weapon.position.set(0, 0.08 * invScale, 0.02 * invScale);
+    weapon.scale.setScalar(invScale);
 
-    rightHand.add(staff);
+    rightHand.add(weapon);
   }
 }
 
