@@ -4,7 +4,12 @@
  */
 
 import * as THREE from 'three';
-import { createSkyGradientTexture, getMarbleTileTexture } from './textures.js';
+import {
+  createSkyGradientTexture,
+  createStudioEnvTexture,
+  getMarbleTileTexture,
+  getSanctuaryDeckTexture,
+} from './textures.js';
 
 export const HEX_RADIUS = 0.88;
 export const HEX_GAP = 0.08;
@@ -130,8 +135,14 @@ export class Arena3D {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.2;
+    this.renderer.toneMappingExposure = 1.24;
     container.appendChild(this.renderer.domElement);
+
+    // 建立棚拍級 PBR 環境反射貼圖，令真 3D 英雄金甲、武器與棋盤浮雕呈現立體高光
+    this.pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.pmrem.compileEquirectangularShader();
+    this._envRT = null;
+    this._updateEnvironment(theme);
 
     // 固定自走棋俯角鏡頭（不旋轉地圖，桌面與手機直向自動適配完整 6×6 棋盤）
     this._applyFixedCamera(w, h);
@@ -167,6 +178,17 @@ export class Arena3D {
 
     this._onResize = () => this.resize();
     window.addEventListener('resize', this._onResize);
+  }
+
+  _updateEnvironment(theme) {
+    if (this._envRT) {
+      this._envRT.dispose();
+      this._envRT = null;
+    }
+    const envTex = createStudioEnvTexture(theme.skyTop, theme.skyMid, theme.skyBot);
+    this._envRT = this.pmrem.fromEquirectangular(envTex);
+    this.scene.environment = this._envRT.texture;
+    envTex.dispose();
   }
 
   _buildSkyDome() {
@@ -210,98 +232,170 @@ export class Arena3D {
 
     this.stoneMat = new THREE.MeshStandardMaterial({
       color: theme.stone,
-      roughness: 0.62,
-      metalness: 0.12,
+      roughness: 0.52,
+      metalness: 0.16,
+    });
+    this.darkStoneMat = new THREE.MeshStandardMaterial({
+      color: 0x162136,
+      roughness: 0.58,
+      metalness: 0.28,
     });
     this.platformMat = new THREE.MeshStandardMaterial({
-      color: 0x1b263d,
-      roughness: 0.65,
-      metalness: 0.22,
+      map: getSanctuaryDeckTexture(theme.playerTile, theme.trim),
+      roughness: 0.48,
+      metalness: 0.26,
     });
     this.trimMat = new THREE.MeshStandardMaterial({
       color: theme.trim,
       emissive: theme.trim,
-      emissiveIntensity: 0.28,
-      metalness: 0.82,
-      roughness: 0.24,
+      emissiveIntensity: 0.34,
+      metalness: 0.86,
+      roughness: 0.22,
     });
 
-    // 多層立體浮空島底座（大理石主台＋浮空底岩）
-    const topDeck = new THREE.Mesh(new THREE.CylinderGeometry(8.9, 8.2, 0.72, 8), this.platformMat);
+    // 多層立體浮空神殿底座（星盤大理石主甲板＋雕花石沿＋浮空底岩）
+    const topDeck = new THREE.Mesh(new THREE.CylinderGeometry(9.05, 8.5, 0.72, 8), this.platformMat);
     topDeck.position.y = -0.52;
     topDeck.receiveShadow = true;
     group.add(topDeck);
 
-    const lowerRock = new THREE.Mesh(new THREE.ConeGeometry(7.8, 3.6, 8), new THREE.MeshStandardMaterial({
-      color: 0x131b2c,
-      roughness: 0.9,
+    const outerStep = new THREE.Mesh(new THREE.CylinderGeometry(9.45, 9.1, 0.28, 8), this.darkStoneMat);
+    outerStep.position.y = -0.78;
+    outerStep.receiveShadow = true;
+    group.add(outerStep);
+
+    const lowerRock = new THREE.Mesh(new THREE.ConeGeometry(8.1, 3.8, 8), new THREE.MeshStandardMaterial({
+      color: 0x111827,
+      roughness: 0.88,
+      metalness: 0.12,
       flatShading: true,
     }));
-    lowerRock.position.y = -2.65;
+    lowerRock.position.y = -2.8;
     lowerRock.rotation.x = Math.PI;
     group.add(lowerRock);
 
-    // 圍繞舞台的金色浮雕邊框
-    const trimRing = new THREE.Mesh(new THREE.TorusGeometry(8.85, 0.11, 8, 8), this.trimMat);
+    // 雙層圍繞舞台的鎏金浮雕邊框
+    const trimRing = new THREE.Mesh(new THREE.TorusGeometry(9.02, 0.13, 10, 8), this.trimMat);
     trimRing.rotation.x = Math.PI / 2;
     trimRing.rotation.z = Math.PI / 8;
-    trimRing.position.y = -0.15;
+    trimRing.position.y = -0.14;
     group.add(trimRing);
 
-    // 北側宏偉神殿拱門與階梯（營造立體微型舞台景深）
+    const innerRim = new THREE.Mesh(new THREE.TorusGeometry(8.62, 0.055, 8, 8), this.trimMat);
+    innerRim.rotation.x = Math.PI / 2;
+    innerRim.rotation.z = Math.PI / 8;
+    innerRim.position.y = -0.12;
+    group.add(innerRim);
+
+    // 棋盤中央光紋分界線（備戰期突顯我方與敵方陣地）
+    this.battleDividerMat = new THREE.MeshBasicMaterial({
+      color: theme.trim,
+      transparent: true,
+      opacity: 0.35,
+    });
+    const battleDivider = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.025, 0.06), this.battleDividerMat);
+    battleDivider.position.set(0, 0.02, 0);
+    group.add(battleDivider);
+
+    // 北側宏偉神殿拱門與階梯（雕花柱礎＋柱頭＋中央發光聖殿光幕）
     const archGroup = new THREE.Group();
-    archGroup.position.set(0, -0.15, -6.5);
-    const step1 = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.26, 1.8), this.stoneMat);
-    step1.position.y = 0.13;
+    archGroup.position.set(0, -0.15, -6.55);
+
+    const step1 = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.24, 1.9), this.darkStoneMat);
+    step1.position.y = 0.12;
     step1.receiveShadow = true;
     archGroup.add(step1);
 
-    const step2 = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.26, 1.3), this.stoneMat);
-    step2.position.set(0, 0.39, -0.2);
+    const step2 = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.24, 1.45), this.stoneMat);
+    step2.position.set(0, 0.36, -0.18);
     step2.receiveShadow = true;
     archGroup.add(step2);
 
-    for (const px of [-2.5, -1.1, 1.1, 2.5]) {
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 3.4, 10), this.stoneMat);
-      col.position.set(px, 2.2, -0.35);
+    const stepTrim = new THREE.Mesh(new THREE.BoxGeometry(6.72, 0.06, 1.52), this.trimMat);
+    stepTrim.position.set(0, 0.49, -0.18);
+    archGroup.add(stepTrim);
+
+    for (const px of [-2.55, -1.15, 1.15, 2.55]) {
+      // 柱礎
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.28, 0.64), this.darkStoneMat);
+      plinth.position.set(px, 0.62, -0.35);
+      archGroup.add(plinth);
+      // 柱身（溝槽神殿石柱）
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.27, 3.25, 12), this.stoneMat);
+      col.position.set(px, 2.38, -0.35);
       col.castShadow = true;
       archGroup.add(col);
+      // 鎏金柱頭
+      const capital = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.22, 0.62), this.trimMat);
+      capital.position.set(px, 4.02, -0.35);
+      archGroup.add(capital);
     }
-    const lintel = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.42, 0.85), this.stoneMat);
-    lintel.position.set(0, 4.05, -0.35);
+
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(6.7, 0.44, 0.92), this.stoneMat);
+    lintel.position.set(0, 4.35, -0.35);
     lintel.castShadow = true;
     archGroup.add(lintel);
 
-    const pediment = new THREE.Mesh(new THREE.ConeGeometry(3.4, 1.15, 4), this.trimMat);
-    pediment.position.set(0, 4.82, -0.35);
+    const cornice = new THREE.Mesh(new THREE.BoxGeometry(7.0, 0.12, 1.05), this.trimMat);
+    cornice.position.set(0, 4.62, -0.35);
+    archGroup.add(cornice);
+
+    const pediment = new THREE.Mesh(new THREE.ConeGeometry(3.55, 1.2, 4), this.trimMat);
+    pediment.position.set(0, 5.25, -0.35);
     pediment.rotation.y = Math.PI / 4;
-    pediment.scale.set(1.35, 1, 0.28);
+    pediment.scale.set(1.38, 1, 0.28);
     archGroup.add(pediment);
+
+    // 中央神殿能量光幕與懸浮神徽
+    this.templePortalMat = new THREE.MeshStandardMaterial({
+      color: theme.rim,
+      emissive: theme.rim,
+      emissiveIntensity: 0.95,
+      transparent: true,
+      opacity: 0.42,
+      roughness: 0.15,
+    });
+    const portal = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 3.25), this.templePortalMat);
+    portal.position.set(0, 2.25, -0.42);
+    archGroup.add(portal);
+
+    this.templeEmblem = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), this.trimMat);
+    this.templeEmblem.position.set(0, 2.35, -0.2);
+    archGroup.add(this.templeEmblem);
     group.add(archGroup);
 
-    // 四角神殿火盆石柱
+    // 四角雕花神火方尖碑（帶浮空聖晶與旋轉符文金環）
     this.pillarFlames = [];
+    this.pillarHalos = [];
     this.pillarFlameMat = new THREE.MeshStandardMaterial({
       color: theme.trim,
       emissive: theme.trim,
-      emissiveIntensity: 1.2,
-      roughness: 0.2,
+      emissiveIntensity: 1.45,
+      roughness: 0.16,
     });
-    const corners = [[-6.8, -5.0], [6.8, -5.0], [-6.9, 5.2], [6.9, 5.2]];
+    const corners = [[-6.85, -5.0], [6.85, -5.0], [-6.95, 5.25], [6.95, 5.25]];
     for (const [x, z] of corners) {
       const pg = new THREE.Group();
       pg.position.set(x, -0.2, z);
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 2.8, 8), this.stoneMat);
-      shaft.position.y = 1.4;
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.56, 0.48, 8), this.darkStoneMat);
+      base.position.y = 0.24;
+      pg.add(base);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.36, 2.65, 8), this.stoneMat);
+      shaft.position.y = 1.72;
       shaft.castShadow = true;
       pg.add(shaft);
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.32, 0.28, 8), this.trimMat);
-      cap.position.y = 2.9;
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.32, 0.3, 8), this.trimMat);
+      cap.position.y = 3.16;
       pg.add(cap);
-      const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), this.pillarFlameMat);
-      flame.position.y = 3.4;
+      const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.26, 0), this.pillarFlameMat);
+      flame.position.y = 3.72;
       pg.add(flame);
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.032, 8, 24), this.trimMat);
+      halo.position.y = 3.72;
+      halo.rotation.x = Math.PI / 2.6;
+      pg.add(halo);
       this.pillarFlames.push(flame);
+      this.pillarHalos.push(halo);
       group.add(pg);
     }
 
@@ -309,30 +403,46 @@ export class Arena3D {
   }
 
   /**
-   * 左側 5 顆 3D 利息神域晶球柱（每 10 聖幣亮起 1 顆，視覺直觀回饋經濟利息）
+   * 左側 5 顆 3D 利息神域晶球柱（鎏金石座＋亮起時展開旋轉光環，直觀回饋經濟利息）
    */
   _buildInterestPedestals() {
     this.interestOrbs = [];
     for (let i = 0; i < 5; i += 1) {
       const z = 3.2 - i * 1.55;
-      const x = -6.2;
+      const x = -6.25;
 
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.55, 6), this.stoneMat);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.36, 0.56, 6), this.darkStoneMat);
       base.position.set(x, 0.12, z);
       base.castShadow = true;
       this.scene.add(base);
+
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.1, 6), this.trimMat);
+      collar.position.set(x, 0.42, z);
+      this.scene.add(collar);
 
       const orbMat = new THREE.MeshStandardMaterial({
         color: 0x334155,
         emissive: 0xfacc15,
         emissiveIntensity: 0,
-        metalness: 0.5,
-        roughness: 0.2,
+        metalness: 0.65,
+        roughness: 0.18,
       });
-      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 1), orbMat);
-      orb.position.set(x, 0.72, z);
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.23, 1), orbMat);
+      orb.position.set(x, 0.78, z);
       this.scene.add(orb);
-      this.interestOrbs.push({ mesh: orb, mat: orbMat, lit: false });
+
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: 0xfde047,
+        transparent: true,
+        opacity: 0,
+        side: THREE.DoubleSide,
+      });
+      const halo = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.36, 16), haloMat);
+      halo.rotation.x = -Math.PI / 2;
+      halo.position.set(x, 0.49, z);
+      this.scene.add(halo);
+
+      this.interestOrbs.push({ mesh: orb, mat: orbMat, halo, haloMat, lit: false });
     }
   }
 
@@ -343,21 +453,45 @@ export class Arena3D {
       const shouldLit = i < litCount;
       item.lit = shouldLit;
       item.mat.color.setHex(shouldLit ? 0xfef08a : 0x334155);
-      item.mat.emissiveIntensity = shouldLit ? 1.35 : 0;
+      item.mat.emissiveIntensity = shouldLit ? 1.45 : 0;
+      item.haloMat.opacity = shouldLit ? 0.75 : 0;
     }
   }
 
   /**
-   * 南側 8 座 3D 備戰石台裝飾，強化立體棋盤舞台完整度
+   * 南側 8 座 3D 鎏金黑石備戰席（斜角石台＋金邊框，取代白方塊）
    */
   _buildBenchPedestals() {
-    const geo = new THREE.BoxGeometry(0.95, 0.16, 0.82);
+    const padGeo = new THREE.BoxGeometry(0.96, 0.16, 0.84);
+    const frameGeo = new THREE.BoxGeometry(1.02, 0.05, 0.9);
+    const inlayGeo = new THREE.PlaneGeometry(0.76, 0.64);
+    const inlayMat = new THREE.MeshStandardMaterial({
+      color: 0x223354,
+      emissive: 0x1e3a8a,
+      emissiveIntensity: 0.25,
+      roughness: 0.4,
+      metalness: 0.35,
+    });
+
     for (let i = 0; i < 8; i += 1) {
       const x = (i - 3.5) * 1.15;
-      const pad = new THREE.Mesh(geo, this.stoneMat);
-      pad.position.set(x, -0.08, 5.45);
+      const g = new THREE.Group();
+      g.position.set(x, -0.08, 5.45);
+
+      const frame = new THREE.Mesh(frameGeo, this.trimMat);
+      frame.position.y = -0.05;
+      g.add(frame);
+
+      const pad = new THREE.Mesh(padGeo, this.darkStoneMat);
       pad.receiveShadow = true;
-      this.scene.add(pad);
+      g.add(pad);
+
+      const inlay = new THREE.Mesh(inlayGeo, inlayMat);
+      inlay.rotation.x = -Math.PI / 2;
+      inlay.position.y = 0.085;
+      g.add(inlay);
+
+      this.scene.add(g);
     }
   }
 
@@ -408,30 +542,56 @@ export class Arena3D {
     const theme = PANTHEON_THEMES[this.themeId];
     this.cloudMat = new THREE.MeshStandardMaterial({
       color: theme.cloud,
-      roughness: 0.95,
+      emissive: theme.skyBot,
+      emissiveIntensity: 0.18,
+      roughness: 0.92,
       metalness: 0.0,
       transparent: true,
-      opacity: 0.78,
-      flatShading: true,
+      opacity: 0.72,
     });
 
+    const puffGeo = new THREE.SphereGeometry(1.1, 14, 10);
     for (let i = 0; i < 14; i += 1) {
       const g = new THREE.Group();
       const angle = (Math.PI * 2 * i) / 14;
-      const radius = 12.5 + (i % 3) * 3.8;
-      const y = -2.2 - (i % 3) * 1.1;
+      const radius = 13.0 + (i % 3) * 3.8;
+      const y = -2.3 - (i % 3) * 1.1;
       g.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
 
-      for (let p = 0; p < 3; p += 1) {
-        const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(1.1 + (p === 1 ? 0.45 : 0), 1), this.cloudMat);
-        puff.position.set((p - 1) * 1.15, p === 1 ? 0.25 : 0, (p % 2) * 0.3);
-        puff.scale.set(1.2, 0.65, 1.0);
+      for (let p = 0; p < 4; p += 1) {
+        const puff = new THREE.Mesh(puffGeo, this.cloudMat);
+        const s = p === 1 ? 1.35 : p === 2 ? 1.15 : 0.85;
+        puff.position.set((p - 1.5) * 1.05, p === 1 ? 0.32 : (p % 2) * 0.12, (p % 2) * 0.35);
+        puff.scale.set(1.35 * s, 0.52 * s, 0.95 * s);
         g.add(puff);
       }
 
       this.scene.add(g);
-      this.clouds.push({ group: g, angle, radius, y, speed: 0.025 + (i % 3) * 0.01 });
+      this.clouds.push({ group: g, angle, radius, y, speed: 0.02 + (i % 3) * 0.008 });
     }
+
+    // 浮空神域金塵光點粒子（營造仙境景深氛圍）
+    const moteCount = 56;
+    const motePos = new Float32Array(moteCount * 3);
+    for (let i = 0; i < moteCount; i += 1) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 5.5 + Math.random() * 8.5;
+      motePos[i * 3] = Math.cos(a) * r;
+      motePos[i * 3 + 1] = 0.3 + Math.random() * 5.2;
+      motePos[i * 3 + 2] = Math.sin(a) * r;
+    }
+    const moteGeo = new THREE.BufferGeometry();
+    moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+    this.moteMat = new THREE.PointsMaterial({
+      color: theme.trim,
+      size: 0.16,
+      transparent: true,
+      opacity: 0.65,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.motes = new THREE.Points(moteGeo, this.moteMat);
+    this.scene.add(this.motes);
   }
 
   setCombatVisualMode(inCombat) {
@@ -446,6 +606,7 @@ export class Arena3D {
     if (this.skyMat.map) this.skyMat.map.dispose();
     this.skyMat.map = createSkyGradientTexture(theme.skyTop, theme.skyMid, theme.skyBot);
     this.skyMat.needsUpdate = true;
+    this._updateEnvironment(theme);
 
     this.scene.fog.color.setHex(theme.fog);
     this.hemiLight.color.setHex(theme.ambient);
@@ -454,7 +615,20 @@ export class Arena3D {
     this.trimMat.color.setHex(theme.trim);
     this.trimMat.emissive.setHex(theme.trim);
     this.stoneMat.color.setHex(theme.stone);
-    if (this.cloudMat) this.cloudMat.color.setHex(theme.cloud);
+    if (this.platformMat) {
+      this.platformMat.map = getSanctuaryDeckTexture(theme.playerTile, theme.trim);
+      this.platformMat.needsUpdate = true;
+    }
+    if (this.battleDividerMat) this.battleDividerMat.color.setHex(theme.trim);
+    if (this.templePortalMat) {
+      this.templePortalMat.color.setHex(theme.rim);
+      this.templePortalMat.emissive.setHex(theme.rim);
+    }
+    if (this.cloudMat) {
+      this.cloudMat.color.setHex(theme.cloud);
+      this.cloudMat.emissive.setHex(theme.skyBot);
+    }
+    if (this.moteMat) this.moteMat.color.setHex(theme.trim);
     if (this.pillarFlameMat) {
       this.pillarFlameMat.color.setHex(theme.trim);
       this.pillarFlameMat.emissive.setHex(theme.trim);
@@ -670,20 +844,40 @@ export class Arena3D {
     for (let i = 0; i < this.interestOrbs.length; i += 1) {
       const o = this.interestOrbs[i];
       o.mesh.rotation.y += dt * (o.lit ? 2.4 : 0.4);
-      o.mesh.position.y = 0.72 + (o.lit ? Math.sin(time * 3.5 + i) * 0.08 : 0);
+      o.mesh.position.y = 0.78 + (o.lit ? Math.sin(time * 3.5 + i) * 0.08 : 0);
+      if (o.halo && o.lit) o.halo.rotation.z += dt * 1.4;
     }
 
-    // 開戰時自動淡出六角格金邊，讓英雄與大招 VFX 更突出
+    // 開戰時自動淡出六角格金邊與中線，讓英雄與大招 VFX 更突出
     for (const r of this.tileRings) {
       const targetOp = this.inCombatVisual ? 0.05 : (r.isPlayerSide ? 0.36 : 0.2);
       r.mat.opacity += (targetOp - r.mat.opacity) * Math.min(1, dt * 6);
+    }
+    if (this.battleDividerMat) {
+      const divTarget = this.inCombatVisual ? 0.06 : 0.36;
+      this.battleDividerMat.opacity += (divTarget - this.battleDividerMat.opacity) * Math.min(1, dt * 6);
+    }
+
+    if (this.templeEmblem) {
+      this.templeEmblem.rotation.y += dt * 1.1;
+      this.templeEmblem.position.y = 2.35 + Math.sin(time * 2.1) * 0.12;
+    }
+    if (this.templePortalMat) {
+      this.templePortalMat.opacity = 0.34 + Math.sin(time * 2.4) * 0.1;
+    }
+    if (this.motes) {
+      this.motes.rotation.y += dt * 0.04;
+      this.motes.position.y = Math.sin(time * 0.9) * 0.18;
     }
 
     if (this.pillarFlames) {
       for (let i = 0; i < this.pillarFlames.length; i += 1) {
         const f = this.pillarFlames[i];
         f.rotation.y += dt * 2.0;
-        f.position.y = 3.4 + Math.sin(time * 3.2 + i * 1.3) * 0.1;
+        f.position.y = 3.72 + Math.sin(time * 3.2 + i * 1.3) * 0.1;
+        if (this.pillarHalos?.[i]) {
+          this.pillarHalos[i].rotation.z += dt * 1.5;
+        }
       }
     }
 
