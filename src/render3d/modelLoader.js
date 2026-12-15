@@ -18,7 +18,7 @@ class HeroModelLoader {
     this.loadingPromises = new Map();
   }
 
-  async init(manifestUrl = './assets/models/manifest.json?v=9') {
+  async init(manifestUrl = './assets/models/manifest.json?v=10') {
     try {
       const res = await fetch(manifestUrl, { cache: 'no-store' });
       if (!res.ok) return;
@@ -67,9 +67,13 @@ class HeroModelLoader {
 
           root.traverse((child) => {
             if (child.isMesh) {
+              if (child.geometry && !child.geometry.attributes.normal) {
+                child.geometry.computeVertexNormals();
+              }
               child.castShadow = true;
               child.receiveShadow = true;
               if (child.material) {
+                child.material.flatShading = false;
                 // 降低過度金屬吸光，令暗色鎧甲喺棋盤上依然層次分明
                 if (typeof child.material.metalness === 'number') {
                   child.material.metalness = Math.min(child.material.metalness, 0.55);
@@ -157,8 +161,71 @@ class HeroModelLoader {
     // 若 .glb 內含骨骼動作軌道（如 Mixamo / Blender / Tripo 匯出），啟用完整狀態機
     if (entry.animations && entry.animations.length > 0) {
       heroGroup.userData.animCtrl = new HeroAnimController(cloned, entry.animations);
+      this._attachRigidWeaponToHandBone(cloned, heroId);
     }
     return true;
+  }
+
+  /**
+   * 業界標準武器掛載：將剛性武器直接綁定到右手骨骼（mixamorig:RightHand），
+   * 確保揮棍／施法／跑步時武器 100% 筆直唔變形，完全跟隨手部骨骼揮動。
+   */
+  _attachRigidWeaponToHandBone(clonedRoot, heroId) {
+    if (heroId !== 'sun_wukong') return;
+
+    let rightHand = null;
+    clonedRoot.traverse((obj) => {
+      if (!rightHand && /righthand$/i.test(obj.name || '')) {
+        rightHand = obj;
+      }
+    });
+    if (!rightHand) return;
+
+    clonedRoot.updateMatrixWorld(true);
+    const worldScale = new THREE.Vector3(1, 1, 1);
+    rightHand.getWorldScale(worldScale);
+    const invScale = 1 / Math.max(0.0001, worldScale.x);
+
+    const staff = new THREE.Group();
+    staff.name = 'hero_rigid_weapon';
+
+    const shaftMat = new THREE.MeshStandardMaterial({
+      color: 0xb91c1c,
+      metalness: 0.45,
+      roughness: 0.35,
+      emissive: 0x3b0707,
+      emissiveIntensity: 0.35,
+    });
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      metalness: 0.72,
+      roughness: 0.24,
+      emissive: 0x92400e,
+      emissiveIntensity: 0.35,
+    });
+
+    // 如意金箍棒：紅金棍身 + 兩端鎏金箍環 + 圓頂金頭（世界單位總長 ~1.9）
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 1.45, 10), shaftMat);
+    shaft.castShadow = true;
+    staff.add(shaft);
+
+    for (const dir of [-1, 1]) {
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.048, 0.24, 10), goldMat);
+      collar.position.y = dir * 0.78;
+      collar.castShadow = true;
+      staff.add(collar);
+
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.056, 10, 8), goldMat);
+      cap.position.y = dir * 0.92;
+      staff.add(cap);
+    }
+
+    // Mixamo RightHand 骨骼局部座標：+Y 沿手指方向、+X 橫跨掌心（握棍軸線）
+    staff.rotation.set(0, 0, Math.PI / 2);
+    staff.position.set(0, 0.08 * invScale, 0.02 * invScale);
+    staff.scale.setScalar(invScale);
+
+    rightHand.add(staff);
   }
 }
 
