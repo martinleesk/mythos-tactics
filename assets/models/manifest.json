@@ -3,11 +3,11 @@
   "note": "每個 .glb 英雄模型採原生 KHR_mesh_quantization + WebP 壓縮（無需外部 WASM 解碼器、iOS Safari 100% 原生載入），嚴格 <= 300 KB。",
   "models": {
     "sun_wukong": "./assets/models/sun_wukong.glb?v=10",
-    "nezha": "./assets/models/nezha.glb?v=9",
-    "nine_tailed_fox": "./assets/models/nine_tailed_fox.glb?v=9",
-    "zeus": "./assets/models/zeus.glb?v=9",
-    "athena": "./assets/models/athena.glb?v=9",
-    "poseidon": "./assets/models/poseidon.glb?v=9",
-    "thor": "./assets/models/thor.glb?v=9"
+    "nezha": "./assets/models/nezha.glb?v=11",
+    "nine_tailed_fox": "./assets/models/nine_tailed_fox.glb?v=11",
+    "zeus": "./assets/models/zeus.glb?v=11",
+    "athena": "./assets/models/athena.glb?v=11",
+    "poseidon": "./assets/models/poseidon.glb?v=11",
+    "thor": "./assets/models/thor.glb?v=11"
   }
 }
