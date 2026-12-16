@@ -1,5 +1,5 @@
 /**
- * 3D 特效管理器（投射物、命中火花粒子、神話大招 VFX、三合一神格升階光柱、陣亡靈魂消散）
+ * 3D 特效管理器（揮擊刀光軌跡、元素箭矢／法球、16 英雄專屬神話大招 VFX、升階光柱、陣亡消散）
  * 強制遵守 AGENTS.md 紅線：每個特效生命週期結束時必須呼叫 .dispose() 釋放 Geometry 與 Material
  */
 
@@ -13,6 +13,25 @@ const PANTHEON_VFX_COLOR = Object.freeze({
   japanese: 0xf472b6,
 });
 
+const HERO_ATTACK_COLOR = Object.freeze({
+  sun_wukong: 0xfacc15,
+  nezha: 0xff4500,
+  nine_tailed_fox: 0xf472b6,
+  zeus: 0x7dd3fc,
+  athena: 0xfde047,
+  poseidon: 0x38bdf8,
+  thor: 0x67e8f9,
+  loki: 0x34d399,
+  valkyrie: 0x93c5fd,
+  anubis: 0x22d3ee,
+  horus: 0xfbbf24,
+  ra: 0xf97316,
+  amaterasu: 0xfef08a,
+  susanoo: 0x38bdf8,
+  tsukuyomi: 0xc084fc,
+  orochi: 0xa855f7,
+});
+
 function disposeObject3D(obj) {
   obj.traverse((child) => {
     if (child.geometry) child.geometry.dispose();
@@ -23,6 +42,17 @@ function disposeObject3D(obj) {
         child.material.dispose();
       }
     }
+  });
+}
+
+function makeAddMat(color, opacity = 0.92, extra = {}) {
+  return new THREE.MeshBasicMaterial({
+    color,
+    transparent: true,
+    opacity,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    ...extra,
   });
 }
 
@@ -44,7 +74,7 @@ export class VfxManager {
     const particles = [];
     for (let i = 0; i < count; i += 1) {
       const geo = new THREE.OctahedronGeometry(size, 0);
-      const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 });
+      const mat = makeAddMat(color, 0.95);
       const pMesh = new THREE.Mesh(geo, mat);
       const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
       const elev = 0.5 + Math.random() * 1.4;
@@ -74,46 +104,82 @@ export class VfxManager {
     });
   }
 
-  spawnAttack({ from, to, ranged = false, crit = false }) {
-    const color = crit ? 0xfacc15 : 0xe2e8f0;
-    if (ranged) {
-      const geo = new THREE.SphereGeometry(crit ? 0.15 : 0.1, 8, 8);
-      const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 });
-      const orb = new THREE.Mesh(geo, mat);
-      const start = from.clone().add(new THREE.Vector3(0, 0.85, 0));
-      const end = to.clone().add(new THREE.Vector3(0, 0.75, 0));
-      orb.position.copy(start);
+  /**
+   * 揮擊弧形刀光軌跡（3D 新月斬擊光弧，依攻擊方向自動旋轉）
+   */
+  _spawnSlashArc(from, to, color, { scale = 1.0, tiltZ = 0.35, duration = 0.24 } = {}) {
+    const group = new THREE.Group();
+    const mid = from.clone().lerp(to, 0.58);
+    group.position.set(mid.x, 0.88, mid.z);
+    group.rotation.y = Math.atan2(to.x - from.x, to.z - from.z);
 
-      this._register(orb, 0.22, (p) => {
-        orb.position.lerpVectors(start, end, p);
-        orb.scale.setScalar(1 + Math.sin(p * Math.PI) * 0.45);
-        mat.opacity = 1 - p * 0.35;
+    const arcGeo = new THREE.RingGeometry(0.42 * scale, 0.88 * scale, 18, 1, -Math.PI * 0.45, Math.PI * 0.9);
+    const arcMat = makeAddMat(color, 0.92, { side: THREE.DoubleSide });
+    const arc = new THREE.Mesh(arcGeo, arcMat);
+    arc.rotation.x = -Math.PI / 2 + tiltZ;
+    group.add(arc);
+
+    const coreGeo = new THREE.RingGeometry(0.64 * scale, 0.84 * scale, 18, 1, -Math.PI * 0.35, Math.PI * 0.7);
+    const coreMat = makeAddMat(0xffffff, 0.95, { side: THREE.DoubleSide });
+    const core = new THREE.Mesh(coreGeo, coreMat);
+    core.rotation.x = arc.rotation.x;
+    group.add(core);
+
+    this._register(group, duration, (p) => {
+      arc.rotation.z = -1.1 + p * 2.4;
+      core.rotation.z = arc.rotation.z;
+      const s = 0.72 + p * 0.55;
+      group.scale.setScalar(s);
+      arcMat.opacity = (1 - p) * 0.92;
+      coreMat.opacity = (1 - p) * 0.95;
+    });
+  }
+
+  spawnAttack({ from, to, ranged = false, crit = false, pantheon = null, heroId = null }) {
+    const baseColor = HERO_ATTACK_COLOR[heroId] ?? PANTHEON_VFX_COLOR[pantheon] ?? 0xe2e8f0;
+    const color = crit ? 0xfacc15 : baseColor;
+
+    if (ranged) {
+      // 流光元素箭矢／法球（含尾跡拖光）
+      const proj = new THREE.Group();
+      const head = new THREE.Mesh(new THREE.ConeGeometry(crit ? 0.13 : 0.09, crit ? 0.46 : 0.34, 6), makeAddMat(0xffffff, 0.95));
+      head.rotation.x = Math.PI / 2;
+      proj.add(head);
+
+      const trail = new THREE.Mesh(new THREE.CylinderGeometry(0.02, crit ? 0.11 : 0.075, crit ? 0.72 : 0.52, 6), makeAddMat(color, 0.78));
+      trail.rotation.x = Math.PI / 2;
+      trail.position.z = -0.34;
+      proj.add(trail);
+
+      const start = from.clone().add(new THREE.Vector3(0, 0.95, 0));
+      const end = to.clone().add(new THREE.Vector3(0, 0.78, 0));
+      proj.position.copy(start);
+      proj.lookAt(end);
+
+      this._register(proj, 0.22, (p) => {
+        proj.position.lerpVectors(start, end, p);
+        const s = 1 + Math.sin(p * Math.PI) * 0.35;
+        proj.scale.setScalar(s);
+        trail.material.opacity = (1 - p * 0.35) * 0.78;
       });
     } else {
-      const geo = new THREE.RingGeometry(0.18, crit ? 0.62 : 0.46, 12);
-      const mat = new THREE.MeshBasicMaterial({
-        color,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.92,
+      // 近戰 3D 弧形刀光軌跡＋衝擊光環
+      this._spawnSlashArc(from, to, color, {
+        scale: crit ? 1.35 : 1.0,
+        tiltZ: (Math.random() - 0.5) * 0.65,
+        duration: crit ? 0.28 : 0.22,
       });
-      const ring = new THREE.Mesh(geo, mat);
-      ring.position.copy(to).add(new THREE.Vector3(0, 0.72, 0));
-      ring.rotation.x = Math.PI / 2;
-
-      this._register(ring, 0.24, (p) => {
-        const s = 0.55 + p * (crit ? 1.85 : 1.35);
-        ring.scale.setScalar(s);
-        mat.opacity = 1 - p;
-      });
+      if (crit) {
+        this._spawnSlashArc(from, to, 0xfef08a, { scale: 1.45, tiltZ: -0.45, duration: 0.3 });
+      }
     }
 
     this.spawnSparks(to, {
-      color: crit ? 0xfacc15 : 0xf1f5f9,
-      count: crit ? 10 : 5,
-      speed: crit ? 3.2 : 2.1,
-      duration: crit ? 0.42 : 0.28,
-      size: crit ? 0.1 : 0.065,
+      color,
+      count: crit ? 12 : 6,
+      speed: crit ? 3.4 : 2.2,
+      duration: crit ? 0.44 : 0.28,
+      size: crit ? 0.105 : 0.068,
     });
   }
 
@@ -123,170 +189,282 @@ export class VfxManager {
     const segments = 7;
     for (let i = 0; i <= segments; i += 1) {
       const t = i / segments;
-      const jitter = i === 0 || i === segments ? 0 : 0.34;
+      const jitter = i === 0 || i === segments ? 0 : 0.36;
       points.push(new THREE.Vector3(
         pos.x + (Math.random() - 0.5) * jitter * 2,
-        6.2 * (1 - t) + 0.1,
+        6.5 * (1 - t) + 0.1,
         pos.z + (Math.random() - 0.5) * jitter * 2
       ));
     }
 
     const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
-    const lineMat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 1.0 });
+    const lineMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1.0 });
     group.add(new THREE.Line(lineGeo, lineMat));
 
-    const coreGeo = new THREE.CylinderGeometry(0.06, 0.22, 6.2, 6);
-    const coreMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.72 });
+    const coreGeo = new THREE.CylinderGeometry(0.08, 0.26, 6.5, 6);
+    const coreMat = makeAddMat(color, 0.78);
     const core = new THREE.Mesh(coreGeo, coreMat);
-    core.position.set(pos.x, 3.1, pos.z);
+    core.position.set(pos.x, 3.25, pos.z);
     group.add(core);
 
-    const scorchGeo = new THREE.RingGeometry(0.15, 0.95, 16);
-    const scorchMat = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.9,
-    });
+    const scorchGeo = new THREE.RingGeometry(0.18, 1.15, 16);
+    const scorchMat = makeAddMat(0x38bdf8, 0.92, { side: THREE.DoubleSide });
     const scorch = new THREE.Mesh(scorchGeo, scorchMat);
     scorch.position.set(pos.x, 0.12, pos.z);
     scorch.rotation.x = -Math.PI / 2;
     group.add(scorch);
 
-    this._register(group, 0.48, (p) => {
+    this._register(group, 0.5, (p) => {
       core.scale.set(1 - p * 0.75, 1, 1 - p * 0.75);
-      coreMat.opacity = (1 - p) * 0.72;
+      coreMat.opacity = (1 - p) * 0.78;
       lineMat.opacity = 1 - p;
-      scorch.scale.setScalar(0.6 + p * 1.4);
-      scorchMat.opacity = (1 - p) * 0.9;
+      scorch.scale.setScalar(0.6 + p * 1.6);
+      scorchMat.opacity = (1 - p) * 0.92;
+    });
+  }
+
+  _spawnFallingBlade(pos, color, { length = 2.4, radius = 0.22 } = {}) {
+    const group = new THREE.Group();
+    const blade = new THREE.Mesh(new THREE.ConeGeometry(radius, length, 6), makeAddMat(color, 0.92));
+    blade.rotation.x = Math.PI;
+    group.add(blade);
+    const shock = new THREE.Mesh(new THREE.RingGeometry(0.2, 1.25, 18), makeAddMat(color, 0.9, { side: THREE.DoubleSide }));
+    shock.rotation.x = -Math.PI / 2;
+    shock.position.y = -length * 0.45;
+    group.add(shock);
+
+    group.position.set(pos.x, 5.2, pos.z);
+    this._register(group, 0.56, (p) => {
+      const drop = Math.min(1, p * 2.4);
+      group.position.y = 5.2 * (1 - drop) + 1.15;
+      const expand = Math.max(0, (p - 0.35) / 0.65);
+      shock.scale.setScalar(0.4 + expand * 2.2);
+      blade.material.opacity = (1 - p) * 0.92;
+      shock.material.opacity = (1 - expand) * 0.9;
+    });
+  }
+
+  _spawnArrowVolley(pos, color) {
+    const group = new THREE.Group();
+    const arrows = [];
+    for (let i = 0; i < 6; i += 1) {
+      const a = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.045, 1.15, 6), makeAddMat(color, 0.95));
+      const ox = (Math.random() - 0.5) * 1.4;
+      const oz = (Math.random() - 0.5) * 1.4;
+      const delay = i * 0.05;
+      a.position.set(pos.x + ox, 5.5, pos.z + oz);
+      group.add(a);
+      arrows.push({ mesh: a, delay, startY: 5.5 + Math.random() * 1.2 });
+    }
+    this._register(group, 0.62, (p) => {
+      for (const item of arrows) {
+        const lp = Math.max(0, Math.min(1, (p - item.delay) / (1 - item.delay)));
+        item.mesh.position.y = item.startY * (1 - lp) + 0.4;
+        item.mesh.material.opacity = lp > 0.8 ? (1 - lp) * 5 : 0.95;
+      }
     });
   }
 
   spawnUltimate({ casterPos, targetPositions = [], heroId, pantheon }) {
-    const color = PANTHEON_VFX_COLOR[pantheon] ?? 0xfacc15;
+    const color = HERO_ATTACK_COLOR[heroId] ?? PANTHEON_VFX_COLOR[pantheon] ?? 0xfacc15;
+    const targets = targetPositions.length > 0 ? targetPositions : [casterPos];
 
     // 1. 施法者腳下神格法陣爆發
-    const novaGeo = new THREE.RingGeometry(0.32, 1.55, 18);
-    const novaMat = new THREE.MeshBasicMaterial({
-      color,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.92,
-    });
+    const novaGeo = new THREE.RingGeometry(0.32, 1.65, 20);
+    const novaMat = makeAddMat(color, 0.92, { side: THREE.DoubleSide });
     const nova = new THREE.Mesh(novaGeo, novaMat);
     nova.position.copy(casterPos).add(new THREE.Vector3(0, 0.15, 0));
     nova.rotation.x = -Math.PI / 2;
     this._register(nova, 0.68, (p) => {
-      nova.scale.setScalar(0.5 + p * 2.1);
+      nova.scale.setScalar(0.5 + p * 2.2);
       novaMat.opacity = 1 - p;
     });
 
-    // 2. 英雄專屬大招演出
-    const isLightning = heroId === 'zeus' || heroId === 'thor';
-    const isShieldDome = heroId === 'athena';
-    const isTidal = heroId === 'poseidon';
-    const isTakamagaharaBarrier = pantheon === 'japanese';
-
-    if (isTakamagaharaBarrier) {
-      // 高天原專屬結界領域＋劍氣斬光環
-      const domainGeo = new THREE.RingGeometry(1.1, 2.2, 8);
-      const domainMat = new THREE.MeshBasicMaterial({
-        color: heroId === 'amaterasu' ? 0xfde047 : 0xf472b6,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.85,
-      });
-      const domain = new THREE.Mesh(domainGeo, domainMat);
-      domain.position.copy(casterPos).add(new THREE.Vector3(0, 0.16, 0));
-      domain.rotation.x = -Math.PI / 2;
-      this._register(domain, 0.82, (p) => {
-        domain.rotation.z += 0.08;
-        domain.scale.setScalar(0.65 + p * 1.35);
-        domainMat.opacity = (1 - p) * 0.85;
-      });
-    }
-
-    if (isShieldDome) {
-      const domeGeo = new THREE.SphereGeometry(1.05, 14, 12);
-      const domeMat = new THREE.MeshBasicMaterial({
-        color: 0xfacc15,
-        wireframe: true,
-        transparent: true,
-        opacity: 0.9,
-      });
-      const dome = new THREE.Mesh(domeGeo, domeMat);
-      dome.position.copy(casterPos).add(new THREE.Vector3(0, 0.75, 0));
-      this._register(dome, 0.85, (p) => {
-        dome.scale.setScalar(0.85 + p * 0.6);
-        dome.rotation.y += 0.09;
-        domeMat.opacity = 1 - p;
-      });
-      this.spawnSparks(casterPos, { color: 0xfacc15, count: 12, speed: 2.4, duration: 0.6 });
+    // 2. 16 英雄專屬大招視覺演出
+    if (heroId === 'sun_wukong') {
+      // 齊天巨型金箍棒天降重擊
+      for (const pos of targets) {
+        const cudgel = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 3.8, 10), makeAddMat(0xfacc15, 0.9));
+        cudgel.position.set(pos.x, 4.8, pos.z);
+        this._register(cudgel, 0.58, (p) => {
+          const slam = Math.min(1, p * 2.5);
+          cudgel.position.y = 4.8 * (1 - slam) + 1.4;
+          cudgel.rotation.z = slam * 1.15;
+          cudgel.material.opacity = (1 - p) * 0.92;
+        });
+        this._spawnSlashArc(casterPos, pos, 0xfacc15, { scale: 1.9, tiltZ: 0.1, duration: 0.42 });
+        this.spawnSparks(pos, { color: 0xfacc15, count: 16, speed: 4.0, duration: 0.55, size: 0.12 });
+      }
       return;
     }
 
-    if (isTidal) {
-      const waveGeo = new THREE.TorusGeometry(0.75, 0.24, 10, 22);
-      const waveMat = new THREE.MeshBasicMaterial({
-        color: 0x38bdf8,
-        transparent: true,
-        opacity: 0.85,
-      });
-      const wave = new THREE.Mesh(waveGeo, waveMat);
-      wave.position.copy(casterPos).add(new THREE.Vector3(0, 0.35, 0));
-      wave.rotation.x = Math.PI / 2;
-      this._register(wave, 0.72, (p) => {
-        wave.scale.setScalar(0.7 + p * 3.4);
-        waveMat.opacity = (1 - p) * 0.85;
-      });
+    if (heroId === 'nezha') {
+      // 三昧真火雙風火輪＋火焰旋渦柱
+      for (const pos of targets) {
+        const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.14, 8, 22), makeAddMat(0xff4500, 0.92));
+        wheel.position.set(pos.x, 0.45, pos.z);
+        wheel.rotation.x = Math.PI / 2;
+        this._register(wheel, 0.66, (p) => {
+          wheel.rotation.z += 0.26;
+          wheel.position.y = 0.35 + p * 1.65;
+          wheel.scale.setScalar(0.65 + p * 1.45);
+          wheel.material.opacity = (1 - p) * 0.92;
+        });
+        this.spawnSparks(pos, { color: 0xff6b00, count: 14, speed: 3.6, duration: 0.52, size: 0.11 });
+      }
+      return;
     }
 
-    const targets = targetPositions.length > 0 ? targetPositions : [casterPos];
-    for (const pos of targets) {
-      if (isLightning) {
-        this._spawnJaggedLightning(pos, heroId === 'thor' ? 0x67e8f9 : 0xfef08a);
-        this.spawnSparks(pos, { color: 0xbae6fd, count: 10, speed: 3.4, duration: 0.45 });
-      } else {
-        const burstGeo = new THREE.SphereGeometry(0.45, 10, 10);
-        const burstMat = new THREE.MeshBasicMaterial({
-          color,
-          transparent: true,
-          opacity: 0.88,
-        });
-        const burst = new THREE.Mesh(burstGeo, burstMat);
-        burst.position.copy(pos).add(new THREE.Vector3(0, 0.75, 0));
-        this._register(burst, 0.52, (p) => {
-          burst.scale.setScalar(0.7 + p * 2.2);
-          burstMat.opacity = 1 - p;
-        });
-        this.spawnSparks(pos, { color, count: 9, speed: 3.0, duration: 0.45 });
+    if (heroId === 'nine_tailed_fox') {
+      // 九尾粉紫妖火彈幕弧線齊射
+      for (const pos of targets) {
+        for (let i = 0; i < 4; i += 1) {
+          const orb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), makeAddMat(0xf472b6, 0.95));
+          const sideOff = (i - 1.5) * 0.85;
+          const start = casterPos.clone().add(new THREE.Vector3(0, 1.0, 0));
+          const end = pos.clone().add(new THREE.Vector3(0, 0.8, 0));
+          this._register(orb, 0.48 + i * 0.05, (p) => {
+            orb.position.lerpVectors(start, end, p);
+            orb.position.y += Math.sin(p * Math.PI) * (1.2 + i * 0.22);
+            orb.position.x += Math.sin(p * Math.PI) * sideOff;
+            orb.material.opacity = (1 - p * 0.4) * 0.95;
+          });
+        }
+        this.spawnSparks(pos, { color: 0xf472b6, count: 12, speed: 3.0, duration: 0.5 });
       }
+      return;
+    }
+
+    if (heroId === 'zeus' || heroId === 'thor') {
+      for (const pos of targets) {
+        this._spawnJaggedLightning(pos, heroId === 'thor' ? 0x67e8f9 : 0xfef08a);
+        this.spawnSparks(pos, { color: 0xbae6fd, count: 14, speed: 3.8, duration: 0.5 });
+      }
+      return;
+    }
+
+    if (heroId === 'athena') {
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(1.15, 16, 12), makeAddMat(0xfacc15, 0.88, { wireframe: true }));
+      dome.position.copy(casterPos).add(new THREE.Vector3(0, 0.8, 0));
+      this._register(dome, 0.9, (p) => {
+        dome.scale.setScalar(0.85 + p * 0.7);
+        dome.rotation.y += 0.1;
+        dome.material.opacity = (1 - p) * 0.88;
+      });
+      this.spawnSparks(casterPos, { color: 0xfacc15, count: 14, speed: 2.6, duration: 0.65 });
+      return;
+    }
+
+    if (heroId === 'poseidon') {
+      for (let w = 0; w < 2; w += 1) {
+        const wave = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.24, 10, 24), makeAddMat(0x38bdf8, 0.88));
+        wave.position.copy(casterPos).add(new THREE.Vector3(0, 0.32 + w * 0.25, 0));
+        wave.rotation.x = Math.PI / 2;
+        this._register(wave, 0.74 + w * 0.14, (p) => {
+          wave.scale.setScalar(0.7 + p * (3.6 + w * 0.8));
+          wave.material.opacity = (1 - p) * 0.88;
+        });
+      }
+      for (const pos of targets) {
+        const geyser = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.18, 2.8, 10), makeAddMat(0x7dd3fc, 0.85));
+        geyser.position.set(pos.x, 1.4, pos.z);
+        this._register(geyser, 0.54, (p) => {
+          geyser.scale.set(1 + p * 0.5, Math.sin(p * Math.PI), 1 + p * 0.5);
+          geyser.material.opacity = (1 - p) * 0.85;
+        });
+      }
+      return;
+    }
+
+    if (heroId === 'valkyrie') {
+      for (const pos of targets) {
+        this._spawnFallingBlade(pos, 0x7dd3fc, { length: 2.6, radius: 0.24 });
+        this.spawnSparks(pos, { color: 0x93c5fd, count: 14, speed: 3.4, duration: 0.5 });
+      }
+      return;
+    }
+
+    if (heroId === 'horus' || heroId === 'tsukuyomi') {
+      for (const pos of targets) {
+        this._spawnArrowVolley(pos, heroId === 'horus' ? 0xfbbf24 : 0xc084fc);
+        this.spawnSparks(pos, { color, count: 12, speed: 3.2, duration: 0.5 });
+      }
+      return;
+    }
+
+    if (heroId === 'susanoo') {
+      // 天叢雲十文字雷斬（雙交錯巨型刀光）
+      for (const pos of targets) {
+        this._spawnSlashArc(casterPos, pos, 0x38bdf8, { scale: 2.0, tiltZ: 0.65, duration: 0.4 });
+        this._spawnSlashArc(casterPos, pos, 0xfef08a, { scale: 2.0, tiltZ: -0.65, duration: 0.44 });
+        this.spawnSparks(pos, { color: 0x7dd3fc, count: 15, speed: 3.8, duration: 0.52 });
+      }
+      return;
+    }
+
+    if (heroId === 'ra' || heroId === 'amaterasu') {
+      // 烈日焚天／天照日輪降臨
+      for (const pos of targets) {
+        const sun = new THREE.Mesh(new THREE.SphereGeometry(0.62, 14, 12), makeAddMat(heroId === 'ra' ? 0xf59e0b : 0xfef08a, 0.92));
+        sun.position.set(pos.x, 3.6, pos.z);
+        this._register(sun, 0.68, (p) => {
+          sun.position.y = 3.6 * (1 - p) + 0.7;
+          sun.scale.setScalar(0.8 + p * 1.5);
+          sun.material.opacity = (1 - p) * 0.92;
+        });
+        this.spawnSparks(pos, { color, count: 14, speed: 3.2, duration: 0.55 });
+      }
+      return;
+    }
+
+    if (heroId === 'orochi') {
+      // 八岐大蛇多道紫炎毒焰吐息＋毒爆環
+      for (const pos of targets) {
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.46, casterPos.distanceTo(pos) + 0.8, 8), makeAddMat(0xa855f7, 0.88));
+        const mid = casterPos.clone().lerp(pos, 0.5);
+        beam.position.set(mid.x, 0.95, mid.z);
+        beam.lookAt(pos.x, 0.95, pos.z);
+        beam.rotateX(Math.PI / 2);
+        this._register(beam, 0.56, (p) => {
+          beam.scale.set(1 + p * 0.8, 1, 1 + p * 0.8);
+          beam.material.opacity = (1 - p) * 0.88;
+        });
+        this.spawnSparks(pos, { color: 0xc084fc, count: 16, speed: 3.6, duration: 0.58, size: 0.12 });
+      }
+      return;
+    }
+
+    // 洛基（翡翠符文爆裂）、阿努比斯（冥界審判光柱）及其他神話爆發
+    for (const pos of targets) {
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.68, 3.4, 8, 1, true), makeAddMat(color, 0.86, { side: THREE.DoubleSide }));
+      pillar.position.set(pos.x, 1.7, pos.z);
+      this._register(pillar, 0.58, (p) => {
+        pillar.rotation.y += 0.14;
+        pillar.scale.set(0.8 + p * 1.2, 1, 0.8 + p * 1.2);
+        pillar.material.opacity = (1 - p) * 0.86;
+      });
+      this.spawnSparks(pos, { color, count: 12, speed: 3.2, duration: 0.5 });
     }
   }
 
   spawnDeathBurst(worldPos, pantheon) {
     const color = PANTHEON_VFX_COLOR[pantheon] ?? 0xe2e8f0;
-    this.spawnSparks(worldPos, { color, count: 12, speed: 2.2, duration: 0.55, size: 0.09 });
+    this.spawnSparks(worldPos, { color, count: 14, speed: 2.4, duration: 0.58, size: 0.095 });
   }
 
   spawnStarUpPillar(worldPos, star = 2) {
     const color = star >= 3 ? 0xfacc15 : 0x60a5fa;
     const geo = new THREE.CylinderGeometry(0.55, 0.72, 5.2, 12, 1, true);
-    const mat = new THREE.MeshBasicMaterial({
-      color,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.85,
-    });
+    const mat = makeAddMat(color, 0.88, { side: THREE.DoubleSide });
     const pillar = new THREE.Mesh(geo, mat);
     pillar.position.set(worldPos.x, 2.6, worldPos.z);
 
     this._register(pillar, 0.95, (p) => {
       pillar.rotation.y += 0.1;
       pillar.scale.set(1 + p * 0.4, 1, 1 + p * 0.4);
-      mat.opacity = (1 - p) * 0.85;
+      mat.opacity = (1 - p) * 0.88;
     });
-    this.spawnSparks(worldPos, { color, count: 14, speed: 2.8, duration: 0.7, size: 0.1 });
+    this.spawnSparks(worldPos, { color, count: 16, speed: 2.8, duration: 0.7, size: 0.1 });
   }
 
   update(dt) {
