@@ -8,6 +8,15 @@
     "zeus": "./assets/models/zeus.glb?v=11",
     "athena": "./assets/models/athena.glb?v=11",
     "poseidon": "./assets/models/poseidon.glb?v=11",
-    "thor": "./assets/models/thor.glb?v=11"
+    "thor": "./assets/models/thor.glb?v=11",
+    "loki": "./assets/models/loki.glb?v=12",
+    "valkyrie": "./assets/models/valkyrie.glb?v=12",
+    "anubis": "./assets/models/anubis.glb?v=12",
+    "horus": "./assets/models/horus.glb?v=12",
+    "ra": "./assets/models/ra.glb?v=12",
+    "amaterasu": "./assets/models/amaterasu.glb?v=12",
+    "susanoo": "./assets/models/susanoo.glb?v=12",
+    "tsukuyomi": "./assets/models/tsukuyomi.glb?v=12",
+    "orochi": "./assets/models/orochi.glb?v=12"
   }
 }
