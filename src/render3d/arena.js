@@ -112,6 +112,11 @@ export function hexToWorld(row, col) {
   return new THREE.Vector3(x, 0, z);
 }
 
+export function benchIndexToWorld(index) {
+  const x = (index - 3.5) * 1.15;
+  return new THREE.Vector3(x, 0.02, 5.45);
+}
+
 export class Arena3D {
   constructor(container) {
     this.container = container;
@@ -150,6 +155,7 @@ export class Arena3D {
     this.tileMeshes = [];
     this.tileRings = [];
     this.tileByKey = new Map();
+    this.benchMeshes = [];
     this.altarVisuals = [];
     this.interestOrbs = [];
     this.clouds = [];
@@ -484,11 +490,14 @@ export class Arena3D {
 
       const pad = new THREE.Mesh(padGeo, this.darkStoneMat);
       pad.receiveShadow = true;
+      pad.userData = { benchIndex: i };
       g.add(pad);
+      this.benchMeshes.push(pad);
 
-      const inlay = new THREE.Mesh(inlayGeo, inlayMat);
+      const inlay = new THREE.Mesh(inlayGeo, inlayMat.clone());
       inlay.rotation.x = -Math.PI / 2;
       inlay.position.y = 0.085;
+      inlay.userData = { benchIndex: i };
       g.add(inlay);
 
       this.scene.add(g);
@@ -689,13 +698,16 @@ export class Arena3D {
     }
   }
 
-  setSelectionState({ selectedHexKey = null, highlightPlayerHalf = false } = {}) {
+  setSelectionState({ selectedHexKey = null, hoveredHexKey = null, highlightPlayerHalf = false } = {}) {
     this.selectedHexKey = selectedHexKey;
     this.highlightPlayerHalf = highlightPlayerHalf;
 
     for (const tile of this.tileMeshes) {
       const { key, isPlayerSide } = tile.userData;
-      if (key === selectedHexKey) {
+      if (key === hoveredHexKey && isPlayerSide) {
+        tile.material.emissive.setHex(0x4ade80);
+        tile.material.emissiveIntensity = 0.72;
+      } else if (key === selectedHexKey) {
         tile.material.emissive.setHex(0xffd166);
         tile.material.emissiveIntensity = 0.6;
       } else if (highlightPlayerHalf && isPlayerSide) {
@@ -708,31 +720,98 @@ export class Arena3D {
     }
   }
 
-  bindHexTap(onHexTap) {
+  _raycastBoardOrBench(clientX, clientY) {
     const dom = this.renderer.domElement;
+    const rect = dom.getBoundingClientRect();
+    this.pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+
+    const hexHits = this.raycaster.intersectObjects(this.tileMeshes, false);
+    if (hexHits.length > 0) {
+      const { row, col, isPlayerSide } = hexHits[0].object.userData;
+      return { type: 'hex', row, col, isPlayerSide };
+    }
+    const benchHits = this.raycaster.intersectObjects(this.benchMeshes, false);
+    if (benchHits.length > 0) {
+      return { type: 'bench', benchIndex: benchHits[0].object.userData.benchIndex };
+    }
+    return null;
+  }
+
+  screenToDragPlane(clientX, clientY, planeY = 0.7) {
+    const dom = this.renderer.domElement;
+    const rect = dom.getBoundingClientRect();
+    this.pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -planeY);
+    const target = new THREE.Vector3();
+    return this.raycaster.ray.intersectPlane(plane, target) ? target : null;
+  }
+
+  bindDragAndTap({ onTapHex, onTapBench, onDragStart, onDragMove, onDragEnd }) {
+    const dom = this.renderer.domElement;
+    dom.style.touchAction = 'none';
+
+    let pointerId = null;
+    let startPos = null;
+    let startHit = null;
+    let dragging = false;
+
+    const reset = () => {
+      pointerId = null;
+      startPos = null;
+      startHit = null;
+      dragging = false;
+    };
 
     dom.addEventListener('pointerdown', (e) => {
-      this._pointerDownPos = { x: e.clientX, y: e.clientY };
+      if (pointerId !== null) return;
+      pointerId = e.pointerId;
+      startPos = { x: e.clientX, y: e.clientY };
+      startHit = this._raycastBoardOrBench(e.clientX, e.clientY);
+      dragging = false;
+      try { dom.setPointerCapture(e.pointerId); } catch {}
     });
 
-    dom.addEventListener('pointerup', (e) => {
-      if (!this._pointerDownPos) return;
-      const dx = e.clientX - this._pointerDownPos.x;
-      const dy = e.clientY - this._pointerDownPos.y;
-      this._pointerDownPos = null;
-      if (Math.hypot(dx, dy) > 9) return;
-
-      const rect = dom.getBoundingClientRect();
-      this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      this.raycaster.setFromCamera(this.pointer, this.camera);
-
-      const hits = this.raycaster.intersectObjects(this.tileMeshes, false);
-      if (hits.length > 0) {
-        const { row, col, isPlayerSide } = hits[0].object.userData;
-        onHexTap({ row, col, isPlayerSide });
+    dom.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== pointerId || !startPos) return;
+      const dist = Math.hypot(e.clientX - startPos.x, e.clientY - startPos.y);
+      if (!dragging && dist >= 10 && startHit) {
+        const started = onDragStart?.(startHit, e);
+        if (started) dragging = true;
+      }
+      if (dragging) {
+        const worldPos = this.screenToDragPlane(e.clientX, e.clientY, 0.72);
+        const overHit = this._raycastBoardOrBench(e.clientX, e.clientY);
+        onDragMove?.({ worldPos, overHit, clientX: e.clientX, clientY: e.clientY });
       }
     });
+
+    const finish = (e, cancelled = false) => {
+      if (e.pointerId !== pointerId) return;
+      try { dom.releasePointerCapture(e.pointerId); } catch {}
+      if (dragging) {
+        const overHit = cancelled ? null : this._raycastBoardOrBench(e.clientX, e.clientY);
+        onDragEnd?.({ overHit, clientX: e.clientX, clientY: e.clientY, cancelled });
+      } else if (!cancelled && startPos) {
+        const dist = Math.hypot(e.clientX - startPos.x, e.clientY - startPos.y);
+        if (dist <= 12) {
+          const hit = this._raycastBoardOrBench(e.clientX, e.clientY);
+          if (hit?.type === 'hex') onTapHex?.(hit);
+          else if (hit?.type === 'bench') onTapBench?.(hit.benchIndex);
+        }
+      }
+      reset();
+    };
+
+    dom.addEventListener('pointerup', (e) => finish(e, false));
+    dom.addEventListener('pointercancel', (e) => finish(e, true));
+  }
+
+  bindHexTap(onHexTap) {
+    this.bindDragAndTap({ onTapHex: onHexTap });
   }
 
   projectToScreen(worldPos) {
