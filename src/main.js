@@ -885,6 +885,8 @@ function animate() {
               to: toV.mesh.position,
               ranged: ev.ranged,
               crit: ev.crit,
+              pantheon: fromV.unitRef?.pantheon,
+              heroId: fromV.unitRef?.heroId,
             });
             sfx.playAttack();
 
