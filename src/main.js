@@ -35,7 +35,7 @@ import {
   stepCombatTick,
   TICK_SEC,
 } from './engine/index.js';
-import { Arena3D, hexToWorld } from './render3d/arena.js';
+import { Arena3D, benchIndexToWorld, hexToWorld } from './render3d/arena.js';
 import { lerpAngle } from './render3d/animController.js';
 import { createHeroMesh, disposeHeroMesh, setHeroHitFlash } from './render3d/heroFactory.js';
 import { heroModelLoader } from './render3d/modelLoader.js';
@@ -142,8 +142,44 @@ function makeVisualRecord(mesh, pos, unitRef) {
   };
 }
 
+function spawnBench3DVisuals() {
+  // 在南側 8 座 3D 鎏金備戰石台上顯示真實 3D 備戰英雄（備戰與開戰皆可見，同《金鏟鏟之戰》）
+  for (let i = 0; i < state.bench.length; i += 1) {
+    const unit = state.bench[i];
+    if (!unit) continue;
+    const hero = getHeroById(unit.heroId);
+    const mesh = buildHeroWithOptionalGlb({
+      heroId: hero.id,
+      pantheon: hero.pantheon,
+      star: unit.star,
+      side: 'player',
+    });
+    const pos = benchIndexToWorld(i);
+    mesh.position.copy(pos);
+    arena.scene.add(mesh);
+
+    unitVisuals.set(`bench_${i}`, makeVisualRecord(mesh, pos, {
+      id: `bench_${i}`,
+      name: hero.name,
+      pantheon: hero.pantheon,
+      star: unit.star,
+      items: unit.items ?? [],
+      side: 'player',
+      isBench: true,
+      benchIndex: i,
+      alive: true,
+      hp: hero.maxHp,
+      maxHp: hero.maxHp,
+      shield: 0,
+      mana: hero.startMana,
+      maxMana: hero.maxMana,
+    }));
+  }
+}
+
 function rebuildPrepVisuals() {
   clearUnitVisuals();
+  spawnBench3DVisuals();
 
   // 玩家己方棋子
   for (const unit of state.board) {
@@ -208,6 +244,7 @@ function rebuildPrepVisuals() {
 
 function rebuildCombatVisuals() {
   clearUnitVisuals();
+  spawnBench3DVisuals();
   for (const unit of combatSession.allUnits) {
     const mesh = buildHeroWithOptionalGlb({
       heroId: unit.heroId,
@@ -436,8 +473,8 @@ const hud = new HudController({
           }
         }
       }
-      rebuildPrepVisuals();
     }
+    rebuildPrepVisuals();
     refreshUI();
   },
 
@@ -608,47 +645,196 @@ const hud = new HudController({
   },
 });
 
-// 統一零門檻點格排陣（桌面＋手機共用）
-arena.bindHexTap(({ row, col, isPlayerSide }) => {
-  if (phase !== 'prep') return;
+// 《金鏟鏟之戰》級 3D 拖曳操控（Drag & Drop）＋ 零門檻點格排陣（桌面滑鼠與手機觸控共用）
+const dragSellZone = document.getElementById('drag-sell-zone');
+let dragState = null;
 
-  if (!isPlayerSide) {
-    hud.showToast('請點擊己方（下方藍色）六角格布陣', 1600);
-    return;
-  }
+function isOverSellZone(clientY) {
+  return clientY >= window.innerHeight - 96;
+}
 
-  const clickedUnit = state.board.find((u) => u.row === row && u.col === col);
-
-  if (!selection) {
-    if (clickedUnit) {
-      selection = { source: 'board', row, col, unit: clickedUnit };
-      sfx.playPlace();
-      refreshUI();
-    }
-    return;
-  }
-
-  if (selection.source === 'bench') {
-    const res = deployFromBench(state, selection.benchIndex, row, col);
-    if (!res.ok) {
-      if (res.reason === 'BOARD_CAP_REACHED') {
-        hud.showToast(`已達上場上限（Lv.${state.level}），請先升級或點擊已上場英雄換位`);
+arena.bindDragAndTap({
+  onTapBench(benchIndex) {
+    if (phase !== 'prep') return;
+    const unit = state.bench[benchIndex];
+    if (!unit) {
+      // 若已選取場上棋子，點選空備戰席即可撤回
+      if (selection?.source === 'board') {
+        const res = recallToBench(state, selection.row, selection.col);
+        if (res.ok) {
+          selection = null;
+          sfx.playPlace();
+          rebuildPrepVisuals();
+          refreshUI();
+        }
       }
       return;
     }
-    selection = null;
-    sfx.playPlace();
-    rebuildPrepVisuals();
+    if (selection?.source === 'bench' && selection.benchIndex === benchIndex) {
+      selection = null;
+    } else {
+      selection = { source: 'bench', benchIndex, unit };
+      sfx.playPlace();
+    }
     refreshUI();
-  } else if (selection.source === 'board') {
-    const res = moveBoardUnit(state, selection.row, selection.col, row, col);
-    if (res.ok) {
+  },
+
+  onTapHex({ row, col, isPlayerSide }) {
+    if (phase !== 'prep') return;
+
+    if (!isPlayerSide) {
+      hud.showToast('請點擊己方（下方藍色）六角格布陣', 1600);
+      return;
+    }
+
+    const clickedUnit = state.board.find((u) => u.row === row && u.col === col);
+
+    if (!selection) {
+      if (clickedUnit) {
+        selection = { source: 'board', row, col, unit: clickedUnit };
+        sfx.playPlace();
+        refreshUI();
+      }
+      return;
+    }
+
+    if (selection.source === 'bench') {
+      const res = deployFromBench(state, selection.benchIndex, row, col);
+      if (!res.ok) {
+        if (res.reason === 'BOARD_CAP_REACHED') {
+          hud.showToast(`已達上場上限（Lv.${state.level}），請先升級或拖曳至已上場英雄換位`);
+        }
+        return;
+      }
       selection = null;
       sfx.playPlace();
       rebuildPrepVisuals();
       refreshUI();
+    } else if (selection.source === 'board') {
+      const res = moveBoardUnit(state, selection.row, selection.col, row, col);
+      if (res.ok) {
+        selection = null;
+        sfx.playPlace();
+        rebuildPrepVisuals();
+        refreshUI();
+      }
     }
-  }
+  },
+
+  onDragStart(hit) {
+    if (phase !== 'prep') return false;
+    if (hit.type === 'hex' && hit.isPlayerSide) {
+      const unit = state.board.find((u) => u.row === hit.row && u.col === hit.col);
+      if (!unit) return false;
+      const visual = unitVisuals.get(`prep_p_${unit.instanceId}`);
+      if (!visual) return false;
+      dragState = {
+        source: 'board',
+        row: hit.row,
+        col: hit.col,
+        unit,
+        visual,
+        origPos: visual.targetPos.clone(),
+      };
+    } else if (hit.type === 'bench') {
+      const unit = state.bench[hit.benchIndex];
+      if (!unit) return false;
+      const visual = unitVisuals.get(`bench_${hit.benchIndex}`);
+      if (!visual) return false;
+      dragState = {
+        source: 'bench',
+        benchIndex: hit.benchIndex,
+        unit,
+        visual,
+        origPos: visual.targetPos.clone(),
+      };
+    } else {
+      return false;
+    }
+
+    selection = null;
+    sfx.playPlace();
+    const hero = getHeroById(dragState.unit.heroId);
+    const sellGold = Math.max(1, hero.cost * (dragState.unit.star === 1 ? 1 : dragState.unit.star === 2 ? 3 : 6));
+    if (dragSellZone) {
+      dragSellZone.textContent = `🗑 拖至此處出售 ${hero.name}（+${sellGold} 聖幣）`;
+      dragSellZone.classList.remove('hidden', 'active');
+    }
+    arena.setSelectionState({ highlightPlayerHalf: true });
+    return true;
+  },
+
+  onDragMove({ worldPos, overHit, clientY }) {
+    if (!dragState) return;
+    if (worldPos) {
+      dragState.visual.targetPos.copy(worldPos);
+    }
+    const hoveredHexKey = overHit?.type === 'hex' && overHit.isPlayerSide
+      ? `${overHit.row},${overHit.col}`
+      : null;
+    arena.setSelectionState({ hoveredHexKey, highlightPlayerHalf: true });
+    if (dragSellZone) {
+      dragSellZone.classList.toggle('active', isOverSellZone(clientY));
+    }
+  },
+
+  onDragEnd({ overHit, clientY, cancelled }) {
+    if (!dragState) return;
+    const ds = dragState;
+    dragState = null;
+    if (dragSellZone) dragSellZone.classList.add('hidden', 'active');
+    dragSellZone?.classList.remove('active');
+
+    let changed = false;
+    if (!cancelled) {
+      if (isOverSellZone(clientY)) {
+        const res = sellUnit(state, ds.unit.instanceId);
+        if (res.ok) {
+          sfx.playBuy();
+          changed = true;
+        }
+      } else if (overHit?.type === 'hex' && overHit.isPlayerSide) {
+        if (ds.source === 'bench') {
+          const res = deployFromBench(state, ds.benchIndex, overHit.row, overHit.col);
+          if (res.ok) {
+            sfx.playPlace();
+            changed = true;
+          } else if (res.reason === 'BOARD_CAP_REACHED') {
+            hud.showToast(`已達上場上限（Lv.${state.level}），拖到己方英雄身上可直接換人`);
+          }
+        } else if (ds.source === 'board' && (ds.row !== overHit.row || ds.col !== overHit.col)) {
+          const res = moveBoardUnit(state, ds.row, ds.col, overHit.row, overHit.col);
+          if (res.ok) {
+            sfx.playPlace();
+            changed = true;
+          }
+        }
+      } else if (overHit?.type === 'bench') {
+        if (ds.source === 'board') {
+          const res = recallToBench(state, ds.row, ds.col);
+          if (res.ok) {
+            sfx.playPlace();
+            changed = true;
+          } else {
+            hud.showToast('備戰席已滿，無法撤回');
+          }
+        } else if (ds.source === 'bench' && ds.benchIndex !== overHit.benchIndex) {
+          const tmp = state.bench[overHit.benchIndex];
+          state.bench[overHit.benchIndex] = state.bench[ds.benchIndex];
+          state.bench[ds.benchIndex] = tmp;
+          sfx.playPlace();
+          changed = true;
+        }
+      }
+    }
+
+    if (changed) {
+      rebuildPrepVisuals();
+    } else {
+      ds.visual.targetPos.copy(ds.origPos);
+    }
+    refreshUI();
+  },
 });
 
 // 主渲染迴圈
@@ -948,7 +1134,7 @@ function animate() {
   const projected = [];
   for (const v of unitVisuals.values()) {
     const u = v.unitRef;
-    if (!u.alive) continue;
+    if (!u.alive || u.isBench) continue;
     const headPos = v.mesh.position.clone().add(new THREE.Vector3(0, 1.65, 0));
     const screen = arena.projectToScreen(headPos);
     projected.push({
