@@ -3,7 +3,7 @@
  * 策略：核心靜態資源預快取 + Network-First（確保版本即時更新，離線時自動回退快取）
  */
 
-const CACHE_NAME = 'mythos-tactics-v29';
+const CACHE_NAME = 'mythos-tactics-v30';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -36,6 +36,7 @@ const CORE_ASSETS = [
   './src/render3d/vfx.js',
   './src/ui/codex.js',
   './src/ui/hud.js',
+  './src/ui/icons.js',
 ];
 
 self.addEventListener('install', (event) => {
