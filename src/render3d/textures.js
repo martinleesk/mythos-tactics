@@ -8,6 +8,58 @@ import * as THREE from 'three';
 const faceCache = new Map();
 const tileCache = new Map();
 const deckCache = new Map();
+let contactShadowTex = null;
+let cloudSpriteTex = null;
+
+/**
+ * 柔和英雄腳底接觸陰影貼圖（讓 3D 英雄穩實企喺明亮大理石地板上，消除懸空感）
+ */
+export function getContactShadowTexture() {
+  if (contactShadowTex) return contactShadowTex;
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  const grad = ctx.createRadialGradient(64, 64, 8, 64, 64, 60);
+  grad.addColorStop(0, 'rgba(12, 18, 34, 0.56)');
+  grad.addColorStop(0.55, 'rgba(12, 18, 34, 0.28)');
+  grad.addColorStop(1, 'rgba(12, 18, 34, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 128, 128);
+  contactShadowTex = new THREE.CanvasTexture(canvas);
+  return contactShadowTex;
+}
+
+/**
+ * 手繪風柔和積雲精靈貼圖（取代硬邊幾何多面體雲朵）
+ */
+export function getPainterlyCloudTexture() {
+  if (cloudSpriteTex) return cloudSpriteTex;
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  const puffs = [
+    [76, 74, 48],
+    [122, 56, 56],
+    [172, 72, 46],
+    [102, 82, 42],
+    [152, 82, 42],
+  ];
+  for (const [x, y, r] of puffs) {
+    const g = ctx.createRadialGradient(x, y - r * 0.25, r * 0.1, x, y, r);
+    g.addColorStop(0, 'rgba(255, 253, 248, 0.92)');
+    g.addColorStop(0.55, 'rgba(236, 244, 255, 0.55)');
+    g.addColorStop(1, 'rgba(220, 234, 255, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  cloudSpriteTex = new THREE.CanvasTexture(canvas);
+  cloudSpriteTex.colorSpace = THREE.SRGBColorSpace;
+  return cloudSpriteTex;
+}
 
 function hexToCss(hex) {
   return `#${hex.toString(16).padStart(6, '0')}`;
@@ -85,51 +137,83 @@ export function getMarbleTileTexture(baseHex, trimHex) {
 }
 
 /**
- * 生成神殿浮空舞台主甲板貼圖（大理石拼花＋黃金星盤法陣＋邊框浮雕）
+ * 生成陽光大理石神殿浮空舞台主甲板貼圖（1024px 暖白大理石拼花＋鎏金星盤法陣＋溫潤邊緣）
  */
 export function getSanctuaryDeckTexture(baseHex, trimHex) {
   const key = `${baseHex}_${trimHex}`;
   if (deckCache.has(key)) return deckCache.get(key);
 
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
+  canvas.width = 1024;
+  canvas.height = 1024;
   const ctx = canvas.getContext('2d');
 
-  const grad = ctx.createRadialGradient(256, 256, 40, 256, 256, 260);
+  // 明亮陽光大理石基底漸層（取代暗黑海軍藍地板）
+  const grad = ctx.createRadialGradient(512, 490, 60, 512, 512, 520);
   grad.addColorStop(0, hexToCss(baseHex));
-  grad.addColorStop(0.75, '#162238');
-  grad.addColorStop(1, '#0b1220');
+  grad.addColorStop(0.72, hexToCss(baseHex));
+  grad.addColorStop(1, '#3b4963');
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillRect(0, 0, 1024, 1024);
 
-  // 石磚放射拼花縫隙
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
-  ctx.lineWidth = 2;
+  // 柔和日光高光暈染
+  const sunWash = ctx.createRadialGradient(512, 440, 20, 512, 480, 420);
+  sunWash.addColorStop(0, 'rgba(255, 250, 235, 0.36)');
+  sunWash.addColorStop(0.6, 'rgba(255, 245, 220, 0.1)');
+  sunWash.addColorStop(1, 'rgba(15, 23, 42, 0.22)');
+  ctx.fillStyle = sunWash;
+  ctx.fillRect(0, 0, 1024, 1024);
+
+  // 手繪大理石石材紋理脈絡
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+  ctx.lineWidth = 2.5;
+  for (let i = 0; i < 14; i += 1) {
+    ctx.beginPath();
+    ctx.moveTo(0, 40 + i * 72);
+    ctx.bezierCurveTo(280, 10 + i * 75, 680, 95 + i * 68, 1024, 35 + i * 72);
+    ctx.stroke();
+  }
+
+  // 雕花放射石板拼接線
+  ctx.strokeStyle = 'rgba(40, 52, 74, 0.18)';
+  ctx.lineWidth = 3;
   for (let i = 0; i < 16; i += 1) {
     const a = (Math.PI * 2 * i) / 16;
     ctx.beginPath();
-    ctx.moveTo(256 + Math.cos(a) * 64, 256 + Math.sin(a) * 64);
-    ctx.lineTo(256 + Math.cos(a) * 246, 256 + Math.sin(a) * 246);
+    ctx.moveTo(512 + Math.cos(a) * 110, 512 + Math.sin(a) * 110);
+    ctx.lineTo(512 + Math.cos(a) * 488, 512 + Math.sin(a) * 488);
     ctx.stroke();
   }
 
-  // 同心神殿黃金星盤環
+  // 同心神殿鎏金星盤法陣環
   const trimCss = hexToCss(trimHex);
-  for (const [r, w, alpha] of [[236, 6, 'aa'], [218, 2.5, '55'], [158, 2, '38'], [82, 2.5, '44']]) {
+  for (const [r, w, alpha] of [[472, 12, 'dd'], [440, 5, '88'], [340, 4, '55'], [170, 5, '77'], [110, 3, '55']]) {
     ctx.strokeStyle = `${trimCss}${alpha}`;
     ctx.lineWidth = w;
     ctx.beginPath();
-    ctx.arc(256, 256, r, 0, Math.PI * 2);
+    ctx.arc(512, 512, r, 0, Math.PI * 2);
     ctx.stroke();
   }
 
-  // 楚河漢界中線裝飾
-  ctx.strokeStyle = `${trimCss}55`;
-  ctx.lineWidth = 3;
+  // 外環神話幾何菱形鑲邊
+  ctx.fillStyle = `${trimCss}aa`;
+  for (let i = 0; i < 32; i += 1) {
+    const a = (Math.PI * 2 * i) / 32;
+    const x = 512 + Math.cos(a) * 456;
+    const y = 512 + Math.sin(a) * 456;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a + Math.PI / 4);
+    ctx.fillRect(-5, -5, 10, 10);
+    ctx.restore();
+  }
+
+  // 楚河漢界黃金中線裝飾
+  ctx.strokeStyle = `${trimCss}88`;
+  ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.moveTo(42, 256);
-  ctx.lineTo(470, 256);
+  ctx.moveTo(96, 512);
+  ctx.lineTo(928, 512);
   ctx.stroke();
 
   const tex = new THREE.CanvasTexture(canvas);

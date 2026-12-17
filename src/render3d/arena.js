@@ -8,6 +8,7 @@ import {
   createSkyGradientTexture,
   createStudioEnvTexture,
   getMarbleTileTexture,
+  getPainterlyCloudTexture,
   getSanctuaryDeckTexture,
 } from './textures.js';
 
@@ -19,78 +20,83 @@ export const BOARD_COLS = 6;
 export const PANTHEON_THEMES = Object.freeze({
   greek: {
     name: '奧林匹斯聖殿',
-    skyTop: 0x162a52,
-    skyMid: 0x2a4a7f,
-    skyBot: 0x7aa4d6,
-    fog: 0x1f365c,
-    ambient: 0xdbeafe,
-    key: 0xfff5db,
-    rim: 0x60c5ff,
-    playerTile: 0x264b78,
-    enemyTile: 0x4b2b52,
-    trim: 0xf4c44e,
-    stone: 0xdbe4f0,
-    cloud: 0xe2ecff,
+    skyTop: 0x2563eb,
+    skyMid: 0x60a5fa,
+    skyBot: 0xfde68a,
+    fog: 0x7cb3e8,
+    ambient: 0xf0f9ff,
+    key: 0xfff8e7,
+    rim: 0x7dd3fc,
+    deck: 0xd8d0be,
+    playerTile: 0x3b82f6,
+    enemyTile: 0x9333ea,
+    trim: 0xf59e0b,
+    stone: 0xf1ece1,
+    cloud: 0xffffff,
   },
   eastern: {
     name: '東方天庭雲宮',
-    skyTop: 0x0d2b30,
-    skyMid: 0x1c595c,
-    skyBot: 0xd9a066,
-    fog: 0x164045,
-    ambient: 0xcffafe,
-    key: 0xffe6b3,
-    rim: 0xff7b66,
-    playerTile: 0x1e5c5e,
-    enemyTile: 0x5c242b,
+    skyTop: 0x0f766e,
+    skyMid: 0x2dd4bf,
+    skyBot: 0xfdba74,
+    fog: 0x5ea8a7,
+    ambient: 0xecfeff,
+    key: 0xfff1d6,
+    rim: 0xff8a65,
+    deck: 0xd6d3c4,
+    playerTile: 0x14b8a6,
+    enemyTile: 0xe11d48,
     trim: 0xfacc15,
-    stone: 0xe6e1d3,
-    cloud: 0xfff1d6,
+    stone: 0xf5efe2,
+    cloud: 0xfff7e6,
   },
   norse: {
     name: '阿斯嘉特極光',
-    skyTop: 0x0a1930,
-    skyMid: 0x174463,
-    skyBot: 0x42c2a8,
-    fog: 0x122c44,
-    ambient: 0xbae6fd,
-    key: 0xeaf8ff,
+    skyTop: 0x1d4ed8,
+    skyMid: 0x38bdf8,
+    skyBot: 0x6ee7b7,
+    fog: 0x5c9ec4,
+    ambient: 0xe0f2fe,
+    key: 0xf0f9ff,
     rim: 0x5ef2c0,
-    playerTile: 0x1e3f63,
-    enemyTile: 0x3b2659,
+    deck: 0xcbd5e1,
+    playerTile: 0x0284c7,
+    enemyTile: 0x7c3aed,
     trim: 0x7dd3fc,
-    stone: 0xcbd5e1,
-    cloud: 0xd6f4ff,
+    stone: 0xe2e8f0,
+    cloud: 0xeaf8ff,
   },
   egyptian: {
     name: '太陽神殿金砂',
-    skyTop: 0x2c1608,
-    skyMid: 0x7c3a14,
-    skyBot: 0xf6b95b,
-    fog: 0x4a2410,
-    ambient: 0xffe0b2,
-    key: 0xffebc2,
-    rim: 0xff8c38,
-    playerTile: 0x6b4520,
-    enemyTile: 0x5c2222,
+    skyTop: 0x9a3412,
+    skyMid: 0xea580c,
+    skyBot: 0xfde047,
+    fog: 0xd98a4a,
+    ambient: 0xffedd5,
+    key: 0xfff3d1,
+    rim: 0xfb923c,
+    deck: 0xe5cca0,
+    playerTile: 0xd97706,
+    enemyTile: 0xb91c1c,
     trim: 0xfbbf24,
-    stone: 0xe7cfa6,
-    cloud: 0xffe2b3,
+    stone: 0xf3dfba,
+    cloud: 0xfff0d4,
   },
   japanese: {
     name: '高天原櫻月',
-    skyTop: 0x1d0f33,
-    skyMid: 0x4c1d59,
-    skyBot: 0xf48fb1,
-    fog: 0x331645,
-    ambient: 0xfce7f3,
-    key: 0xffe4f0,
+    skyTop: 0x4c1d95,
+    skyMid: 0xa855f7,
+    skyBot: 0xfbcfe8,
+    fog: 0x9b6db8,
+    ambient: 0xfdf2f8,
+    key: 0xffeef7,
     rim: 0xf472b6,
-    playerTile: 0x4b224f,
-    enemyTile: 0x351a4a,
+    deck: 0xe5d6e6,
+    playerTile: 0xc026d3,
+    enemyTile: 0x6d28d9,
     trim: 0xf472b6,
-    stone: 0xeadde8,
-    cloud: 0xffd9eb,
+    stone: 0xf7ebf5,
+    cloud: 0xffe8f3,
   },
 });
 
@@ -124,7 +130,7 @@ export class Arena3D {
 
     const theme = PANTHEON_THEMES.greek;
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.FogExp2(theme.fog, 0.018);
+    this.scene.fog = new THREE.FogExp2(theme.fog, 0.011);
 
     const w = container.clientWidth || window.innerWidth;
     const h = container.clientHeight || window.innerHeight;
@@ -211,10 +217,10 @@ export class Arena3D {
 
   _buildLights() {
     const theme = PANTHEON_THEMES[this.themeId];
-    this.hemiLight = new THREE.HemisphereLight(theme.ambient, 0x252038, 1.15);
+    this.hemiLight = new THREE.HemisphereLight(theme.ambient, 0x6e6259, 1.45);
     this.scene.add(this.hemiLight);
 
-    this.keyLight = new THREE.DirectionalLight(theme.key, 1.85);
+    this.keyLight = new THREE.DirectionalLight(theme.key, 2.15);
     this.keyLight.position.set(8, 17, 10);
     this.keyLight.castShadow = true;
     this.keyLight.shadow.mapSize.set(1024, 1024);
@@ -247,9 +253,9 @@ export class Arena3D {
       metalness: 0.28,
     });
     this.platformMat = new THREE.MeshStandardMaterial({
-      map: getSanctuaryDeckTexture(theme.playerTile, theme.trim),
-      roughness: 0.48,
-      metalness: 0.26,
+      map: getSanctuaryDeckTexture(theme.deck, theme.trim),
+      roughness: 0.44,
+      metalness: 0.16,
     });
     this.trimMat = new THREE.MeshStandardMaterial({
       color: theme.trim,
@@ -516,8 +522,10 @@ export class Arena3D {
         const isPlayerSide = row >= BOARD_ROWS / 2;
         const mat = new THREE.MeshStandardMaterial({
           map: isPlayerSide ? pTex : eTex,
-          roughness: 0.46,
-          metalness: 0.18,
+          roughness: 0.42,
+          metalness: 0.16,
+          transparent: true,
+          opacity: isPlayerSide ? 0.52 : 0.34,
           emissive: 0x000000,
           emissiveIntensity: 0,
         });
@@ -532,9 +540,9 @@ export class Arena3D {
         this.tileByKey.set(tile.userData.key, tile);
 
         const ringMat = new THREE.MeshBasicMaterial({
-          color: isPlayerSide ? theme.trim : 0xfb7185,
+          color: isPlayerSide ? theme.trim : 0xf43f5e,
           transparent: true,
-          opacity: isPlayerSide ? 0.36 : 0.2,
+          opacity: isPlayerSide ? 0.62 : 0.32,
           side: THREE.DoubleSide,
         });
         const ring = new THREE.Mesh(borderGeo, ringMat);
@@ -549,34 +557,29 @@ export class Arena3D {
 
   _buildFloatingClouds() {
     const theme = PANTHEON_THEMES[this.themeId];
-    this.cloudMat = new THREE.MeshStandardMaterial({
+    const cloudTex = getPainterlyCloudTexture();
+    this.cloudMat = new THREE.SpriteMaterial({
+      map: cloudTex,
       color: theme.cloud,
-      emissive: theme.skyBot,
-      emissiveIntensity: 0.18,
-      roughness: 0.92,
-      metalness: 0.0,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.85,
+      depthWrite: false,
     });
 
-    const puffGeo = new THREE.SphereGeometry(1.1, 14, 10);
-    for (let i = 0; i < 14; i += 1) {
+    for (let i = 0; i < 16; i += 1) {
       const g = new THREE.Group();
-      const angle = (Math.PI * 2 * i) / 14;
-      const radius = 13.0 + (i % 3) * 3.8;
-      const y = -2.3 - (i % 3) * 1.1;
+      const angle = (Math.PI * 2 * i) / 16;
+      const radius = 13.5 + (i % 3) * 4.2;
+      const y = -1.6 - (i % 3) * 1.25;
       g.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
 
-      for (let p = 0; p < 4; p += 1) {
-        const puff = new THREE.Mesh(puffGeo, this.cloudMat);
-        const s = p === 1 ? 1.35 : p === 2 ? 1.15 : 0.85;
-        puff.position.set((p - 1.5) * 1.05, p === 1 ? 0.32 : (p % 2) * 0.12, (p % 2) * 0.35);
-        puff.scale.set(1.35 * s, 0.52 * s, 0.95 * s);
-        g.add(puff);
-      }
+      const sp = new THREE.Sprite(this.cloudMat);
+      const scaleW = 7.5 + (i % 3) * 2.4;
+      sp.scale.set(scaleW, scaleW * 0.46, 1);
+      g.add(sp);
 
       this.scene.add(g);
-      this.clouds.push({ group: g, angle, radius, y, speed: 0.02 + (i % 3) * 0.008 });
+      this.clouds.push({ group: g, angle, radius, y, speed: 0.016 + (i % 3) * 0.006 });
     }
 
     // 浮空神域金塵光點粒子（營造仙境景深氛圍）
@@ -625,7 +628,7 @@ export class Arena3D {
     this.trimMat.emissive.setHex(theme.trim);
     this.stoneMat.color.setHex(theme.stone);
     if (this.platformMat) {
-      this.platformMat.map = getSanctuaryDeckTexture(theme.playerTile, theme.trim);
+      this.platformMat.map = getSanctuaryDeckTexture(theme.deck, theme.trim);
       this.platformMat.needsUpdate = true;
     }
     if (this.battleDividerMat) this.battleDividerMat.color.setHex(theme.trim);
@@ -635,7 +638,6 @@ export class Arena3D {
     }
     if (this.cloudMat) {
       this.cloudMat.color.setHex(theme.cloud);
-      this.cloudMat.emissive.setHex(theme.skyBot);
     }
     if (this.moteMat) this.moteMat.color.setHex(theme.trim);
     if (this.pillarFlameMat) {
@@ -927,10 +929,16 @@ export class Arena3D {
       if (o.halo && o.lit) o.halo.rotation.z += dt * 1.4;
     }
 
-    // 開戰時自動淡出六角格金邊與中線，讓英雄與大招 VFX 更突出
-    for (const r of this.tileRings) {
-      const targetOp = this.inCombatVisual ? 0.05 : (r.isPlayerSide ? 0.36 : 0.2);
+    // 開戰時自動淡出六角格與中線，露出完整陽光大理石星盤舞台（同《金鏟鏟之戰》）
+    for (let i = 0; i < this.tileRings.length; i += 1) {
+      const r = this.tileRings[i];
+      const targetOp = this.inCombatVisual ? 0.06 : (r.isPlayerSide ? 0.62 : 0.32);
       r.mat.opacity += (targetOp - r.mat.opacity) * Math.min(1, dt * 6);
+      const tile = this.tileMeshes[i];
+      if (tile?.material) {
+        const tileTarget = this.inCombatVisual ? 0.1 : (r.isPlayerSide ? 0.52 : 0.34);
+        tile.material.opacity += (tileTarget - tile.material.opacity) * Math.min(1, dt * 6);
+      }
     }
     if (this.battleDividerMat) {
       const divTarget = this.inCombatVisual ? 0.06 : 0.36;
