@@ -73,6 +73,7 @@
       <span id="hp-badge" class="pill pill-hp">❤ 100</span>
       <span id="gold-badge" class="pill pill-gold">✦ 10 聖幣</span>
       <span id="level-badge" class="pill pill-level">Lv.1 · 上場 0/1</span>
+      <span id="streak-badge" class="pill pill-streak hidden">🔥 2 連勝</span>
     </div>
 
     <div class="utility-group">
@@ -95,8 +96,19 @@
     </div>
   </header>
 
-  <!-- 左側：神裔共鳴＋神諭賜福＋神壇靈格說明 -->
+  <!-- 左側：陣容推薦助手＋場邊神材快裝槽＋神裔共鳴＋神諭賜福＋神壇靈格 -->
   <aside class="side-panel">
+    <section class="panel-card comp-card">
+      <h2 class="panel-title">📋 一鍵陣容助手</h2>
+      <select id="comp-advisor-select" class="comp-select" aria-label="選擇推薦陣容">
+        <option value="">關閉標記</option>
+      </select>
+      <div id="comp-advisor-desc" class="comp-desc hidden"></div>
+    </section>
+    <section id="quick-item-card" class="panel-card quick-item-card hidden">
+      <h2 class="panel-title">🎒 場邊快裝合裝（點材→點英雄）</h2>
+      <div id="quick-item-tray" class="quick-item-tray"></div>
+    </section>
     <section class="panel-card">
       <h2 class="panel-title">神裔共鳴</h2>
       <div id="synergy-list" class="synergy-list"></div>

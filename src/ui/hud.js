@@ -3,10 +3,11 @@
  */
 
 import { HEROES, getHeroById } from '../data/heroes.js';
+import { RECOMMENDED_COMPS, getRecommendedCompById } from '../data/comps.js';
 import { PANTHEON_SYNERGIES, ROLE_SYNERGIES } from '../data/synergies.js';
 import { getBlessingById } from '../data/blessings.js';
 import { findRelicByMaterials, MATERIALS, RELICS, RELIC_MAP } from '../data/relics.js';
-import { calculateInterest, calculateSellValue } from '../engine/economy.js';
+import { calculateInterest, calculateSellValue, calculateStreakBonus } from '../engine/economy.js';
 
 const ALTAR_DESC = Object.freeze({
   anvil_of_thunder: { color: '#52c7ff', text: '雷神之砧：開戰 +40 魔力' },
@@ -26,6 +27,24 @@ export class HudController {
     this.elHp = document.getElementById('hp-badge');
     this.elGold = document.getElementById('gold-badge');
     this.elLevel = document.getElementById('level-badge');
+    this.elStreak = document.getElementById('streak-badge');
+    this.elCompSelect = document.getElementById('comp-advisor-select');
+    this.elCompDesc = document.getElementById('comp-advisor-desc');
+    this.elQuickItemCard = document.getElementById('quick-item-card');
+    this.elQuickItemTray = document.getElementById('quick-item-tray');
+    this.activeCompId = '';
+    if (this.elCompSelect) {
+      for (const comp of RECOMMENDED_COMPS) {
+        const opt = document.createElement('option');
+        opt.value = comp.id;
+        opt.textContent = `${comp.icon} ${comp.name}`;
+        this.elCompSelect.appendChild(opt);
+      }
+      this.elCompSelect.addEventListener('change', (e) => {
+        this.activeCompId = e.target.value;
+        this.cb.onSelectComp?.(this.activeCompId);
+      });
+    }
     this.elSynergy = document.getElementById('synergy-list');
     this.elBlessings = document.getElementById('blessing-list');
     this.elAltars = document.getElementById('altar-list');
@@ -403,7 +422,7 @@ export class HudController {
     });
   }
 
-  renderState({ state, phase, totalStages, synergies, altars, selection, mode = 'trial' }) {
+  renderState({ state, phase, totalStages, synergies, altars, selection, mode = 'trial', pendingEquip = null }) {
     const isPrep = phase === 'prep';
     const interest = calculateInterest(state.gold, state.interestCap ?? 5);
     const maxBoard = state.level + (state.bonusBoardCap ?? 0);
@@ -411,11 +430,71 @@ export class HudController {
     this.elStage.textContent = mode === 'tournament'
       ? `錦標賽 · 第 ${state.round} 回合`
       : `第 ${Math.min(state.round, totalStages)} / ${totalStages} 關`;
-    this.elPhase.textContent = isPrep ? '備戰布陣' : '自動戰鬥中';
+    this.elPhase.textContent = phase === 'carousel' ? '祭壇選秀中' : isPrep ? '備戰布陣' : '自動戰鬥中';
     this.elHp.textContent = `❤ ${state.playerHp}`;
     this.elGold.textContent = `✦ ${state.gold} 聖幣 (+${interest}息)`;
     this.elLevel.textContent = `Lv.${state.level} · 上場 ${state.board.length}/${maxBoard}`;
     this.elForgeBtn.textContent = `⚒ ${state.materials.length + state.relics.length}`;
+
+    // 連勝／連敗火焰徽章
+    if (this.elStreak) {
+      const ws = state.winStreak ?? 0;
+      const ls = state.loseStreak ?? 0;
+      if (ws >= 2) {
+        const bonus = calculateStreakBonus(ws);
+        this.elStreak.textContent = `🔥 ${ws} 連勝 (+${bonus}✦)`;
+        this.elStreak.className = 'pill pill-streak win';
+      } else if (ls >= 2) {
+        const bonus = calculateStreakBonus(ls);
+        this.elStreak.textContent = `❄ ${ls} 連敗 (+${bonus}✦)`;
+        this.elStreak.className = 'pill pill-streak lose';
+      } else {
+        this.elStreak.className = 'pill pill-streak hidden';
+      }
+    }
+
+    // 推薦陣容提示
+    const activeComp = getRecommendedCompById(this.activeCompId);
+    const compHeroSet = new Set(activeComp?.heroIds ?? []);
+    if (this.elCompDesc) {
+      if (activeComp) {
+        this.elCompDesc.textContent = activeComp.summary;
+        this.elCompDesc.classList.remove('hidden');
+      } else {
+        this.elCompDesc.classList.add('hidden');
+      }
+    }
+
+    // 場邊神材／神器快裝槽（點選神材→點英雄即時穿戴或自動二合一合裝）
+    if (this.elQuickItemCard && this.elQuickItemTray) {
+      const totalItems = (state.materials?.length ?? 0) + (state.relics?.length ?? 0);
+      this.elQuickItemCard.classList.toggle('hidden', totalItems === 0 || !isPrep);
+      this.elQuickItemTray.innerHTML = '';
+      (state.materials ?? []).forEach((matId, idx) => {
+        const mat = MATERIALS[matId];
+        if (!mat) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const selected = pendingEquip?.kind === 'material' && pendingEquip.index === idx;
+        btn.className = `quick-item-chip${selected ? ' selected' : ''}`;
+        btn.title = `${mat.name}（${mat.desc}）— 點擊後點場上英雄直接穿戴或二合一合裝`;
+        btn.textContent = `${mat.icon} ${mat.name}`;
+        btn.addEventListener('click', () => this.cb.onSelectQuickItem?.('material', idx));
+        this.elQuickItemTray.appendChild(btn);
+      });
+      (state.relics ?? []).forEach((relicId, idx) => {
+        const relic = RELIC_MAP[relicId];
+        if (!relic) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const selected = pendingEquip?.kind === 'relic' && pendingEquip.index === idx;
+        btn.className = `quick-item-chip relic${selected ? ' selected' : ''}`;
+        btn.title = `${relic.name}（${relic.desc}）— 點擊後點場上英雄穿戴`;
+        btn.textContent = `${relic.icon} ${relic.name}`;
+        btn.addEventListener('click', () => this.cb.onSelectQuickItem?.('relic', idx));
+        this.elQuickItemTray.appendChild(btn);
+      });
+    }
 
     this.elBuyXpBtn.disabled = !isPrep || state.gold < 4;
     this.elRerollBtn.disabled = !isPrep || (state.gold < 2 && (state.freeRerolls ?? 0) <= 0);
@@ -482,15 +561,17 @@ export class HudController {
     this.elShop.innerHTML = '';
     state.shop.forEach((offer, idx) => {
       const hero = getHeroById(offer.heroId);
+      const isRec = compHeroSet.has(hero.id) && !offer.purchased;
       const card = document.createElement('button');
       card.type = 'button';
-      card.className = `shop-card cost-${hero.cost}`;
+      card.className = `shop-card cost-${hero.cost}${isRec ? ' recommended' : ''}`;
       card.disabled = !isPrep || offer.purchased || state.gold < offer.cost;
       const pName = PANTHEON_SYNERGIES[hero.pantheon]?.name ?? hero.pantheon;
       const rName = ROLE_SYNERGIES[hero.role]?.name ?? hero.role;
       card.innerHTML = `
         <div class="shop-card-art">
           <img src="./assets/portraits/${hero.id}.jpg" alt="${hero.name}" loading="eager" />
+          ${isRec ? '<span class="shop-card-rec-pill">⭐ 推薦</span>' : ''}
           <span class="shop-card-cost-pill">${offer.cost}✦</span>
           <span class="shop-card-tags-pill">${pName}·${rName}</span>
         </div>

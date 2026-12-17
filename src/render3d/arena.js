@@ -583,7 +583,7 @@ export class Arena3D {
     }
   }
 
-  setSelectionState({ selectedHexKey = null, hoveredHexKey = null, highlightPlayerHalf = false } = {}) {
+  setSelectionState({ selectedHexKey = null, hoveredHexKey = null, highlightPlayerHalf = false, rangeHexKeys = null } = {}) {
     this.selectedHexKey = selectedHexKey;
     this.highlightPlayerHalf = highlightPlayerHalf;
 
@@ -594,7 +594,11 @@ export class Arena3D {
         tile.material.opacity = 0.36;
       } else if (key === selectedHexKey) {
         tile.material.color.setHex(0xfacc15);
-        tile.material.opacity = 0.28;
+        tile.material.opacity = 0.3;
+      } else if (rangeHexKeys && rangeHexKeys.has(key)) {
+        // 選取場上英雄時，青藍光暈標示實際攻擊射程六角格
+        tile.material.color.setHex(0x38bdf8);
+        tile.material.opacity = 0.16;
       } else if (highlightPlayerHalf && isPlayerSide) {
         tile.material.color.setHex(0x60a5fa);
         tile.material.opacity = 0.14;

@@ -19,6 +19,7 @@ import {
   createInitialGameState,
   createTournamentState,
   deployFromBench,
+  equipMaterialToUnit,
   equipRelicToUnit,
   forgeRelic,
   generateCarouselOffers,
@@ -26,6 +27,7 @@ import {
   getTournamentOpponent,
   getTournamentStandings,
   grantRandomMaterial,
+  hexDistance,
   moveBoardUnit,
   recallToBench,
   rerollShop,
@@ -38,7 +40,7 @@ import {
   stepCombatTick,
   TICK_SEC,
 } from './engine/index.js';
-import { Arena3D, benchIndexToWorld, hexToWorld } from './render3d/arena.js';
+import { Arena3D, benchIndexToWorld, BOARD_COLS, BOARD_ROWS, hexToWorld } from './render3d/arena.js';
 import { lerpAngle } from './render3d/animController.js';
 import { Carousel3D } from './render3d/carousel.js';
 import { createHeroMesh, disposeHeroMesh, setHeroHitFlash } from './render3d/heroFactory.js';
@@ -66,6 +68,7 @@ const carouselChipsEl = document.getElementById('carousel-chips');
 const carouselTimerEl = document.getElementById('carousel-timer');
 
 let carouselState = null; // { offers, remainingSec, claiming }
+let pendingEquip = null; // { kind: 'material' | 'relic', index: number }
 
 let state = null;
 let gameMode = 'trial'; // 'trial' | 'tournament'
@@ -283,6 +286,7 @@ function refreshUI() {
     altars,
     selection,
     mode: gameMode,
+    pendingEquip,
   });
   hud.renderTournament({
     visible: gameMode === 'tournament' && Boolean(tournament),
@@ -294,9 +298,24 @@ function refreshUI() {
   const selectedHexKey = selection?.source === 'board'
     ? `${selection.row},${selection.col}`
     : null;
+  let rangeHexKeys = null;
+  if (phase === 'prep' && selection?.source === 'board' && selection.unit) {
+    const hero = getHeroById(selection.unit.heroId);
+    if (hero) {
+      rangeHexKeys = new Set();
+      for (let r = 0; r < BOARD_ROWS; r += 1) {
+        for (let c = 0; c < BOARD_COLS; c += 1) {
+          if (hexDistance(selection.row, selection.col, r, c) <= hero.range) {
+            rangeHexKeys.add(`${r},${c}`);
+          }
+        }
+      }
+    }
+  }
   arena.setSelectionState({
     selectedHexKey,
-    highlightPlayerHalf: phase === 'prep' && Boolean(selection),
+    highlightPlayerHalf: phase === 'prep' && (Boolean(selection) || Boolean(pendingEquip)),
+    rangeHexKeys,
   });
   arena.setInterestCount(calculateInterest(state.gold, state.interestCap ?? 5));
   arena.setCombatVisualMode(phase === 'combat' || phase === 'carousel');
@@ -695,6 +714,23 @@ const hud = new HudController({
     return combatSpeed;
   },
 
+  onSelectComp() {
+    refreshUI();
+  },
+
+  onSelectQuickItem(kind, index) {
+    if (phase !== 'prep') return;
+    if (pendingEquip?.kind === kind && pendingEquip.index === index) {
+      pendingEquip = null;
+    } else {
+      pendingEquip = { kind, index };
+      selection = null;
+      sfx.playPlace();
+      hud.showToast('✨ 請點擊場上任一己方英雄直接穿戴／自動二合一合裝！', 2000);
+    }
+    refreshUI();
+  },
+
   onOpenForge() {
     hud.renderForgeModal(state);
   },
@@ -827,6 +863,41 @@ arena.bindDragAndTap({
     }
 
     const clickedUnit = state.board.find((u) => u.row === row && u.col === col);
+
+    // 場邊神材／神器快裝合裝模式：點擊己方英雄即刻穿戴或自動二合一合成神話神器！
+    if (pendingEquip && clickedUnit) {
+      const pe = pendingEquip;
+      pendingEquip = null;
+      const pos = hexToWorld(row, col);
+      if (pe.kind === 'material') {
+        const res = equipMaterialToUnit(state, pe.index, clickedUnit.instanceId);
+        if (res.ok) {
+          if (res.forged) {
+            sfx.playStarUp();
+            recordRelicForged(res.relic.id);
+            vfx.spawnStarUpPillar(pos, 3);
+            hud.showToast(`⚒ 二合一神話合裝成功！【${res.relic.icon}${res.relic.name}】！`, 2600);
+          } else {
+            sfx.playPlace();
+            vfx.spawnSparks(pos, { color: 0xfacc15, count: 10 });
+            hud.showToast(`✨ 已裝備神材【${res.material.icon}${res.material.name}】（再裝 1 件自動合成神器）`, 2200);
+          }
+          rebuildPrepVisuals();
+        } else if (res.reason === 'UNIT_ITEMS_FULL') {
+          hud.showToast('該英雄裝備已滿（上限 3 件）', 1800);
+        }
+      } else {
+        const res = equipRelicToUnit(state, pe.index, clickedUnit.instanceId);
+        if (res.ok) {
+          sfx.playPlace();
+          vfx.spawnSparks(pos, { color: 0xc084fc, count: 12 });
+          hud.showToast(`✨ 已穿戴神器【${res.relic.icon}${res.relic.name}】`, 2000);
+          rebuildPrepVisuals();
+        }
+      }
+      refreshUI();
+      return;
+    }
 
     if (!selection) {
       if (clickedUnit) {

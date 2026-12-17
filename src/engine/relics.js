@@ -66,3 +66,41 @@ export function equipRelicToUnit(state, relicIndex, instanceId) {
   unit.items.push(relicId);
   return { ok: true, relic: RELIC_MAP[relicId], unit };
 }
+
+/**
+ * 場邊直接拖曳／快裝基礎神材到英雄身上：
+ * - 若英雄身上已持有 1 件基礎神材 → 即刻二合一自動鍛造成對應神話神器！
+ * - 否則直接裝備該基礎神材（立刻生效基礎屬性）
+ */
+export function equipMaterialToUnit(state, materialIndex, instanceId) {
+  if (!Array.isArray(state.materials)) state.materials = [];
+  if (materialIndex < 0 || materialIndex >= state.materials.length) {
+    return { ok: false, reason: 'INVALID_MATERIAL_INDEX' };
+  }
+  const unit = findOwnedUnit(state, instanceId);
+  if (!unit) {
+    return { ok: false, reason: 'UNIT_NOT_FOUND' };
+  }
+  if (!Array.isArray(unit.items)) unit.items = [];
+
+  const incomingMatId = state.materials[materialIndex];
+  const existingMatSlot = unit.items.findIndex((id) => Boolean(MATERIALS[id]));
+
+  if (existingMatSlot !== -1) {
+    const existingMatId = unit.items[existingMatSlot];
+    const forged = findRelicByMaterials(existingMatId, incomingMatId);
+    if (forged) {
+      state.materials.splice(materialIndex, 1);
+      unit.items[existingMatSlot] = forged.id;
+      return { ok: true, forged: true, relic: forged, unit };
+    }
+  }
+
+  if (unit.items.length >= MAX_ITEMS_PER_HERO) {
+    return { ok: false, reason: 'UNIT_ITEMS_FULL' };
+  }
+
+  state.materials.splice(materialIndex, 1);
+  unit.items.push(incomingMatId);
+  return { ok: true, forged: false, material: MATERIALS[incomingMatId], unit };
+}
