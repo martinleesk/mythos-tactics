@@ -2277,3 +2277,70 @@ body.in-lobby #floating-layer {
   .stage-timeline { display: none; }
   .hero-inspector { width: 195px; bottom: 130px; }
 }
+
+/* === 手術 2：史詩過場橫幅 ＋ 神材即時合成配方氣泡 === */
+.quick-item-preview {
+  margin-top: 6px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  color: #fef08a;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+@keyframes battleBannerPop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.75); }
+  18% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
+  82% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.06); }
+}
+
+.battle-banner {
+  position: fixed;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  z-index: 55;
+  padding: 14px 44px;
+  border-radius: 16px;
+  text-align: center;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(10, 16, 30, 0) 0%, rgba(12, 18, 36, 0.92) 20%, rgba(12, 18, 36, 0.92) 80%, rgba(10, 16, 30, 0) 100%);
+  border-top: 2px solid #facc15;
+  border-bottom: 2px solid #facc15;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.65);
+  animation: battleBannerPop 1.35s ease forwards;
+}
+
+.battle-banner.boss {
+  border-color: #f43f5e;
+  background: linear-gradient(90deg, rgba(45, 6, 18, 0) 0%, rgba(69, 10, 26, 0.94) 20%, rgba(69, 10, 26, 0.94) 80%, rgba(45, 6, 18, 0) 100%);
+}
+
+.battle-banner.win {
+  border-color: #4ade80;
+}
+
+.battle-banner.lose {
+  border-color: #fb7185;
+}
+
+.battle-banner-title {
+  font-size: clamp(22px, 4vw, 34px);
+  font-weight: 900;
+  letter-spacing: 3px;
+  background: linear-gradient(180deg, #fffbeb 0%, #fde047 55%, #f59e0b 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.85));
+}
+
+.battle-banner-sub {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #e2e8f0;
+  letter-spacing: 1px;
+}

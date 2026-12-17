@@ -467,6 +467,57 @@ export class VfxManager {
     this.spawnSparks(worldPos, { color, count: 16, speed: 2.8, duration: 0.7, size: 0.1 });
   }
 
+  /**
+   * 三合一 3D 飛躍匯聚爆炸升星演出：
+   * 兩股發光星魂從被融合棋子位置騰空飛向主體，匯聚瞬間爆出金色星環與光柱！
+   */
+  spawnStarUpConverge({ anchorPos, sourcePositions = [], star = 2, onImpact = null }) {
+    const color = star >= 3 ? 0xfacc15 : 0x60a5fa;
+    const sources = sourcePositions.length > 0
+      ? sourcePositions
+      : [
+          anchorPos.clone().add(new THREE.Vector3(-1.8, 0, 1.4)),
+          anchorPos.clone().add(new THREE.Vector3(1.8, 0, 1.4)),
+        ];
+
+    const duration = 0.42;
+    let impacted = false;
+
+    for (let i = 0; i < sources.length; i += 1) {
+      const start = sources[i].clone().add(new THREE.Vector3(0, 0.8, 0));
+      const end = anchorPos.clone().add(new THREE.Vector3(0, 0.9, 0));
+      const orbGroup = new THREE.Group();
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 1), makeAddMat(0xffffff, 0.96));
+      const halo = new THREE.Mesh(new THREE.SphereGeometry(0.36, 10, 8), makeAddMat(color, 0.65));
+      orbGroup.add(core, halo);
+      orbGroup.position.copy(start);
+
+      this._register(orbGroup, duration, (p) => {
+        const ease = p * p;
+        orbGroup.position.lerpVectors(start, end, ease);
+        orbGroup.position.y += Math.sin(p * Math.PI) * 1.65;
+        orbGroup.rotation.y += 0.25;
+        const s = 1.15 - p * 0.45;
+        orbGroup.scale.setScalar(s);
+        if (p >= 0.98 && !impacted) {
+          impacted = true;
+          this.spawnStarUpPillar(anchorPos, star);
+          const ring = new THREE.Mesh(
+            new THREE.RingGeometry(0.3, 1.9, 24),
+            makeAddMat(color, 0.95, { side: THREE.DoubleSide })
+          );
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.set(anchorPos.x, 0.14, anchorPos.z);
+          this._register(ring, 0.55, (rp) => {
+            ring.scale.setScalar(0.5 + rp * 2.2);
+            ring.material.opacity = (1 - rp) * 0.95;
+          });
+          onImpact?.();
+        }
+      });
+    }
+  }
+
   update(dt) {
     for (let i = this.active.length - 1; i >= 0; i -= 1) {
       const fx = this.active[i];

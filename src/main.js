@@ -380,11 +380,57 @@ function closeCarouselUI() {
   carouselBannerEl?.classList.add('hidden');
 }
 
+function snapshotHeroWorldPositions(heroId) {
+  const positions = [];
+  if (!heroId || !state) return positions;
+  for (const u of state.board) {
+    if (u.heroId === heroId) positions.push(hexToWorld(u.row, u.col));
+  }
+  for (let i = 0; i < state.bench.length; i += 1) {
+    const u = state.bench[i];
+    if (u && u.heroId === heroId) positions.push(benchIndexToWorld(i));
+  }
+  return positions;
+}
+
+function triggerStarUpCelebration(upgrades, prePositions = []) {
+  if (!upgrades || upgrades.length === 0) return;
+  sfx.playStarUp();
+  for (const up of upgrades) {
+    const hero = getHeroById(up.heroId);
+    const onBoard = state.board.find((u) => u.instanceId === up.instanceId);
+    const benchIdx = onBoard ? -1 : state.bench.findIndex((u) => u && u.instanceId === up.instanceId);
+    const anchorPos = onBoard
+      ? hexToWorld(onBoard.row, onBoard.col)
+      : benchIdx >= 0
+        ? benchIndexToWorld(benchIdx)
+        : new THREE.Vector3(0, 0, 2.2);
+
+    const sources = prePositions.filter((p) => p.distanceTo(anchorPos) > 0.25);
+    vfx.spawnStarUpConverge({
+      anchorPos,
+      sourcePositions: sources,
+      star: up.newStar,
+      onImpact: () => {
+        arena.triggerShake(up.newStar >= 3 ? 0.34 : 0.22, up.newStar >= 3 ? 0.35 : 0.24);
+      },
+    });
+    if (up.newStar >= 3) {
+      arena.triggerCinematicFocus(anchorPos, 1.45);
+      hud.showBattleBanner(`👑 傳說降臨！${hero.name} Ⅲ★★★`, '三合一神格圓滿升階', 'gold', 1750);
+    } else {
+      hud.showBattleBanner(`✨ ${hero.name} 進階 ${up.newStar}★！`, '三合一神魂匯聚爆發', 'gold', 1250);
+    }
+    hud.showToast(`✨ 神格升階！${hero.name} 進階至 ${up.newStar}★！`, 2400);
+  }
+}
+
 function handleClaimCarouselOffer(offer) {
   if (!carouselState || carouselState.claiming || !offer) return;
   carouselState.claiming = true;
 
   const slotWorld = carousel3d.getSlotWorldPos(offer.slotIndex);
+  const prePositions = snapshotHeroWorldPositions(offer.heroId);
   tactician.moveTo(slotWorld);
   tactician.triggerCelebrate();
   vfx.spawnStarUpPillar(slotWorld, 3);
@@ -405,6 +451,9 @@ function handleClaimCarouselOffer(offer) {
     phase = 'prep';
     rebuildPrepVisuals();
     refreshUI();
+    if (res.ok && res.upgrades?.length > 0) {
+      triggerStarUpCelebration(res.upgrades, [...prePositions, slotWorld]);
+    }
   }, 550);
 }
 
@@ -519,10 +568,18 @@ function handleStartBattle() {
   refreshUI();
   hud.renderDpsMeter(combatSession.allUnits);
 
-  // 巨型首領開戰時觸發動態運鏡特寫
+  // 巨型首領開戰時觸發動態運鏡特寫與史詩橫幅
   const bossUnit = combatSession.eUnits.find((u) => u.isBossUnit);
   if (bossUnit) {
     arena.triggerCinematicFocus(hexToWorld(bossUnit.row, bossUnit.col), 1.5);
+    hud.showBattleBanner('👹 首領降臨', `第 ${state.round} 關 · ${wave.name}`, 'boss', 1550);
+  } else {
+    hud.showBattleBanner(
+      gameMode === 'tournament' ? '⚔ 錦標賽對決' : '⚔ 諸神對決',
+      `第 ${state.round} 關 · ${wave.name}`,
+      'gold',
+      1150
+    );
   }
   hud.showToast(
     gameMode === 'tournament' ? `${wave.name} 開戰！` : `第 ${state.round} 關「${wave.name}」開戰！`,
@@ -651,6 +708,23 @@ function finishCombatRound() {
   rebuildPrepVisuals();
   refreshUI();
 
+  if (won) {
+    const streak = state.winStreak ?? 0;
+    hud.showBattleBanner(
+      streak >= 2 ? `🔥 ${streak} 連勝勢不可擋！` : '🏆 戰鬥勝利！',
+      `+${income.totalIncome} 聖幣（含息 +${income.interest}）${dropMsg}`,
+      'win',
+      1350
+    );
+  } else {
+    hud.showBattleBanner(
+      '⚔ 惜敗',
+      `-${result.playerDamageTaken} HP · +${income.totalIncome} 聖幣${dropMsg}`,
+      'lose',
+      1250
+    );
+  }
+
   hud.showToast(
     won
       ? `勝利！+${income.totalIncome} 聖幣（含息 +${income.interest}）${dropMsg}`
@@ -666,6 +740,7 @@ const hud = new HudController({
   onBuyShop(slotIdx) {
     if (phase !== 'prep') return;
     const boughtHeroId = state.shop[slotIdx]?.heroId;
+    const prePositions = snapshotHeroWorldPositions(boughtHeroId);
     const res = buyFromShop(state, slotIdx);
     if (!res.ok) {
       if (res.reason === 'BENCH_FULL') hud.showToast('備戰席已滿！請先上場或出售英雄');
@@ -674,23 +749,11 @@ const hud = new HudController({
     if (boughtHeroId) recordHeroUnlocked(boughtHeroId);
     sfx.playBuy();
 
-    if (res.upgrades.length > 0) {
-      sfx.playStarUp();
-      for (const up of res.upgrades) {
-        const hero = getHeroById(up.heroId);
-        hud.showToast(`✨ 神格升階！${hero.name} 進階至 ${up.newStar}★！`, 2400);
-        const onBoard = state.board.find((u) => u.instanceId === up.instanceId);
-        if (onBoard) {
-          const pos = hexToWorld(onBoard.row, onBoard.col);
-          vfx.spawnStarUpPillar(pos, up.newStar);
-          if (up.newStar >= 3) {
-            arena.triggerCinematicFocus(pos, 1.4);
-          }
-        }
-      }
-    }
     rebuildPrepVisuals();
     refreshUI();
+    if (res.upgrades.length > 0) {
+      triggerStarUpCelebration(res.upgrades, prePositions);
+    }
   },
 
   onBuyXp() {
