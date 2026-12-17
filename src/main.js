@@ -100,6 +100,10 @@ const roomClient = new RoomClient({
   },
 });
 
+const PREP_DURATION_SEC = 30;
+const prepTimerEl = document.getElementById('prep-timer-badge');
+let prepCountdown = PREP_DURATION_SEC;
+
 let state = null;
 let gameMode = 'trial'; // 'trial' | 'tournament'
 let tournament = null;
@@ -471,6 +475,7 @@ function handleClaimCarouselOffer(offer) {
     closeCarouselUI();
     tactician.returnHome();
     phase = 'prep';
+    prepCountdown = PREP_DURATION_SEC;
     rebuildPrepVisuals();
     refreshUI();
     if (res.ok && res.upgrades?.length > 0) {
@@ -543,6 +548,7 @@ function startNewMatch({ triggerCarousel = false } = {}) {
   grantRandomMaterial(state);
   altars = generateSymmetricAltars({ count: 2 });
   phase = 'prep';
+  prepCountdown = PREP_DURATION_SEC;
   selection = null;
   spectatingAiId = null;
   combatSession = null;
@@ -751,6 +757,7 @@ function finishCombatRound() {
   });
 
   phase = 'prep';
+  prepCountdown = PREP_DURATION_SEC;
   combatSession = null;
   sfx.setBgmMode('prep');
 
@@ -1600,6 +1607,41 @@ function animate() {
 
   vfx.update(dt);
   tactician.update(rawDt, totalTime);
+
+  // 每回合備戰 30 秒倒數（倒數歸零自動派員並開戰，進入大廳時暫停）
+  if (prepTimerEl) {
+    const inLobby = document.body.classList.contains('in-lobby');
+    if (phase === 'prep' && !inLobby && state) {
+      prepCountdown = Math.max(0, prepCountdown - rawDt);
+      const sec = Math.ceil(prepCountdown);
+      prepTimerEl.textContent = `${sec}s`;
+      prepTimerEl.classList.toggle('urgent', sec <= 5);
+      prepTimerEl.classList.remove('hidden');
+      if (prepCountdown <= 0) {
+        if (state.board.length === 0) {
+          const bIdx = state.bench.findIndex(Boolean);
+          if (bIdx >= 0) {
+            deployFromBench(state, bIdx, 3, 2);
+          } else {
+            const affordable = state.shop.findIndex((o) => !o.purchased && state.gold >= o.cost);
+            if (affordable >= 0) {
+              buyFromShop(state, affordable);
+              const nbIdx = state.bench.findIndex(Boolean);
+              if (nbIdx >= 0) deployFromBench(state, nbIdx, 3, 2);
+            }
+          }
+        }
+        if (state.board.length > 0) {
+          handleStartBattle();
+        } else {
+          prepCountdown = PREP_DURATION_SEC;
+        }
+      }
+    } else {
+      prepTimerEl.classList.add('hidden');
+    }
+  }
+
   if (phase === 'carousel' && carouselState) {
     carousel3d.update(rawDt, totalTime);
     if (!carouselState.claiming) {
