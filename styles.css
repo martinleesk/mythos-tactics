@@ -4481,3 +4481,405 @@ body {
   color: #fef08a;
   font-weight: 700;
 }
+
+
+/* =====================================================================
+   PR #62 視覺質變：角色合體封面＋雕金 SVG 大標、象牙大理石登入框、非對稱商業手遊主大廳
+   ===================================================================== */
+
+.lobby-backdrop.cover-bg {
+  background:
+    linear-gradient(180deg, rgba(18, 14, 10, 0.16) 0%, rgba(18, 14, 10, 0.05) 45%, rgba(12, 10, 8, 0.56) 100%),
+    url('./assets/arena/cover_heroes.jpg?v=1') center / cover no-repeat !important;
+}
+
+.lobby-backdrop.hub-bg {
+  background:
+    linear-gradient(180deg, rgba(14, 12, 10, 0.34) 0%, rgba(14, 12, 10, 0.08) 45%, rgba(12, 10, 8, 0.52) 100%),
+    url('./assets/arena/hub_terrace.jpg?v=1') center / cover no-repeat !important;
+}
+
+/* Photo 1：居中巨型雕金 SVG 主標題 */
+.cover-hero-header {
+  margin-top: 2vh !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.mythos-logo-wrap {
+  width: min(680px, 92vw);
+  margin: 4px 0 -6px;
+}
+
+.mythos-title-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Photo 2：象牙大理石雕金神殿登入面板（100% 擺脫深黑 AI 網頁框） */
+.ivory-auth {
+  position: relative;
+  max-width: 400px !important;
+  padding: 28px 28px 24px !important;
+  background: linear-gradient(180deg, #fbf6ea 0%, #efe4cc 100%) !important;
+  border: 2px solid #b88b35 !important;
+  border-radius: 6px !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68), inset 0 0 0 5px rgba(184, 139, 53, 0.16) !important;
+  color: #2c2012 !important;
+  text-align: center;
+}
+
+.ivory-close-btn {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(184, 139, 53, 0.15);
+  border: 1px solid rgba(184, 139, 53, 0.45);
+  color: #5c4218;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ivory-auth-crest {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.36em;
+  color: #9a6c1c;
+  margin-bottom: 4px;
+}
+
+.ivory-auth-title {
+  font-family: 'Noto Serif TC', Georgia, serif;
+  font-size: 24px;
+  font-weight: 900;
+  color: #2b1d0c;
+  margin: 0 0 16px;
+  letter-spacing: 0.12em;
+}
+
+.ivory-auth-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  border-bottom: 1px solid rgba(184, 139, 53, 0.35);
+  margin-bottom: 18px;
+}
+
+.ivory-tab {
+  background: none;
+  border: none;
+  border-bottom: 2.5px solid transparent;
+  padding: 6px 4px 10px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #8a7352;
+  cursor: pointer;
+  margin-bottom: -1px;
+}
+
+.ivory-tab.active {
+  color: #7c4d0c;
+  border-bottom-color: #b88b35;
+}
+
+.ivory-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+}
+
+.ivory-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ivory-field span {
+  font-size: 12px;
+  font-weight: 800;
+  color: #6b5332;
+}
+
+.ivory-input {
+  width: 100%;
+  padding: 10px 12px;
+  background: rgba(255, 252, 245, 0.85);
+  border: 1px solid rgba(184, 139, 53, 0.45);
+  border-radius: 4px;
+  color: #23180a;
+  font-size: 14px;
+  font-weight: 600;
+  outline: none;
+}
+
+.ivory-input:focus {
+  border-color: #b88b35;
+  box-shadow: 0 0 0 2px rgba(184, 139, 53, 0.2);
+}
+
+.ivory-submit-btn {
+  width: 100%;
+  padding: 12px;
+  margin-top: 4px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #e7b854 0%, #b57718 100%);
+  border: 1px solid #8a560b;
+  color: #1f1203;
+  font-family: 'Noto Serif TC', Georgia, serif;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(181, 119, 24, 0.35);
+}
+
+.ivory-submit-btn:hover {
+  filter: brightness(1.06);
+}
+
+.ivory-sub-links {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 4px;
+}
+
+.ivory-link {
+  background: none;
+  border: none;
+  color: #7c5c2d;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ivory-link.danger {
+  color: #b91c1c;
+}
+
+/* Photo 3：全新非對稱商業手遊主大廳（左上玩家段位＋左下側導覽＋右下開始對局指揮台） */
+.hub-main-view {
+  position: fixed;
+  inset: 0;
+  padding: 18px 24px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.hub-main-view > * {
+  pointer-events: auto;
+}
+
+.hub-top-strip {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hub-profile-cluster {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 18px 8px 12px;
+  background: linear-gradient(90deg, rgba(28, 22, 15, 0.88) 0%, rgba(28, 22, 15, 0.55) 85%, transparent 100%);
+  border-left: 3px solid #e7b854;
+  border-radius: 4px;
+}
+
+.hub-crest-dot {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #fce28b, #b57718);
+  color: #1f1203;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 10px rgba(231, 184, 84, 0.5);
+}
+
+.hub-profile-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hub-profile-text .lobby-rank-card {
+  padding: 0 !important;
+  margin: 0 !important;
+  background: none !important;
+}
+
+.hub-top-utils {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hub-util-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(24, 19, 13, 0.78);
+  border: 1px solid rgba(231, 184, 84, 0.55);
+  color: #fce8b2;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+
+.hub-util-btn:hover {
+  border-color: #fde047;
+}
+
+.hub-left-dock {
+  position: fixed;
+  left: 24px;
+  bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 226px;
+}
+
+.hub-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: linear-gradient(90deg, rgba(28, 22, 15, 0.88) 0%, rgba(28, 22, 15, 0.62) 100%);
+  border: 1px solid rgba(231, 184, 84, 0.52);
+  border-left: 3px solid #e7b854;
+  border-radius: 4px;
+  color: #fff8e7;
+  text-align: left;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.hub-nav-item:hover {
+  transform: translateX(4px);
+  border-color: #fde047;
+}
+
+.hub-nav-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  background: rgba(231, 184, 84, 0.18);
+  color: #fce28b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.hub-nav-label {
+  display: flex;
+  flex-direction: column;
+}
+
+.hub-nav-label strong {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.hub-nav-label small {
+  font-size: 11px;
+  color: #d6c5a3;
+}
+
+.hub-tactician-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px;
+  background: rgba(24, 19, 13, 0.78);
+  border: 1px solid rgba(231, 184, 84, 0.42);
+  border-radius: 6px;
+}
+
+/* 右下角《金鏟鏟》式「開始對局」指揮台 */
+.hub-play-deck {
+  position: fixed;
+  right: 26px;
+  bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.hub-mode-switcher {
+  display: inline-flex;
+  background: rgba(24, 19, 13, 0.86);
+  border: 1px solid rgba(231, 184, 84, 0.5);
+  border-radius: 6px;
+  padding: 3px;
+  gap: 4px;
+}
+
+.hub-mode-tab {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #d6c5a3;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hub-mode-tab.active {
+  background: linear-gradient(180deg, #e7b854, #ad731b);
+  color: #1f1203;
+  font-weight: 900;
+}
+
+.hub-mode-desc {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff3d1;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.92);
+}
+
+.hub-play-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px 56px;
+  clip-path: polygon(18px 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
+  background: linear-gradient(180deg, #fce598 0%, #d89222 58%, #93530a 100%);
+  border: none;
+  color: #1f1203;
+  font-family: 'Noto Serif TC', Georgia, serif;
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  cursor: pointer;
+  filter: drop-shadow(0 8px 24px rgba(216, 146, 34, 0.65));
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.hub-play-cta:hover {
+  transform: translateY(-2px) scale(1.03);
+  filter: brightness(1.08) drop-shadow(0 10px 30px rgba(250, 204, 21, 0.78));
+}

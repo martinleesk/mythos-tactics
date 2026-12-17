@@ -146,11 +146,16 @@ export class LobbyController {
     const loggedIn = Boolean(this.currentUser);
     this.coverGateView?.classList.toggle('hidden', loggedIn);
     this.hubMainView?.classList.toggle('hidden', !loggedIn);
+    const backdrop = document.getElementById('lobby-backdrop');
+    if (backdrop) {
+      backdrop.classList.toggle('cover-bg', !loggedIn);
+      backdrop.classList.toggle('hub-bg', loggedIn);
+    }
     if (this.hubPlayerNameEl && this.currentUser) {
       this.hubPlayerNameEl.textContent = this.currentUser;
     }
     if (this.authBtn) {
-      this.authBtn.textContent = loggedIn ? '切換帳號 / 登出' : '登入 / 註冊';
+      this.authBtn.textContent = loggedIn ? '切換帳號' : '登入 / 註冊';
     }
     const logoutBtn = document.getElementById('auth-logout-btn');
     logoutBtn?.classList.toggle('hidden', !loggedIn);
@@ -199,6 +204,26 @@ export class LobbyController {
   }
 
   _bindEvents() {
+    this.selectedHubMode = 'trial';
+    const tabTrial = document.getElementById('hub-mode-trial');
+    const tabTourn = document.getElementById('hub-mode-tournament');
+    const modeDesc = document.getElementById('hub-mode-desc');
+    const setHubMode = (m) => {
+      this.selectedHubMode = m;
+      tabTrial?.classList.toggle('active', m === 'trial');
+      tabTourn?.classList.toggle('active', m === 'tournament');
+      if (modeDesc) {
+        modeDesc.textContent = m === 'tournament'
+          ? '10 位神話弈師即時淘汰賽 · 擊敗其餘 9 名對手奪冠'
+          : '1-3 回合野怪打寶 · 10 人神域對決與史詩首領挑戰';
+      }
+    };
+    tabTrial?.addEventListener('click', () => setHubMode('trial'));
+    tabTourn?.addEventListener('click', () => setHubMode('tournament'));
+    document.getElementById('hub-start-play-btn')?.addEventListener('click', () => {
+      this.hideLobby();
+      this.handlers.onStartMode?.(this.selectedHubMode);
+    });
     document.getElementById('lobby-play-trial')?.addEventListener('click', () => {
       this.hideLobby();
       this.handlers.onStartMode?.('trial');
