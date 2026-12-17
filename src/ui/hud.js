@@ -6,8 +6,27 @@ import { HEROES, getHeroById } from '../data/heroes.js';
 import { RECOMMENDED_COMPS, getRecommendedCompById } from '../data/comps.js';
 import { PANTHEON_SYNERGIES, ROLE_SYNERGIES } from '../data/synergies.js';
 import { getBlessingById } from '../data/blessings.js';
-import { findRelicByMaterials, MATERIALS, RELICS, RELIC_MAP } from '../data/relics.js';
-import { calculateInterest, calculateSellValue, calculateStreakBonus } from '../engine/economy.js';
+import { findRelicByMaterials, getItemById, MATERIALS, RELICS, RELIC_MAP } from '../data/relics.js';
+import {
+  calculateInterest,
+  calculateSellValue,
+  calculateStreakBonus,
+  getShopOddsForLevel,
+  getUpgradeHint,
+} from '../engine/economy.js';
+
+const STAGE_NODE_ICONS = Object.freeze({
+  1: { icon: '🎡', title: '第 1 關：開局選秀' },
+  2: { icon: '✨', title: '第 2 關：神諭賜福' },
+  3: { icon: '⚔', title: '第 3 關：諸神對決' },
+  4: { icon: '🎡', title: '第 4 關：中盤選秀＋賜福' },
+  5: { icon: '👹', title: '第 5 關：中期巨型首領' },
+  6: { icon: '⚔', title: '第 6 關：進階試煉' },
+  7: { icon: '🎡', title: '第 7 關：後期選秀＋賜福' },
+  8: { icon: '⚔', title: '第 8 關：決戰前哨' },
+  9: { icon: '⚔', title: '第 9 關：終局前夜' },
+  10: { icon: '👑', title: '第 10 關：創世太陽神終極首領' },
+});
 
 const ALTAR_DESC = Object.freeze({
   anvil_of_thunder: { color: '#52c7ff', text: '雷神之砧：開戰 +40 魔力' },
@@ -32,7 +51,27 @@ export class HudController {
     this.elCompDesc = document.getElementById('comp-advisor-desc');
     this.elQuickItemCard = document.getElementById('quick-item-card');
     this.elQuickItemTray = document.getElementById('quick-item-tray');
+    this.elStageTimeline = document.getElementById('stage-timeline');
+    this.elSettingsBtn = document.getElementById('settings-menu-btn');
+    this.elSettingsPopover = document.getElementById('settings-popover');
+    this.elShopOdds = document.getElementById('shop-odds-strip');
+    this.elLockShopBtn = document.getElementById('lock-shop-btn');
+    this.elHeroInspector = document.getElementById('hero-inspector');
     this.activeCompId = '';
+    if (this.elSettingsBtn && this.elSettingsPopover) {
+      this.elSettingsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.elSettingsPopover.classList.toggle('hidden');
+      });
+      document.addEventListener('click', (e) => {
+        if (!this.elSettingsPopover.contains(e.target) && e.target !== this.elSettingsBtn) {
+          this.elSettingsPopover.classList.add('hidden');
+        }
+      });
+    }
+    this.elLockShopBtn?.addEventListener('click', () => {
+      this.cb.onToggleShopLock?.();
+    });
     if (this.elCompSelect) {
       for (const comp of RECOMMENDED_COMPS) {
         const opt = document.createElement('option');
@@ -194,6 +233,8 @@ export class HudController {
   setShopCollapsed(collapsed) {
     this.shopCollapsed = Boolean(collapsed);
     if (this.elShopRow) this.elShopRow.classList.toggle('hidden', this.shopCollapsed);
+    const metaBar = document.getElementById('shop-meta-bar');
+    if (metaBar) metaBar.classList.toggle('hidden', this.shopCollapsed);
     if (this.elBattleBtnMini) this.elBattleBtnMini.classList.toggle('hidden', !this.shopCollapsed);
     if (this.elShopToggleBtn) {
       this.elShopToggleBtn.textContent = this.shopCollapsed ? '🛒 展開商店' : '🛒 收起商店';
@@ -439,7 +480,7 @@ export class HudController {
     // 連勝／連敗火焰徽章
     if (this.elStreak) {
       const ws = state.winStreak ?? 0;
-      const ls = state.loseStreak ?? 0;
+      const ls = state.lossStreak ?? 0;
       if (ws >= 2) {
         const bonus = calculateStreakBonus(ws);
         this.elStreak.textContent = `🔥 ${ws} 連勝 (+${bonus}✦)`;
@@ -451,6 +492,30 @@ export class HudController {
       } else {
         this.elStreak.className = 'pill pill-streak hidden';
       }
+    }
+
+    // 中央《金鏟鏟》階段進度軸（10 關節點：選秀／賜福／普通／首領）
+    if (this.elStageTimeline) {
+      const curStage = Math.min(state.round, totalStages);
+      let html = '';
+      for (let s = 1; s <= totalStages; s += 1) {
+        const node = STAGE_NODE_ICONS[s] ?? { icon: '⚔', title: `第 ${s} 關` };
+        const cls = s < curStage ? 'done' : s === curStage ? 'current' : 'upcoming';
+        html += `<span class="tl-node ${cls}" title="${node.title}">${s < curStage ? '✓' : node.icon}</span>`;
+      }
+      this.elStageTimeline.innerHTML = html;
+    }
+
+    // 商店各費卡刷新機率％ ＋ 鎖定商店按鈕
+    if (this.elShopOdds) {
+      const odds = getShopOddsForLevel(state.level);
+      this.elShopOdds.innerHTML = [1, 2, 3, 4]
+        .map((c) => `<span class="odds-pill c${c}">${c}費 ${Math.round((odds[c] || 0) * 100)}%</span>`)
+        .join('');
+    }
+    if (this.elLockShopBtn) {
+      this.elLockShopBtn.textContent = state.shopLocked ? '🔒 已鎖店' : '🔓 鎖店';
+      this.elLockShopBtn.classList.toggle('locked', Boolean(state.shopLocked));
     }
 
     // 推薦陣容提示
@@ -562,16 +627,24 @@ export class HudController {
     state.shop.forEach((offer, idx) => {
       const hero = getHeroById(offer.heroId);
       const isRec = compHeroSet.has(hero.id) && !offer.purchased;
+      const upHint = offer.purchased ? 0 : getUpgradeHint(state, hero.id);
       const card = document.createElement('button');
       card.type = 'button';
-      card.className = `shop-card cost-${hero.cost}${isRec ? ' recommended' : ''}`;
+      card.className = `shop-card cost-${hero.cost}${isRec ? ' recommended' : ''}${upHint >= 2 ? ' upgrade-ready' : ''}`;
       card.disabled = !isPrep || offer.purchased || state.gold < offer.cost;
       const pName = PANTHEON_SYNERGIES[hero.pantheon]?.name ?? hero.pantheon;
       const rName = ROLE_SYNERGIES[hero.role]?.name ?? hero.role;
+      const upBadge = upHint === 3
+        ? '<span class="shop-card-up-pill star3">👑 升 3★!</span>'
+        : upHint === 2
+          ? '<span class="shop-card-up-pill">⚡ 升 2★!</span>'
+          : isRec
+            ? '<span class="shop-card-rec-pill">⭐ 推薦</span>'
+            : '';
       card.innerHTML = `
         <div class="shop-card-art">
           <img src="./assets/portraits/${hero.id}.jpg" alt="${hero.name}" loading="eager" />
-          ${isRec ? '<span class="shop-card-rec-pill">⭐ 推薦</span>' : ''}
+          ${upBadge}
           <span class="shop-card-cost-pill">${offer.cost}✦</span>
           <span class="shop-card-tags-pill">${pName}·${rName}</span>
         </div>
@@ -650,5 +723,49 @@ export class HudController {
     el.textContent = text;
     this.elFloating.appendChild(el);
     setTimeout(() => el.remove(), variant === 'dmg' ? 680 : 980);
+  }
+
+  showHeroInspector({ heroId, star = 1, items = [], side = 'player' } = {}) {
+    if (!this.elHeroInspector || !heroId) return;
+    const hero = getHeroById(heroId);
+    if (!hero) return;
+    const pName = PANTHEON_SYNERGIES[hero.pantheon]?.name ?? hero.pantheon;
+    const rName = ROLE_SYNERGIES[hero.role]?.name ?? hero.role;
+    const starMult = star === 1 ? 1 : star === 2 ? 1.8 : 3.2;
+    const itemBadges = (items ?? []).map((id) => {
+      const it = getItemById(id);
+      return it ? `<span class="insp-item" title="${it.name}：${it.desc ?? ''}">${it.icon} ${it.name}</span>` : '';
+    }).join('');
+
+    this.elHeroInspector.innerHTML = `
+      <div class="insp-head">
+        <img class="insp-avatar cost-${hero.cost}" src="./assets/portraits/${hero.id}.jpg" alt="${hero.name}" />
+        <div class="insp-title-col">
+          <strong>${hero.name} ${'★'.repeat(star)}</strong>
+          <small>${side === 'enemy' ? '敵方 · ' : ''}${pName} · ${rName} · ${hero.cost}✦</small>
+        </div>
+        <button id="insp-close-btn" class="insp-close" type="button">✕</button>
+      </div>
+      <div class="insp-stats">
+        <span>❤ ${Math.round(hero.maxHp * starMult)}</span>
+        <span>⚔ ${Math.round(hero.atk * starMult)}</span>
+        <span>🛡 ${hero.armor}</span>
+        <span>🎯 ${hero.range}格</span>
+        <span>💧 ${hero.startMana}/${hero.maxMana}</span>
+      </div>
+      ${itemBadges ? `<div class="insp-items">${itemBadges}</div>` : ''}
+      <div class="insp-skill">
+        <div class="insp-skill-name">✨ ${hero.skill.name}</div>
+        <div class="insp-skill-desc">${hero.skill.description ?? '釋放專屬神話大招。'}</div>
+      </div>
+    `;
+    this.elHeroInspector.classList.remove('hidden');
+    this.elHeroInspector.querySelector('#insp-close-btn')?.addEventListener('click', () => {
+      this.hideHeroInspector();
+    });
+  }
+
+  hideHeroInspector() {
+    this.elHeroInspector?.classList.add('hidden');
   }
 }

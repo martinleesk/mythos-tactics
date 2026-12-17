@@ -62,41 +62,53 @@
     </div>
   </section>
 
-  <!-- 頂部狀態列 -->
+  <!-- 頂部極簡《金鏟鏟》狀態列（中央階段進度軸＋右上角收摺設定選單，90% 畫面留畀 3D 戰場） -->
   <header class="top-bar">
     <div class="brand-group">
       <button id="home-btn" class="icon-btn home-btn" type="button" title="返回主大廳">🏠</button>
-      <span class="brand-title">諸神弈界</span>
-      <span id="stage-badge" class="pill pill-stage">第 1 / 5 關</span>
-      <span id="phase-badge" class="pill pill-phase">備戰布陣</span>
-    </div>
-
-    <div class="stats-group">
       <span id="hp-badge" class="pill pill-hp">❤ 100</span>
       <span id="gold-badge" class="pill pill-gold">✦ 10 聖幣</span>
-      <span id="level-badge" class="pill pill-level">Lv.1 · 上場 0/1</span>
+      <span id="level-badge" class="pill pill-level">Lv.1 · 0/1</span>
       <span id="streak-badge" class="pill pill-streak hidden">🔥 2 連勝</span>
     </div>
 
+    <div class="timeline-center">
+      <div id="stage-timeline" class="stage-timeline" aria-label="關卡進度軸"></div>
+      <div class="timeline-sub">
+        <span id="stage-badge" class="pill-mini">第 1 / 10 關</span>
+        <span id="phase-badge" class="pill-mini phase">備戰布陣</span>
+      </div>
+    </div>
+
     <div class="utility-group">
-      <button id="mode-btn" class="icon-btn" type="button" title="切換遊戲模式">試煉模式</button>
       <button id="speed-btn" class="icon-btn" type="button" title="切換戰鬥倍速">1x</button>
       <button id="forge-btn" class="icon-btn" type="button" title="神器鍛造">⚒ 0</button>
-      <button id="codex-btn" class="icon-btn" type="button" title="諸神圖鑑">📖</button>
-      <select id="theme-select" class="icon-select" aria-label="切換神話主題光影">
-        <option value="greek">奧林匹斯</option>
-        <option value="eastern">東方天庭</option>
-        <option value="norse">阿斯嘉特</option>
-        <option value="egyptian">太陽神殿</option>
-        <option value="japanese">高天原</option>
-      </select>
-      <button id="cinematic-btn" class="icon-btn" type="button" title="動態運鏡特寫開關">🎥</button>
-      <button id="bgm-btn" class="icon-btn" type="button" title="背景音樂開關">🎵</button>
-      <button id="mute-btn" class="icon-btn" type="button" title="音效開關">🔊</button>
-      <button id="install-btn" class="icon-btn hidden" type="button" title="安裝離線 App">📲</button>
-      <button id="guide-btn" class="icon-btn" type="button" title="新手引導">?</button>
+      <div class="settings-wrap">
+        <button id="settings-menu-btn" class="icon-btn" type="button" title="展開設定與功能選單">⚙</button>
+        <div id="settings-popover" class="settings-popover hidden">
+          <button id="mode-btn" class="icon-btn" type="button" title="切換遊戲模式">試煉模式</button>
+          <button id="codex-btn" class="icon-btn" type="button" title="諸神圖鑑">📖 圖鑑</button>
+          <select id="theme-select" class="icon-select" aria-label="切換神話主題光影">
+            <option value="greek">主題：奧林匹斯</option>
+            <option value="eastern">主題：東方天庭</option>
+            <option value="norse">主題：阿斯嘉特</option>
+            <option value="egyptian">主題：太陽神殿</option>
+            <option value="japanese">主題：高天原</option>
+          </select>
+          <div class="settings-row">
+            <button id="cinematic-btn" class="icon-btn" type="button" title="動態運鏡特寫開關">🎥</button>
+            <button id="bgm-btn" class="icon-btn" type="button" title="背景音樂開關">🎵</button>
+            <button id="mute-btn" class="icon-btn" type="button" title="音效開關">🔊</button>
+            <button id="guide-btn" class="icon-btn" type="button" title="新手引導">?</button>
+          </div>
+          <button id="install-btn" class="icon-btn hidden" type="button" title="安裝離線 App">📲 安裝離線 App</button>
+        </div>
+      </div>
     </div>
   </header>
+
+  <!-- 右側《金鏟鏟》風格英雄實時詳情浮卡（點擊場上任何己方／敵方英雄顯示） -->
+  <aside id="hero-inspector" class="hero-inspector hidden" aria-label="英雄詳情"></aside>
 
   <!-- 左側：陣容推薦助手＋場邊神材快裝槽＋神裔共鳴＋神諭賜福＋神壇靈格 -->
   <aside class="side-panel">
@@ -167,6 +179,11 @@
       <button id="shop-toggle-btn" class="mini-btn shop-toggle-btn" type="button">🛒 收起商店</button>
       <div id="bench-slots" class="bench-slots"></div>
       <button id="battle-btn-mini" class="btn btn-primary battle-btn-mini hidden" type="button">開戰！</button>
+    </div>
+
+    <div id="shop-meta-bar" class="shop-meta-bar">
+      <div id="shop-odds-strip" class="shop-odds-strip"></div>
+      <button id="lock-shop-btn" class="btn-lock-shop" type="button" title="鎖定商店：下回合保留當前 5 張英雄卡">🔓 鎖店</button>
     </div>
 
     <div id="shop-row" class="shop-row">

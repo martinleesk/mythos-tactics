@@ -2004,3 +2004,276 @@ body.in-lobby #floating-layer {
   color: #4ade80;
   font-weight: 800;
 }
+
+/* === 手術 1：《金鏟鏟之戰》極簡 HUD 重構、階段進度軸、商店機率＋鎖店＋升星閃光＋英雄詳情浮卡 === */
+.side-panel {
+  width: 158px;
+}
+
+.timeline-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.stage-timeline {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(10, 16, 30, 0.84);
+  border: 1px solid rgba(245, 196, 81, 0.48);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
+}
+
+.tl-node {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #94a3b8;
+}
+
+.tl-node.done {
+  background: rgba(22, 163, 74, 0.35);
+  border-color: #4ade80;
+  color: #86efac;
+  font-weight: 900;
+}
+
+.tl-node.current {
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  border-color: #fffbeb;
+  color: #1c1003;
+  transform: scale(1.18);
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.7);
+}
+
+.timeline-sub {
+  display: flex;
+  gap: 6px;
+  font-size: 10px;
+}
+
+.pill-mini {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(10, 16, 30, 0.72);
+  color: #cbd5e1;
+  font-weight: 700;
+}
+
+.pill-mini.phase {
+  color: #7dd3fc;
+}
+
+.settings-wrap {
+  position: relative;
+}
+
+.settings-popover {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  z-index: 60;
+  width: 210px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(10, 16, 30, 0.96);
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.settings-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.shop-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: -2px;
+}
+
+.shop-odds-strip {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.odds-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(10, 16, 30, 0.84);
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.odds-pill.c1 { color: #cbd5e1; }
+.odds-pill.c2 { color: #4ade80; }
+.odds-pill.c3 { color: #38bdf8; }
+.odds-pill.c4 { color: #c084fc; }
+
+.btn-lock-shop {
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 196, 81, 0.45);
+  background: rgba(15, 23, 42, 0.88);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-lock-shop.locked {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #1c1003;
+  border-color: #fef08a;
+}
+
+@keyframes shopUpgradePulse {
+  0%, 100% { box-shadow: 0 0 0 2px #fde047, 0 0 16px rgba(250, 204, 21, 0.75); }
+  50% { box-shadow: 0 0 0 3px #fffbeb, 0 0 24px rgba(250, 204, 21, 1); }
+}
+
+.shop-card.upgrade-ready {
+  animation: shopUpgradePulse 1.3s ease-in-out infinite;
+}
+
+.shop-card-up-pill {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 4;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f59e0b, #fde047);
+  color: #1c1003;
+  font-size: 10px;
+  font-weight: 900;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+}
+
+.shop-card-up-pill.star3 {
+  background: linear-gradient(135deg, #a855f7, #fde047);
+  color: #fff;
+}
+
+/* 右側《金鏟鏟》風格英雄實時詳情浮卡 */
+.hero-inspector {
+  position: fixed;
+  right: 12px;
+  bottom: 185px;
+  z-index: 35;
+  width: 230px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(16, 24, 46, 0.94) 0%, rgba(9, 14, 28, 0.96) 100%);
+  border: 1.5px solid rgba(250, 204, 21, 0.58);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.insp-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.insp-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 2px solid #facc15;
+  flex-shrink: 0;
+}
+
+.insp-title-col {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  font-size: 13px;
+  flex: 1;
+}
+
+.insp-title-col small {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.insp-close {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.insp-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11px;
+  color: #e2e8f0;
+  padding: 5px 6px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.insp-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.insp-item {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(250, 204, 21, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  color: #fef08a;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.insp-skill {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}
+
+.insp-skill-name {
+  font-size: 11px;
+  font-weight: 800;
+  color: #7dd3fc;
+  margin-bottom: 2px;
+}
+
+.insp-skill-desc {
+  font-size: 11px;
+  color: #cbd5e1;
+  line-height: 1.4;
+}
+
+@media (max-width: 720px) {
+  .stage-timeline { display: none; }
+  .hero-inspector { width: 195px; bottom: 130px; }
+}
