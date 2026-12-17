@@ -34,7 +34,7 @@ const HERO_STYLE = Object.freeze({
   orochi:          { armor: 0x1f1235, cloth: 0x581c87, metal: 0x94a3b8, glow: 0xc026d3, skin: 0x3b2854, cape: 0x4c1d95 },
 });
 
-const STAR_SCALE = Object.freeze({ 1: 1.0, 2: 1.16, 3: 1.34 });
+const STAR_SCALE = Object.freeze({ 1: 0.78, 2: 0.90, 3: 1.04 });
 const STAR_AURA_COLOR = Object.freeze({ 1: 0x94a3b8, 2: 0x60a5fa, 3: 0xfacc15 });
 
 function makeMat(color, { emissive = 0x000000, emissiveIntensity = 0, metalness = 0.25, roughness = 0.5, flatShading = false, transparent = false, opacity = 1 } = {}) {
