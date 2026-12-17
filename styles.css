@@ -3730,3 +3730,53 @@ body {
   width: 96px !important;
   min-width: 96px !important;
 }
+
+
+/* 確保商店緊貼螢幕最底、唔會擋住上方 8 個 3D 備戰位，並將左下／右下圓形按鈕固定於兩角 */
+.bottom-dock {
+  padding: 0 12px 6px !important;
+}
+
+.bench-row {
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+
+.shop-toggle-btn {
+  position: fixed !important;
+  left: 14px;
+  bottom: 12px;
+  z-index: 35;
+  width: 62px !important;
+  height: 62px !important;
+}
+
+.battle-btn-mini {
+  position: fixed !important;
+  right: 14px;
+  bottom: 12px;
+  z-index: 35;
+  width: 68px !important;
+  height: 68px !important;
+}
+
+.shop-meta-bar {
+  max-width: 880px !important;
+  padding: 3px 12px !important;
+  margin-bottom: 2px !important;
+}
+
+.shop-row {
+  max-width: 880px !important;
+  padding: 6px 8px !important;
+}
+
+.shop-card {
+  height: 100px !important;
+}
+
+.action-btn {
+  height: 46px !important;
+}
