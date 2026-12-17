@@ -145,12 +145,11 @@ export class HudController {
     this.elDpsToggleBtn = document.getElementById('dps-toggle-btn');
     this.elDpsRows = document.getElementById('dps-rows');
     this.dpsMetric = 'damageDealt';
-    // 手機直向預設收起戰鬥統計，避免遮擋棋盤
-    this.dpsCollapsed = typeof window !== 'undefined' && window.innerWidth <= 780;
-    if (this.dpsCollapsed) {
-      this.elDpsBody.classList.add('hidden');
-      this.elDpsToggleBtn.textContent = '展開';
-    }
+    // 戰鬥統計預設收起（桌面與手機皆不常駐黑框阻擋右上角視野）
+    this.dpsCollapsed = true;
+    this.elDpsBody.classList.add('hidden');
+    this.elDpsToggleBtn.textContent = '統計';
+    document.getElementById('dps-panel')?.classList.add('collapsed');
 
     this.elBlessingModal = document.getElementById('blessing-modal');
     this.elBlessingChoices = document.getElementById('blessing-choices');
@@ -240,7 +239,8 @@ export class HudController {
     this.elDpsToggleBtn.addEventListener('click', () => {
       this.dpsCollapsed = !this.dpsCollapsed;
       this.elDpsBody.classList.toggle('hidden', this.dpsCollapsed);
-      this.elDpsToggleBtn.textContent = this.dpsCollapsed ? '展開' : '收起';
+      this.elDpsToggleBtn.textContent = this.dpsCollapsed ? '統計' : '收起';
+      document.getElementById('dps-panel')?.classList.toggle('collapsed', this.dpsCollapsed);
     });
     document.querySelectorAll('.dps-tab').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -668,7 +668,7 @@ export class HudController {
     ].filter((s) => s.count > 0).sort((a, b) => b.tierIndex - a.tierIndex || b.count - a.count);
 
     this.elSynergy.innerHTML = entries.length === 0
-      ? '<div class="syn-empty">布陣觸發神裔共鳴</div>'
+      ? ''
       : entries.map((s) => {
           const tierCls = s.count >= 4 ? 'tier-gold' : s.activeTier ? 'tier-bronze' : 'tier-inactive';
           const nextReq = s.count >= 2 ? 4 : 2;

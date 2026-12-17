@@ -3,13 +3,14 @@
  * 策略：核心靜態資源預快取 + Network-First（確保版本即時更新，離線時自動回退快取）
  */
 
-const CACHE_NAME = 'mythos-tactics-v32';
+const CACHE_NAME = 'mythos-tactics-v33';
 const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css',
   './manifest.webmanifest',
   './assets/icons/icon.svg',
+  './assets/arena/courtyard_arena.jpg',
   './assets/arena/sky_panorama.jpg',
   './assets/models/manifest.json',
   './src/main.js',

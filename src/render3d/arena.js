@@ -144,7 +144,9 @@ export class Arena3D {
 
     const theme = PANTHEON_THEMES.greek;
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.FogExp2(theme.fog, 0.011);
+    // 徹底關閉覆蓋棋盤嘅霧氣，防止 3D 英雄同地板發白似半透明鬼影
+    this.scene.fog = null;
+    this.scene.background = new THREE.Color(0x1d271c);
 
     const w = container.clientWidth || window.innerWidth;
     const h = container.clientHeight || window.innerHeight;
@@ -160,7 +162,7 @@ export class Arena3D {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.24;
+    this.renderer.toneMappingExposure = 1.02;
     container.appendChild(this.renderer.domElement);
 
     // 建立棚拍級 PBR 環境反射貼圖，令真 3D 英雄金甲、武器與棋盤浮雕呈現立體高光
@@ -221,7 +223,7 @@ export class Arena3D {
       composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       composer.setSize(w, h);
       composer.addPass(new RenderPass(this.scene, this.camera));
-      const bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.28, 0.55, 0.86);
+      const bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.18, 0.45, 0.96);
       composer.addPass(bloom);
       composer.addPass(new OutputPass());
       this.composer = composer;
@@ -275,10 +277,10 @@ export class Arena3D {
 
   _buildLights() {
     const theme = PANTHEON_THEMES[this.themeId];
-    this.hemiLight = new THREE.HemisphereLight(theme.ambient, 0x6e6259, 1.45);
+    this.hemiLight = new THREE.HemisphereLight(theme.ambient, 0x3b352a, 0.98);
     this.scene.add(this.hemiLight);
 
-    this.keyLight = new THREE.DirectionalLight(theme.key, 2.15);
+    this.keyLight = new THREE.DirectionalLight(theme.key, 1.85);
     this.keyLight.position.set(8, 17, 10);
     this.keyLight.castShadow = true;
     this.keyLight.shadow.mapSize.set(1024, 1024);
@@ -291,7 +293,7 @@ export class Arena3D {
     this.keyLight.shadow.camera.bottom = -d;
     this.scene.add(this.keyLight);
 
-    this.rimLight = new THREE.DirectionalLight(theme.rim, 1.05);
+    this.rimLight = new THREE.DirectionalLight(theme.rim, 0.72);
     this.rimLight.position.set(-10, 9, -11);
     this.scene.add(this.rimLight);
   }
@@ -302,91 +304,63 @@ export class Arena3D {
 
     this.stoneMat = new THREE.MeshStandardMaterial({
       color: theme.stone,
-      roughness: 0.52,
-      metalness: 0.16,
+      roughness: 0.62,
+      metalness: 0.12,
     });
     this.darkStoneMat = new THREE.MeshStandardMaterial({
-      color: 0x162136,
-      roughness: 0.58,
-      metalness: 0.28,
+      color: 0x262925,
+      roughness: 0.78,
+      metalness: 0.14,
     });
     this.platformMat = new THREE.MeshStandardMaterial({
-      map: getSanctuaryDeckTexture(theme.deck, theme.trim),
-      roughness: 0.44,
-      metalness: 0.16,
+      color: 0x2c3627,
+      roughness: 0.88,
+      metalness: 0.06,
     });
     this.trimMat = new THREE.MeshStandardMaterial({
       color: theme.trim,
       emissive: theme.trim,
-      emissiveIntensity: 0.34,
-      metalness: 0.86,
-      roughness: 0.22,
+      emissiveIntensity: 0.16,
+      metalness: 0.75,
+      roughness: 0.3,
     });
 
-    // 多層立體浮空神殿底座（星盤大理石主甲板＋2K AI 手繪神殿頂面＋雕花石沿＋浮空底岩）
-    const topDeck = new THREE.Mesh(new THREE.CylinderGeometry(9.05, 8.5, 0.72, 8), this.platformMat);
-    topDeck.position.y = -0.52;
-    topDeck.receiveShadow = true;
-    group.add(topDeck);
+    // 外圍無縫深苔石庭院底層（徹底消除白色虛空邊角，鋪滿全個鏡頭畫面）
+    const outerGround = new THREE.Mesh(new THREE.PlaneGeometry(76, 56), this.platformMat);
+    outerGround.rotation.x = -Math.PI / 2;
+    outerGround.position.set(0, -0.19, 0.5);
+    outerGround.receiveShadow = true;
+    group.add(outerGround);
 
-    // 貼上 AI 2K 手繪神殿大理石星盤頂面（八角精準對齊，各向異性過濾保持斜角清晰銳利）
+    // 主戰場：16:9 高對比度《金鏟鏟》級手繪神殿石磚草地庭院（24.2 × 13.6，完美貼合 6×6 棋盤與南側石沿備戰位）
     this.deckInlayMat = new THREE.MeshStandardMaterial({
-      color: theme.deckTint ?? 0xffffff,
+      color: 0xffffff,
       map: getSanctuaryDeckTexture(theme.deck, theme.trim),
-      roughness: 0.42,
-      metalness: 0.14,
+      roughness: 0.82,
+      metalness: 0.05,
     });
-    const deckInlay = new THREE.Mesh(new THREE.CircleGeometry(8.98, 8), this.deckInlayMat);
-    deckInlay.rotation.x = -Math.PI / 2;
-    deckInlay.rotation.z = Math.PI / 8;
-    deckInlay.position.y = -0.152;
-    deckInlay.receiveShadow = true;
-    group.add(deckInlay);
+    const courtyardPlane = new THREE.Mesh(new THREE.PlaneGeometry(24.2, 13.6), this.deckInlayMat);
+    courtyardPlane.rotation.x = -Math.PI / 2;
+    courtyardPlane.position.set(0, -0.15, 0.55);
+    courtyardPlane.receiveShadow = true;
+    group.add(courtyardPlane);
 
     const texLoader = new THREE.TextureLoader();
-    texLoader.load('./assets/arena/sanctuary_board.webp?v=1', (boardTex) => {
+    texLoader.load('./assets/arena/courtyard_arena.jpg?v=1', (boardTex) => {
       boardTex.colorSpace = THREE.SRGBColorSpace;
-      boardTex.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
+      boardTex.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
       this.deckInlayMat.map = boardTex;
       this.deckInlayMat.needsUpdate = true;
     });
 
-    const outerStep = new THREE.Mesh(new THREE.CylinderGeometry(9.45, 9.1, 0.28, 8), this.darkStoneMat);
-    outerStep.position.y = -0.78;
-    outerStep.receiveShadow = true;
-    group.add(outerStep);
-
-    const lowerRock = new THREE.Mesh(new THREE.ConeGeometry(8.1, 3.8, 8), new THREE.MeshStandardMaterial({
-      color: 0x111827,
-      roughness: 0.88,
-      metalness: 0.12,
-      flatShading: true,
-    }));
-    lowerRock.position.y = -2.8;
-    lowerRock.rotation.x = Math.PI;
-    group.add(lowerRock);
-
-    // 雙層圍繞舞台的精緻細鎏金邊框（徹底移除所有低模白柱、黃梯、四角大柱與兵卒圓錐，還原高級手繪大理石質感）
-    const trimRing = new THREE.Mesh(new THREE.TorusGeometry(9.02, 0.085, 10, 8), this.trimMat);
-    trimRing.rotation.x = Math.PI / 2;
-    trimRing.rotation.z = Math.PI / 8;
-    trimRing.position.y = -0.14;
-    group.add(trimRing);
-
-    const innerRim = new THREE.Mesh(new THREE.TorusGeometry(8.84, 0.032, 8, 8), this.trimMat);
-    innerRim.rotation.x = Math.PI / 2;
-    innerRim.rotation.z = Math.PI / 8;
-    innerRim.position.y = -0.135;
-    group.add(innerRim);
-
-    // 備戰期極細黃金中線（開戰自動完全隱形）
+    // 備戰期極細古金中線（開戰自動完全隱形）
     this.battleDividerMat = new THREE.MeshBasicMaterial({
       color: theme.trim,
       transparent: true,
-      opacity: 0.18,
+      opacity: 0.22,
       depthWrite: false,
     });
-    const battleDivider = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.012, 0.03), this.battleDividerMat);
+    const battleDivider = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.012, 0.03), this.battleDividerMat);
     battleDivider.position.set(0, -0.13, 0);
     group.add(battleDivider);
 
@@ -411,40 +385,53 @@ export class Arena3D {
   }
 
   /**
-   * 南側 8 座 3D 鎏金黑石備戰席（斜角石台＋金邊框，取代白方塊）
+   * 南側 8 座內嵌庭院石雕備戰圓印（徹底剷走原本 8 塊核突藍色正方塊，自然融入庭院南側石磚）
    */
   _buildBenchPedestals() {
-    const padGeo = new THREE.BoxGeometry(0.96, 0.16, 0.84);
-    const frameGeo = new THREE.BoxGeometry(1.02, 0.05, 0.9);
-    const inlayGeo = new THREE.PlaneGeometry(0.76, 0.64);
-    const inlayMat = new THREE.MeshStandardMaterial({
-      color: 0x223354,
-      emissive: 0x1e3a8a,
-      emissiveIntensity: 0.25,
-      roughness: 0.4,
-      metalness: 0.35,
+    const hitGeo = new THREE.CircleGeometry(0.5, 16);
+    const hitMat = new THREE.MeshBasicMaterial({
+      color: 0x000000,
+      transparent: true,
+      opacity: 0.001,
+      depthWrite: false,
+    });
+    const recessGeo = new THREE.CircleGeometry(0.46, 16);
+    const recessMat = new THREE.MeshStandardMaterial({
+      color: 0x2b2924,
+      roughness: 0.9,
+      metalness: 0.08,
+      transparent: true,
+      opacity: 0.55,
+    });
+    const ringGeo = new THREE.RingGeometry(0.43, 0.48, 20);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xd4af37,
+      transparent: true,
+      opacity: 0.45,
+      depthWrite: false,
+      side: THREE.DoubleSide,
     });
 
     for (let i = 0; i < 8; i += 1) {
       const x = (i - 3.5) * 1.15;
       const g = new THREE.Group();
-      g.position.set(x, -0.08, 5.45);
+      g.position.set(x, -0.135, 5.45);
 
-      const frame = new THREE.Mesh(frameGeo, this.trimMat);
-      frame.position.y = -0.05;
-      g.add(frame);
+      const recess = new THREE.Mesh(recessGeo, recessMat);
+      recess.rotation.x = -Math.PI / 2;
+      g.add(recess);
 
-      const pad = new THREE.Mesh(padGeo, this.darkStoneMat);
-      pad.receiveShadow = true;
-      pad.userData = { benchIndex: i };
-      g.add(pad);
-      this.benchMeshes.push(pad);
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.004;
+      g.add(ring);
 
-      const inlay = new THREE.Mesh(inlayGeo, inlayMat.clone());
-      inlay.rotation.x = -Math.PI / 2;
-      inlay.position.y = 0.085;
-      inlay.userData = { benchIndex: i };
-      g.add(inlay);
+      const hit = new THREE.Mesh(hitGeo, hitMat);
+      hit.rotation.x = -Math.PI / 2;
+      hit.position.y = 0.01;
+      hit.userData = { benchIndex: i };
+      g.add(hit);
+      this.benchMeshes.push(hit);
 
       this.scene.add(g);
     }
@@ -495,49 +482,27 @@ export class Arena3D {
   }
 
   _buildFloatingClouds() {
+    // 徹底移除漂浮白霧雲貼圖（防止遮白畫面），僅保留極微暖金日光微塵
     const theme = PANTHEON_THEMES[this.themeId];
-    const cloudTex = getPainterlyCloudTexture();
-    this.cloudMat = new THREE.SpriteMaterial({
-      map: cloudTex,
-      color: theme.cloud,
-      transparent: true,
-      opacity: 0.85,
-      depthWrite: false,
-    });
+    this.clouds = [];
+    this.cloudMat = null;
 
-    for (let i = 0; i < 16; i += 1) {
-      const g = new THREE.Group();
-      const angle = (Math.PI * 2 * i) / 16;
-      const radius = 13.5 + (i % 3) * 4.2;
-      const y = -1.6 - (i % 3) * 1.25;
-      g.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
-
-      const sp = new THREE.Sprite(this.cloudMat);
-      const scaleW = 7.5 + (i % 3) * 2.4;
-      sp.scale.set(scaleW, scaleW * 0.46, 1);
-      g.add(sp);
-
-      this.scene.add(g);
-      this.clouds.push({ group: g, angle, radius, y, speed: 0.016 + (i % 3) * 0.006 });
-    }
-
-    // 浮空神域金塵光點粒子（營造仙境景深氛圍）
-    const moteCount = 56;
+    const moteCount = 32;
     const motePos = new Float32Array(moteCount * 3);
     for (let i = 0; i < moteCount; i += 1) {
       const a = Math.random() * Math.PI * 2;
-      const r = 5.5 + Math.random() * 8.5;
+      const r = 4.5 + Math.random() * 8.0;
       motePos[i * 3] = Math.cos(a) * r;
-      motePos[i * 3 + 1] = 0.3 + Math.random() * 5.2;
+      motePos[i * 3 + 1] = 0.5 + Math.random() * 3.8;
       motePos[i * 3 + 2] = Math.sin(a) * r;
     }
     const moteGeo = new THREE.BufferGeometry();
     moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
     this.moteMat = new THREE.PointsMaterial({
       color: theme.trim,
-      size: 0.16,
+      size: 0.09,
       transparent: true,
-      opacity: 0.65,
+      opacity: 0.38,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -616,17 +581,13 @@ export class Arena3D {
     this.skyMat.needsUpdate = true;
     this._updateEnvironment(theme);
 
-    this.scene.fog.color.setHex(theme.fog);
+    if (this.scene.fog) this.scene.fog.color.setHex(theme.fog);
     this.hemiLight.color.setHex(theme.ambient);
     this.keyLight.color.setHex(theme.key);
     this.rimLight.color.setHex(theme.rim);
     this.trimMat.color.setHex(theme.trim);
     this.trimMat.emissive.setHex(theme.trim);
     this.stoneMat.color.setHex(theme.stone);
-    if (this.platformMat) {
-      this.platformMat.map = getSanctuaryDeckTexture(theme.deck, theme.trim);
-      this.platformMat.needsUpdate = true;
-    }
     if (this.deckInlayMat) {
       this.deckInlayMat.color.setHex(theme.deckTint ?? 0xffffff);
     }
@@ -854,9 +815,9 @@ export class Arena3D {
       this._baseCamPos.set(0, 14.2, 11.4);
       this._baseTarget.set(0, -0.2, 1.35);
     } else {
-      // 桌面／寬螢幕：經典自走棋黃金固定俯角
-      this._baseCamPos.set(0, 12.6, 10.6);
-      this._baseTarget.set(0, -0.2, 0.55);
+      // 桌面／寬螢幕：拉近鋪滿全個手繪神殿庭院，同真《金鏟鏟之戰》實機視角對齊
+      this._baseCamPos.set(0, 11.2, 8.9);
+      this._baseTarget.set(0, -0.15, 0.65);
     }
     this.camera.position.copy(this._baseCamPos);
     this.camera.lookAt(this._baseTarget);
