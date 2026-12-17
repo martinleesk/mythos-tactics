@@ -54,6 +54,7 @@ export function createInitialGameState({ rng = Math.random } = {}) {
     playerHp: 100,
     winStreak: 0,
     lossStreak: 0,
+    shopLocked: false,
     nextInstanceId: 1,
     bonusBoardCap: 0,
     interestCap: 5,
@@ -387,6 +388,32 @@ export function recallToBench(state, row, col) {
 /**
  * 回合結算經濟收入（基礎 5 幣 + 利息 + 連勝／連敗 + 勝場 +1 幣 + 自動 +2 經驗＋免費刷新商店）
  */
+export function getShopOddsForLevel(level = 1) {
+  const clamped = Math.max(1, Math.min(MAX_LEVEL, Number(level) || 1));
+  return SHOP_ODDS_BY_LEVEL[clamped];
+}
+
+export function toggleShopLock(state) {
+  state.shopLocked = !state.shopLocked;
+  return state.shopLocked;
+}
+
+/**
+ * 檢查購買多 1 隻 heroId 後可否觸發升星：
+ * - 回傳 3：買入即升 3★！
+ * - 回傳 2：買入即升 2★！
+ * - 回傳 1：場上／備戰席已有 1 隻（對子提示）
+ * - 回傳 0：尚未擁有
+ */
+export function getUpgradeHint(state, heroId) {
+  const star1 = getAllOwnedCopies(state, heroId, 1).length;
+  const star2 = getAllOwnedCopies(state, heroId, 2).length;
+  if (star2 >= 2 && star1 >= 2) return 3;
+  if (star1 >= 2) return 2;
+  if (star1 >= 1 || star2 >= 1) return 1;
+  return 0;
+}
+
 export function settleRoundEconomy(state, { won, rng = Math.random, freeRerollBonus = 0 } = {}) {
   const baseIncome = 5;
   const interest = calculateInterest(state.gold, state.interestCap ?? 5);
@@ -409,7 +436,12 @@ export function settleRoundEconomy(state, { won, rng = Math.random, freeRerollBo
     state.freeRerolls = (state.freeRerolls ?? 0) + freeRerollBonus;
   }
   addXp(state, 2);
-  state.shop = generateShopOffers(state.level, rng);
+  if (state.shopLocked) {
+    // 鎖定商店：本回合保留商店內容，過完一輪自動解鎖
+    state.shopLocked = false;
+  } else {
+    state.shop = generateShopOffers(state.level, rng);
+  }
 
   return {
     baseIncome,

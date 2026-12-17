@@ -40,6 +40,7 @@ import {
   shouldTriggerCarousel,
   stepCombatTick,
   TICK_SEC,
+  toggleShopLock,
 } from './engine/index.js';
 import { Arena3D, benchIndexToWorld, BOARD_COLS, BOARD_ROWS, hexToWorld } from './render3d/arena.js';
 import { lerpAngle } from './render3d/animController.js';
@@ -352,6 +353,17 @@ function refreshUI() {
       }
     }
   }
+  if (phase === 'prep' && selection?.source === 'board' && selection.unit) {
+    hud.showHeroInspector({
+      heroId: selection.unit.heroId,
+      star: selection.unit.star,
+      items: selection.unit.items ?? [],
+      side: 'player',
+    });
+  } else if (phase !== 'prep') {
+    hud.hideHeroInspector();
+  }
+
   arena.setSelectionState({
     selectedHexKey,
     highlightPlayerHalf: phase === 'prep' && (Boolean(selection) || Boolean(pendingEquip)),
@@ -777,6 +789,14 @@ const hud = new HudController({
     return combatSpeed;
   },
 
+  onToggleShopLock() {
+    if (phase !== 'prep') return;
+    const locked = toggleShopLock(state);
+    sfx.playPlace();
+    hud.showToast(locked ? '🔒 已鎖定商店，下回合保留當前 5 張英雄卡' : '🔓 已解鎖商店', 1600);
+    refreshUI();
+  },
+
   onSelectComp() {
     refreshUI();
   },
@@ -921,7 +941,20 @@ arena.bindDragAndTap({
     if (phase !== 'prep') return;
 
     if (!isPlayerSide) {
-      hud.showToast('請點擊己方（下方藍色）六角格布陣', 1600);
+      // 點擊敵方英雄可直接喺右側睇佢完整屬性與大招（同《金鏟鏟》偵察對手棋子一樣！）
+      const wave = getCurrentWave();
+      const enemyUnit = wave.units.find((u) => u.row === row && u.col === col);
+      if (enemyUnit) {
+        hud.showHeroInspector({
+          heroId: enemyUnit.heroId,
+          star: enemyUnit.star ?? 1,
+          items: enemyUnit.items ?? [],
+          side: 'enemy',
+        });
+        return;
+      }
+      hud.hideHeroInspector();
+      hud.showToast('請點擊己方（下方）六角格布陣', 1500);
       return;
     }
 
@@ -968,6 +1001,7 @@ arena.bindDragAndTap({
         sfx.playPlace();
         refreshUI();
       } else {
+        hud.hideHeroInspector();
         // 點擊空格時讓神域小靈獸跳躍走過去互動
         tactician.moveTo(hexToWorld(row, col));
       }
@@ -1036,7 +1070,18 @@ arena.bindDragAndTap({
       dragSellZone.textContent = `🗑 拖至此處出售 ${hero.name}（+${sellGold} 聖幣）`;
       dragSellZone.classList.remove('hidden', 'active');
     }
-    arena.setSelectionState({ highlightPlayerHalf: true });
+    if (phase === 'prep' && selection?.source === 'board' && selection.unit) {
+    hud.showHeroInspector({
+      heroId: selection.unit.heroId,
+      star: selection.unit.star,
+      items: selection.unit.items ?? [],
+      side: 'player',
+    });
+  } else if (phase !== 'prep') {
+    hud.hideHeroInspector();
+  }
+
+  arena.setSelectionState({ highlightPlayerHalf: true });
     return true;
   },
 
@@ -1048,7 +1093,18 @@ arena.bindDragAndTap({
     const hoveredHexKey = overHit?.type === 'hex' && overHit.isPlayerSide
       ? `${overHit.row},${overHit.col}`
       : null;
-    arena.setSelectionState({ hoveredHexKey, highlightPlayerHalf: true });
+    if (phase === 'prep' && selection?.source === 'board' && selection.unit) {
+    hud.showHeroInspector({
+      heroId: selection.unit.heroId,
+      star: selection.unit.star,
+      items: selection.unit.items ?? [],
+      side: 'player',
+    });
+  } else if (phase !== 'prep') {
+    hud.hideHeroInspector();
+  }
+
+  arena.setSelectionState({ hoveredHexKey, highlightPlayerHalf: true });
     if (dragSellZone) {
       dragSellZone.classList.toggle('active', isOverSellZone(clientY));
     }
