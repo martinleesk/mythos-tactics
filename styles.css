@@ -3242,3 +3242,197 @@ body.in-lobby #floating-layer {
   border: 1px solid rgba(232, 196, 104, 0.5);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.72);
 }
+
+
+/* =====================================================================
+   Cover Page 徹底去 AI 方框化 ＋ 書法豪氣字體（Ma Shan Zheng × Cinzel）
+   ===================================================================== */
+
+:root {
+  --font-brush: 'Ma Shan Zheng', 'Noto Sans TC', sans-serif;
+  --font-ui: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+body {
+  font-family: var(--font-ui);
+}
+
+.lobby-rank-card:empty,
+.lobby-tactician-bar:empty,
+.lobby-spotlight:empty {
+  display: none !important;
+}
+
+.lobby-container {
+  justify-content: space-between;
+  min-height: 100%;
+  padding: 28px 20px 24px;
+}
+
+/* 拿走 AI 黑底膠囊徽章，改為浮印燙金副標＋左右細金線 */
+.lobby-badge {
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #fce8b2 !important;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.92);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lobby-badge::before,
+.lobby-badge::after {
+  content: '';
+  width: 36px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #f5cf6e, transparent);
+}
+
+/* 主標題改用豪氣毛筆書法字體（Ma Shan Zheng）＋厚重墨影與熔金漸層 */
+.lobby-title {
+  font-family: var(--font-brush) !important;
+  font-size: clamp(54px, 9vw, 88px) !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.14em !important;
+  line-height: 1.05;
+  background: linear-gradient(180deg, #fff8d6 0%, #f5c956 48%, #c97d16 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 5px 0 rgba(30, 18, 4, 0.92)) drop-shadow(0 12px 24px rgba(0, 0, 0, 0.78));
+  margin: 6px 0 4px !important;
+}
+
+.lobby-subtitle {
+  font-family: 'Cinzel', Georgia, serif !important;
+  font-weight: 900;
+  font-size: 14px;
+  letter-spacing: 0.42em;
+  color: #fff3d1;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+}
+
+/* 徹底淘汰 AI 圓角大長方塊：改為商業手遊「雙尖菱切鎏金戰旗按鈕」 */
+.lobby-modes {
+  gap: 16px;
+  margin-top: auto;
+  max-width: 680px;
+}
+
+.lobby-mode-card {
+  border-radius: 0 !important;
+  clip-path: polygon(18px 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 18px 100%, 0 50%);
+  padding: 14px 32px !important;
+  border: none !important;
+  position: relative;
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.lobby-mode-card.primary {
+  background: linear-gradient(180deg, #fce28b 0%, #d89222 55%, #99550a 100%) !important;
+  color: #1f1203 !important;
+  filter: drop-shadow(0 8px 20px rgba(216, 146, 34, 0.55));
+}
+
+.lobby-mode-card.primary .mode-icon svg {
+  color: #2b1804 !important;
+}
+
+.lobby-mode-card.primary strong {
+  font-family: var(--font-brush);
+  font-size: 26px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  color: #1f1203;
+}
+
+.lobby-mode-card.primary small {
+  color: rgba(31, 18, 3, 0.82);
+  font-weight: 700;
+}
+
+.lobby-mode-card.secondary {
+  background: linear-gradient(180deg, rgba(28, 42, 68, 0.94) 0%, rgba(12, 19, 34, 0.96) 100%) !important;
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.65));
+}
+
+.lobby-mode-card.secondary strong {
+  font-family: var(--font-brush);
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  color: #fce8b2;
+}
+
+.lobby-mode-card:hover {
+  transform: translateY(-2px) scale(1.02);
+  filter: brightness(1.08) drop-shadow(0 10px 26px rgba(245, 201, 86, 0.45));
+}
+
+/* 底部 4 個次選單徹底去黑框 BOX：改為浮印鎏金圖文橫列（同 AAA 遊戲標題畫面） */
+.lobby-nav-row {
+  gap: 0 !important;
+  background: linear-gradient(90deg, transparent 0%, rgba(8, 12, 22, 0.68) 18%, rgba(8, 12, 22, 0.68) 82%, transparent 100%);
+  padding: 6px 22px;
+  border-top: 1px solid rgba(232, 196, 104, 0.35);
+  border-bottom: 1px solid rgba(232, 196, 104, 0.35);
+}
+
+.lobby-nav-row .btn {
+  background: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: #f3e6c4 !important;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 6px 16px !important;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+  position: relative;
+}
+
+.lobby-nav-row .btn:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 25%;
+  height: 50%;
+  width: 1px;
+  background: rgba(232, 196, 104, 0.38);
+}
+
+.lobby-nav-row .btn:hover {
+  color: #fde047 !important;
+  transform: none;
+}
+
+/* 排位與小靈獸選擇條去黑盒，自然浮於底部 */
+.lobby-rank-card {
+  background: linear-gradient(90deg, transparent, rgba(10, 15, 28, 0.72), transparent) !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.lobby-tactician-bar {
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.tactician-pill {
+  background: rgba(12, 18, 30, 0.62) !important;
+  border: 1px solid rgba(232, 196, 104, 0.4) !important;
+  border-radius: 999px !important;
+}
+
+.tactician-pill.active {
+  background: linear-gradient(180deg, #f5cf6e, #b7791f) !important;
+  color: #1c1204 !important;
+  border-color: #fef3c7 !important;
+}

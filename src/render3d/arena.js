@@ -4,10 +4,6 @@
  */
 
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import {
   createSkyGradientTexture,
   createStudioEnvTexture,
@@ -199,8 +195,6 @@ export class Arena3D {
     this.cinematicEnabled = true;
     this.cinematic = null;
     this.lobbyCameraMode = false;
-    this.composer = null;
-    this.bloomPass = null;
     this.skyPanoramaTex = null;
 
     this._buildSkyDome();
@@ -211,26 +205,9 @@ export class Arena3D {
     this._buildHexGrid();
     this._buildFloatingClouds();
     this._buildDistantSanctuaryVista();
-    this._initPostProcessing(w, h);
 
     this._onResize = () => this.resize();
     window.addEventListener('resize', this._onResize);
-  }
-
-  _initPostProcessing(w, h) {
-    try {
-      const composer = new EffectComposer(this.renderer);
-      composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      composer.setSize(w, h);
-      composer.addPass(new RenderPass(this.scene, this.camera));
-      const bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.18, 0.45, 0.96);
-      composer.addPass(bloom);
-      composer.addPass(new OutputPass());
-      this.composer = composer;
-      this.bloomPass = bloom;
-    } catch {
-      this.composer = null;
-    }
   }
 
   setLobbyCameraMode(enabled) {
@@ -960,11 +937,7 @@ export class Arena3D {
       v.ring.material.opacity = 0.68 + Math.sin(time * 3 + i) * 0.22;
     }
 
-    if (this.composer) {
-      this.composer.render();
-    } else {
-      this.renderer.render(this.scene, this.camera);
-    }
+    this.renderer.render(this.scene, this.camera);
   }
 
   resize() {
@@ -973,10 +946,6 @@ export class Arena3D {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
-    if (this.composer) {
-      this.composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      this.composer.setSize(w, h);
-    }
     this._applyFixedCamera(w, h);
   }
 }
