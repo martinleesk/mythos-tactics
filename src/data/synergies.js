@@ -1,46 +1,56 @@
 /**
- * 神裔共鳴資料表：4 大神話陣營 × 4 大職階
+ * 神裔共鳴資料表：5 大神話陣營 × 4 大職階（多層遞進專屬神力，收集越多英雄威力越高）
  */
 
 export const PANTHEON_SYNERGIES = Object.freeze({
   eastern: {
     id: 'eastern',
     name: '東方天庭',
+    powerSummary: '神兵增傷＋施法閃避',
     tiers: [
-      { count: 2, bonusAttackDamagePct: 0.15, castDodgeBonus: 0.15 },
-      { count: 4, bonusAttackDamagePct: 0.35, castDodgeBonus: 0.3 },
+      { count: 2, bonusAttackDamagePct: 0.15, castDodgeBonus: 0.15, desc: '普攻增傷 +15%，施法後閃避 +15%' },
+      { count: 3, bonusAttackDamagePct: 0.25, castDodgeBonus: 0.22, desc: '普攻增傷 +25%，施法後閃避 +22%' },
+      { count: 4, bonusAttackDamagePct: 0.4, castDodgeBonus: 0.34, desc: '普攻增傷 +40%，施法後閃避 +34%' },
     ],
   },
   greek: {
     id: 'greek',
     name: '奧林匹斯',
+    powerSummary: '開戰聖盾＋護盾增傷',
     tiers: [
-      { count: 2, startShieldPct: 0.16, shieldedDamagePct: 0.12 },
-      { count: 4, startShieldPct: 0.32, shieldedDamagePct: 0.25 },
+      { count: 2, startShieldPct: 0.16, shieldedDamagePct: 0.12, desc: '開戰獲得 16% 護盾，持盾傷害 +12%' },
+      { count: 3, startShieldPct: 0.24, shieldedDamagePct: 0.18, desc: '開戰獲得 24% 護盾，持盾傷害 +18%' },
+      { count: 4, startShieldPct: 0.36, shieldedDamagePct: 0.28, desc: '開戰獲得 36% 護盾，持盾傷害 +28%' },
     ],
   },
   norse: {
     id: 'norse',
     name: '阿斯嘉特',
+    powerSummary: '殘血狂暴＋全能吸血',
     tiers: [
-      { count: 2, maxMissingHpAsBonus: 0.35, lifestealPct: 0.12 },
-      { count: 4, maxMissingHpAsBonus: 0.7, lifestealPct: 0.25 },
+      { count: 2, maxMissingHpAsBonus: 0.35, lifestealPct: 0.12, desc: '損血最高增傷 +35%，吸血 +12%' },
+      { count: 3, maxMissingHpAsBonus: 0.52, lifestealPct: 0.18, desc: '損血最高增傷 +52%，吸血 +18%' },
+      { count: 4, maxMissingHpAsBonus: 0.75, lifestealPct: 0.28, desc: '損血最高增傷 +75%，吸血 +28%' },
     ],
   },
   egyptian: {
     id: 'egyptian',
     name: '太陽神殿',
+    powerSummary: '擊殺全隊回血＋烈陽灼燒',
     tiers: [
-      { count: 2, onKillTeamHeal: 80, burnOnAttack: 8 },
-      { count: 4, onKillTeamHeal: 180, burnOnAttack: 18 },
+      { count: 2, onKillTeamHeal: 80, burnOnAttack: 8, desc: '擊殺全隊回血 80，攻擊附帶灼燒 8' },
+      { count: 3, onKillTeamHeal: 130, burnOnAttack: 13, desc: '擊殺全隊回血 130，攻擊附帶灼燒 13' },
+      { count: 4, onKillTeamHeal: 210, burnOnAttack: 22, desc: '擊殺全隊回血 210，攻擊附帶灼燒 22' },
     ],
   },
   japanese: {
     id: 'japanese',
     name: '高天原',
+    powerSummary: '破甲穿透＋全隊技能增幅',
     tiers: [
-      { count: 2, armorPenPct: 0.22, teamSkillPowerPct: 0.16 },
-      { count: 4, armorPenPct: 0.45, teamSkillPowerPct: 0.36 },
+      { count: 2, armorPenPct: 0.22, teamSkillPowerPct: 0.16, desc: '破甲 22%，全隊技能傷害 +16%' },
+      { count: 3, armorPenPct: 0.34, teamSkillPowerPct: 0.26, desc: '破甲 34%，全隊技能傷害 +26%' },
+      { count: 4, armorPenPct: 0.5, teamSkillPowerPct: 0.42, desc: '破甲 50%，全隊技能傷害 +42%' },
     ],
   },
 });
@@ -49,33 +59,45 @@ export const ROLE_SYNERGIES = Object.freeze({
   guardian: {
     id: 'guardian',
     name: '神盾衛士',
+    powerSummary: '全隊金盾＋固定減傷',
     tiers: [
-      { count: 2, flatShield: 220, damageReductionPct: 0.12 },
-      { count: 4, flatShield: 500, damageReductionPct: 0.24 },
+      { count: 2, flatShield: 220, damageReductionPct: 0.12, desc: '全隊護盾 +220，減傷 +12%' },
+      { count: 4, flatShield: 500, damageReductionPct: 0.24, desc: '全隊護盾 +500，減傷 +24%' },
+      { count: 6, flatShield: 850, damageReductionPct: 0.36, desc: '全隊護盾 +850，減傷 +36%' },
+      { count: 8, flatShield: 1400, damageReductionPct: 0.5, desc: '神域不滅：全隊護盾 +1400，減傷 +50%' },
     ],
   },
   vanguard: {
     id: 'vanguard',
     name: '破陣戰士',
+    powerSummary: '物攻飆升＋無視護甲',
     tiers: [
-      { count: 2, atkPct: 0.18, armorPenPct: 0.2 },
-      { count: 4, atkPct: 0.38, armorPenPct: 0.4 },
+      { count: 2, atkPct: 0.18, armorPenPct: 0.2, desc: '攻擊 +18%，破甲 +20%' },
+      { count: 4, atkPct: 0.38, armorPenPct: 0.4, desc: '攻擊 +38%，破甲 +40%' },
+      { count: 6, atkPct: 0.65, armorPenPct: 0.6, desc: '攻擊 +65%，破甲 +60%' },
+      { count: 8, atkPct: 1.0, armorPenPct: 0.85, desc: '戰神降世：攻擊 +100%，破甲 +85%' },
     ],
   },
   oracle: {
     id: 'oracle',
     name: '雷霆神諭',
+    powerSummary: '極速回魔＋法傷爆發',
     tiers: [
-      { count: 2, manaPerSec: 6, skillPowerPct: 0.18 },
-      { count: 4, manaPerSec: 14, skillPowerPct: 0.4 },
+      { count: 2, manaPerSec: 6, skillPowerPct: 0.18, desc: '每秒回魔 +6，法傷 +18%' },
+      { count: 4, manaPerSec: 14, skillPowerPct: 0.4, desc: '每秒回魔 +14，法傷 +40%' },
+      { count: 6, manaPerSec: 24, skillPowerPct: 0.7, desc: '每秒回魔 +24，法傷 +70%' },
+      { count: 8, manaPerSec: 40, skillPowerPct: 1.15, desc: '神諭天降：每秒回魔 +40，法傷 +115%' },
     ],
   },
   marksman: {
     id: 'marksman',
     name: '神弓獵手',
+    powerSummary: '攻速狂飆＋致命暴擊',
     tiers: [
-      { count: 2, attackSpeedPct: 0.22, critChance: 0.15 },
-      { count: 4, attackSpeedPct: 0.48, critChance: 0.3 },
+      { count: 2, attackSpeedPct: 0.22, critChance: 0.15, desc: '攻速 +22%，暴擊率 +15%' },
+      { count: 4, attackSpeedPct: 0.48, critChance: 0.3, desc: '攻速 +48%，暴擊率 +30%' },
+      { count: 6, attackSpeedPct: 0.8, critChance: 0.5, desc: '攻速 +80%，暴擊率 +50%' },
+      { count: 8, attackSpeedPct: 1.25, critChance: 0.75, desc: '穿雲百步：攻速 +125%，暴擊率 +75%' },
     ],
   },
 });

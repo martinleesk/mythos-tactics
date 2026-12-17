@@ -14,6 +14,8 @@ const AI_PROFILES = Object.freeze([
   { id: 'ai_japanese', name: '高天原陰陽師', focusType: 'pantheon', focusValue: 'japanese' },
   { id: 'ai_vanguard', name: '破陣猛將',     focusType: 'role',     focusValue: 'vanguard' },
   { id: 'ai_oracle',   name: '星界神諭者',   focusType: 'role',     focusValue: 'oracle' },
+  { id: 'ai_sea',      name: '滄海神皇',     focusType: 'role',     focusValue: 'guardian' },
+  { id: 'ai_shadow',   name: '冥界裁決者',   focusType: 'role',     focusValue: 'marksman' },
 ]);
 
 const ENEMY_HEX_SLOTS = Object.freeze([
