@@ -1624,3 +1624,124 @@ body.in-lobby #floating-layer {
   border-radius: 6px;
   object-fit: cover;
 }
+
+/* === Sprint 1：神域小靈獸選擇列 ＋ 諸神祭壇選秀轉盤橫幅 === */
+.lobby-tactician-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(10, 16, 30, 0.78);
+  border: 1px solid rgba(245, 196, 81, 0.4);
+}
+
+.tactician-label {
+  font-size: 12px;
+  color: #cbd5e1;
+  font-weight: 700;
+}
+
+.tactician-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.85);
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tactician-pill.active {
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #1c1003;
+  border-color: #fef9c3;
+}
+
+.carousel-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 50;
+  width: min(760px, calc(100vw - 24px));
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(16, 24, 46, 0.94) 0%, rgba(9, 14, 28, 0.96) 100%);
+  border: 2px solid #facc15;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.carousel-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.carousel-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #fef08a;
+}
+
+.carousel-timer {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.25);
+  border: 1px solid #f87171;
+  color: #fecaca;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.carousel-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+  gap: 6px;
+}
+
+.carousel-chip {
+  padding: 5px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  background: rgba(15, 23, 42, 0.9);
+  color: #f8fafc;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.carousel-chip:hover {
+  transform: translateY(-2px);
+  border-color: #fde047;
+}
+
+.carousel-chip img {
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.carousel-chip-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  font-size: 11px;
+}
+
+.carousel-chip-meta small {
+  color: #fde047;
+  font-size: 10px;
+}

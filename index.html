@@ -55,6 +55,8 @@
         <button id="lobby-guide-btn" class="btn btn-secondary" type="button">📖 玩法與神系羈絆</button>
         <button id="lobby-bgm-btn" class="btn btn-secondary" type="button">🎵 音樂開關</button>
       </div>
+
+      <div id="lobby-tactician-bar" class="lobby-tactician-bar" aria-label="選擇神域小靈獸化身"></div>
     </div>
   </section>
 
@@ -165,6 +167,15 @@
 
   <!-- 拖曳出售區域（拖動 3D 英雄時自動顯示） -->
   <div id="drag-sell-zone" class="drag-sell-zone hidden">🗑 拖至此處出售英雄</div>
+
+  <!-- 諸神祭壇選秀轉盤橫幅（開局及第 4、7 關自動開啟） -->
+  <div id="carousel-banner" class="carousel-banner hidden" role="dialog" aria-label="諸神祭壇選秀">
+    <div class="carousel-title-row">
+      <span class="carousel-title">✨ 諸神祭壇選秀 — 點擊旋轉 3D 神祇或下方捷徑搶奪「英雄＋神材」</span>
+      <span id="carousel-timer" class="carousel-timer">15s</span>
+    </div>
+    <div id="carousel-chips" class="carousel-chips"></div>
+  </div>
 
   <!-- 3 步驟新手引導彈窗 -->
   <div id="guide-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="guide-title">

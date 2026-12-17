@@ -14,12 +14,14 @@ import {
   buyXp,
   calculateInterest,
   calculateSynergies,
+  claimCarouselOffer,
   createCombatSession,
   createInitialGameState,
   createTournamentState,
   deployFromBench,
   equipRelicToUnit,
   forgeRelic,
+  generateCarouselOffers,
   getCombatResult,
   getTournamentOpponent,
   getTournamentStandings,
@@ -32,13 +34,16 @@ import {
   sellUnit,
   settleRoundEconomy,
   shouldTriggerBlessing,
+  shouldTriggerCarousel,
   stepCombatTick,
   TICK_SEC,
 } from './engine/index.js';
 import { Arena3D, benchIndexToWorld, hexToWorld } from './render3d/arena.js';
 import { lerpAngle } from './render3d/animController.js';
+import { Carousel3D } from './render3d/carousel.js';
 import { createHeroMesh, disposeHeroMesh, setHeroHitFlash } from './render3d/heroFactory.js';
 import { heroModelLoader } from './render3d/modelLoader.js';
+import { Tactician3D } from './render3d/tactician.js';
 import { VfxManager } from './render3d/vfx.js';
 import { HudController } from './ui/hud.js';
 import { LobbyController } from './ui/lobby.js';
@@ -54,6 +59,13 @@ import { sfx } from './audio/sfx.js';
 const container = document.getElementById('canvas-container');
 const arena = new Arena3D(container);
 const vfx = new VfxManager(arena.scene);
+const tactician = new Tactician3D(arena.scene, localStorage.getItem('mythos_tactician') || 'jade_dragon');
+const carousel3d = new Carousel3D(arena.scene);
+const carouselBannerEl = document.getElementById('carousel-banner');
+const carouselChipsEl = document.getElementById('carousel-chips');
+const carouselTimerEl = document.getElementById('carousel-timer');
+
+let carouselState = null; // { offers, remainingSec, claiming }
 
 let state = null;
 let gameMode = 'trial'; // 'trial' | 'tournament'
@@ -287,7 +299,79 @@ function refreshUI() {
     highlightPlayerHalf: phase === 'prep' && Boolean(selection),
   });
   arena.setInterestCount(calculateInterest(state.gold, state.interestCap ?? 5));
-  arena.setCombatVisualMode(phase === 'combat');
+  arena.setCombatVisualMode(phase === 'combat' || phase === 'carousel');
+  tactician.setWinStreak(state.winStreak ?? 0);
+}
+
+function closeCarouselUI() {
+  carousel3d.close();
+  carouselState = null;
+  carouselBannerEl?.classList.add('hidden');
+}
+
+function handleClaimCarouselOffer(offer) {
+  if (!carouselState || carouselState.claiming || !offer) return;
+  carouselState.claiming = true;
+
+  const slotWorld = carousel3d.getSlotWorldPos(offer.slotIndex);
+  tactician.moveTo(slotWorld);
+  tactician.triggerCelebrate();
+  vfx.spawnStarUpPillar(slotWorld, 3);
+  sfx.playStarUp();
+
+  const res = claimCarouselOffer(state, offer);
+  if (res.ok) {
+    recordHeroUnlocked(offer.heroId);
+    hud.showToast(
+      `✨ 選秀搶奪成功！獲得【${offer.heroName}】＋神材【${offer.materialIcon}${offer.materialName}】`,
+      2600
+    );
+  }
+
+  setTimeout(() => {
+    closeCarouselUI();
+    tactician.returnHome();
+    phase = 'prep';
+    rebuildPrepVisuals();
+    refreshUI();
+  }, 550);
+}
+
+function maybeTriggerCarouselDraft() {
+  if (!state) return false;
+  if (!Array.isArray(state.triggeredCarouselStages)) state.triggeredCarouselStages = [];
+  if (!shouldTriggerCarousel(state.round, state.triggeredCarouselStages)) return false;
+
+  state.triggeredCarouselStages.push(state.round);
+  const offers = generateCarouselOffers(state.round);
+  phase = 'carousel';
+  selection = null;
+  clearUnitVisuals();
+  spawnBench3DVisuals();
+  carousel3d.open(offers, buildHeroWithOptionalGlb);
+  carouselState = { offers, remainingSec: 15, claiming: false };
+
+  if (carouselChipsEl) {
+    carouselChipsEl.innerHTML = '';
+    for (const offer of offers) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'carousel-chip';
+      btn.innerHTML = `
+        <img src="./assets/portraits/${offer.heroId}.jpg" alt="${offer.heroName}" />
+        <div class="carousel-chip-meta">
+          <strong>${offer.heroName}</strong>
+          <small>${offer.materialIcon} ${offer.materialName}</small>
+        </div>
+      `;
+      btn.addEventListener('click', () => handleClaimCarouselOffer(offer));
+      carouselChipsEl.appendChild(btn);
+    }
+  }
+  if (carouselTimerEl) carouselTimerEl.textContent = '15s';
+  carouselBannerEl?.classList.remove('hidden');
+  refreshUI();
+  return true;
 }
 
 function maybeTriggerOracleBlessing() {
@@ -307,10 +391,12 @@ function maybeTriggerOracleBlessing() {
   });
 }
 
-function startNewMatch() {
+function startNewMatch({ triggerCarousel = false } = {}) {
   vfx.clearAll();
+  closeCarouselUI();
   state = createInitialGameState();
   state.level = 2; // 首關直接支援 2 名英雄上場，加速爽感
+  state.triggeredCarouselStages = [];
   // 開局贈送 1 件基礎神材，方便玩家提早體驗神器鍛造
   grantRandomMaterial(state);
   altars = generateSymmetricAltars({ count: 2 });
@@ -320,8 +406,13 @@ function startNewMatch() {
   combatSession = null;
   lastCombatSummary = [];
   tournament = gameMode === 'tournament' ? createTournamentState() : null;
+  tactician.returnHome();
 
   arena.setAltars(altars);
+  if (triggerCarousel && maybeTriggerCarouselDraft()) {
+    hud.renderDpsMeter([]);
+    return;
+  }
   rebuildPrepVisuals();
   refreshUI();
   hud.renderDpsMeter([]);
@@ -373,8 +464,25 @@ function finishCombatRound() {
 
   if (won) {
     sfx.playVictory();
+    tactician.triggerCelebrate();
+    // 獲勝時小靈獸向敵方發射璀璨神光扣血衝擊波
+    vfx.spawnAttack({
+      from: tactician.getPosition(),
+      to: new THREE.Vector3(0, 0.5, -5.2),
+      ranged: true,
+      crit: true,
+      heroId: 'sun_wukong',
+    });
   } else {
     sfx.playDefeat();
+    tactician.triggerHurt();
+    vfx.spawnAttack({
+      from: new THREE.Vector3(0, 0.8, -5.2),
+      to: tactician.getPosition(),
+      ranged: true,
+      crit: true,
+      heroId: 'orochi',
+    });
   }
 
   if (gameMode === 'tournament' && tournament) {
@@ -437,6 +545,15 @@ function finishCombatRound() {
   phase = 'prep';
   combatSession = null;
   sfx.setBgmMode('prep');
+
+  if (maybeTriggerCarouselDraft()) {
+    hud.showToast(
+      `✨ 進入第 ${state.round} 關「諸神祭壇選秀」！點擊中央旋轉神祇搶先招募`,
+      2800
+    );
+    return;
+  }
+
   rebuildPrepVisuals();
   refreshUI();
 
@@ -658,6 +775,24 @@ function isOverSellZone(clientY) {
 }
 
 arena.bindDragAndTap({
+  onTapGround({ raycaster, groundPos }) {
+    if (phase === 'carousel' && carouselState && !carouselState.claiming) {
+      const picked = carousel3d.pickOffer(raycaster);
+      if (picked) {
+        handleClaimCarouselOffer(picked);
+        return true;
+      }
+      if (groundPos) tactician.moveTo(groundPos);
+      return true;
+    }
+    // 非布陣選取狀態點擊棋盤空地／場邊，小靈獸即刻跳躍行過去
+    if (!selection && groundPos && (phase === 'prep' || phase === 'combat')) {
+      const overBoard = arena._raycastBoardOrBench(0, 0); // only move on empty click fallback below
+      void overBoard;
+    }
+    return false;
+  },
+
   onTapBench(benchIndex) {
     if (phase !== 'prep') return;
     const unit = state.bench[benchIndex];
@@ -698,6 +833,9 @@ arena.bindDragAndTap({
         selection = { source: 'board', row, col, unit: clickedUnit };
         sfx.playPlace();
         refreshUI();
+      } else {
+        // 點擊空格時讓神域小靈獸跳躍走過去互動
+        tactician.moveTo(hexToWorld(row, col));
       }
       return;
     }
@@ -1134,6 +1272,17 @@ function animate() {
   }
 
   vfx.update(dt);
+  tactician.update(rawDt, totalTime);
+  if (phase === 'carousel' && carouselState) {
+    carousel3d.update(rawDt, totalTime);
+    if (!carouselState.claiming) {
+      carouselState.remainingSec = Math.max(0, carouselState.remainingSec - rawDt);
+      if (carouselTimerEl) carouselTimerEl.textContent = `${Math.ceil(carouselState.remainingSec)}s`;
+      if (carouselState.remainingSec <= 0) {
+        handleClaimCarouselOffer(carouselState.offers[0]);
+      }
+    }
+  }
   arena.update(dt, totalTime);
 
   // 更新 2D 浮動血條投影位置
@@ -1166,9 +1315,13 @@ function animate() {
 const lobby = new LobbyController({
   onStartMode(mode) {
     gameMode = mode;
-    startNewMatch();
+    startNewMatch({ triggerCarousel: true });
+  },
+  onSelectTactician(tacticianId) {
+    tactician.setTactician(tacticianId);
   },
   onReturnLobby() {
+    closeCarouselUI();
     selection = null;
     phase = 'prep';
     combatSession = null;
