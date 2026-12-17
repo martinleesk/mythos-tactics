@@ -317,8 +317,25 @@ function rebuildCombatVisuals() {
   }
 }
 
+function buildTrialStandings() {
+  const playerName = typeof lobby !== 'undefined' && lobby?.getPlayerName ? lobby.getPlayerName() : '你（弈師）';
+  const r = state?.round ?? 1;
+  const rivals = [
+    { id: 'ai_eastern', name: '天庭劍尊', hp: Math.max(0, 100 - Math.max(0, r - 2) * 9) },
+    { id: 'ai_greek', name: '奧林匹斯智者', hp: Math.max(0, 100 - Math.max(0, r - 1) * 11) },
+    { id: 'ai_norse', name: '阿斯嘉特狂戰', hp: Math.max(0, 100 - Math.max(0, r - 2) * 10) },
+    { id: 'ai_egyptian', name: '太陽大祭司', hp: Math.max(0, 100 - Math.max(0, r - 3) * 8) },
+    { id: 'ai_japanese', name: '高天原陰陽師', hp: Math.max(0, 100 - Math.max(0, r - 1) * 12) },
+    { id: 'ai_vanguard', name: '破陣猛將', hp: Math.max(0, 100 - Math.max(0, r - 2) * 13) },
+    { id: 'ai_oracle', name: '星界神諭者', hp: Math.max(0, 100 - Math.max(0, r - 3) * 9) },
+  ].map((p) => ({ ...p, alive: p.hp > 0, isHuman: false }));
+  const human = { id: 'human', name: playerName, hp: state?.playerHp ?? 100, alive: (state?.playerHp ?? 100) > 0, isHuman: true };
+  return [human, ...rivals].sort((a, b) => b.hp - a.hp);
+}
+
 function refreshUI() {
   const synergies = calculateSynergies(state.board);
+  const currentWave = getCurrentWave();
   hud.renderState({
     state,
     phase,
@@ -328,11 +345,14 @@ function refreshUI() {
     selection,
     mode: gameMode,
     pendingEquip,
+    wave: currentWave,
   });
   hud.renderTournament({
-    visible: gameMode === 'tournament' && Boolean(tournament),
-    standings: tournament ? getTournamentStandings(tournament) : [],
-    opponentId: tournament?.currentOpponentId ?? null,
+    visible: true,
+    standings: gameMode === 'tournament' && tournament
+      ? getTournamentStandings(tournament)
+      : buildTrialStandings(),
+    opponentId: gameMode === 'tournament' ? (tournament?.currentOpponentId ?? null) : null,
     spectatingId: spectatingAiId,
   });
 
@@ -641,6 +661,7 @@ function finishCombatRound() {
       const isChamp = tRes.humanPlacement === 1;
       recordRunResult({ stage: state.round, cleared: isChamp });
       refreshUI();
+      if (isChamp) vfx.spawnVictoryFireworks(0xfacc15);
       lobby.renderEndgameSummary({
         board: state.board,
         combatSummary: lastCombatSummary,
@@ -649,9 +670,15 @@ function finishCombatRound() {
         stage: state.round,
         placement: tRes.humanPlacement,
       });
-      hud.showEndgame({
+      lobby.playWinnerMoment({
         victory: isChamp,
-        stage: `第 ${tRes.humanPlacement ?? '?'} 名（共 ${state.round} 回合）`,
+        board: state.board,
+        combatSummary: lastCombatSummary,
+        stage: state.round,
+        onComplete: () => hud.showEndgame({
+          victory: isChamp,
+          stage: `第 ${tRes.humanPlacement ?? '?'} 名（共 ${state.round} 回合）`,
+        }),
       });
       return;
     }
@@ -671,7 +698,13 @@ function finishCombatRound() {
         victory: false,
         stage: state.round,
       });
-      hud.showEndgame({ victory: false, stage: state.round });
+      lobby.playWinnerMoment({
+        victory: false,
+        board: state.board,
+        combatSummary: lastCombatSummary,
+        stage: state.round,
+        onComplete: () => hud.showEndgame({ victory: false, stage: state.round }),
+      });
       return;
     }
 
@@ -679,6 +712,7 @@ function finishCombatRound() {
       phase = 'ended';
       recordRunResult({ stage: WAVES.length, cleared: true });
       refreshUI();
+      vfx.spawnVictoryFireworks(0xfacc15);
       lobby.renderEndgameSummary({
         board: state.board,
         combatSummary: lastCombatSummary,
@@ -686,7 +720,13 @@ function finishCombatRound() {
         victory: true,
         stage: WAVES.length,
       });
-      hud.showEndgame({ victory: true, stage: WAVES.length });
+      lobby.playWinnerMoment({
+        victory: true,
+        board: state.board,
+        combatSummary: lastCombatSummary,
+        stage: WAVES.length,
+        onComplete: () => hud.showEndgame({ victory: true, stage: WAVES.length }),
+      });
       return;
     }
   }
@@ -695,6 +735,11 @@ function finishCombatRound() {
   if (clearedWave.dropMaterial) {
     const mat = grantRandomMaterial(state);
     dropMsg = ` · 掉落神材【${mat.icon}${mat.name}】`;
+  }
+  let pveBonusMsg = '';
+  if (won && clearedWave.isPve && clearedWave.bonusGold) {
+    state.gold += clearedWave.bonusGold;
+    pveBonusMsg = ` · 野怪賞金 +${clearedWave.bonusGold}`;
   }
 
   const blessingMods = aggregateBlessingModifiers(state.blessings);
@@ -721,8 +766,12 @@ function finishCombatRound() {
   if (won) {
     const streak = state.winStreak ?? 0;
     hud.showBattleBanner(
-      streak >= 2 ? `${streak} 連勝勢不可擋` : '戰鬥勝利',
-      `+${income.totalIncome} 聖幣（含息 +${income.interest}）${dropMsg}`,
+      clearedWave.isPve
+        ? `野怪討伐成功 · ${clearedWave.roundCode}`
+        : streak >= 2
+          ? `${streak} 連勝勢不可擋`
+          : '戰鬥勝利',
+      `+${income.totalIncome} 聖幣（含息 +${income.interest}）${pveBonusMsg}${dropMsg}`,
       'win',
       1350
     );

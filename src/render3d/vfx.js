@@ -269,18 +269,66 @@ export class VfxManager {
     const color = HERO_ATTACK_COLOR[heroId] ?? PANTHEON_VFX_COLOR[pantheon] ?? 0xfacc15;
     const targets = targetPositions.length > 0 ? targetPositions : [casterPos];
 
-    // 1. 施法者腳下神格法陣爆發
-    const novaGeo = new THREE.RingGeometry(0.32, 1.65, 20);
-    const novaMat = makeAddMat(color, 0.92, { side: THREE.DoubleSide });
-    const nova = new THREE.Mesh(novaGeo, novaMat);
-    nova.position.copy(casterPos).add(new THREE.Vector3(0, 0.15, 0));
-    nova.rotation.x = -Math.PI / 2;
-    this._register(nova, 0.68, (p) => {
-      nova.scale.setScalar(0.5 + p * 2.2);
-      novaMat.opacity = 1 - p;
+    // 1. 施法者腳下超大型雙層旋轉神話法陣＋通天神光柱（從俯角清晰震撼可見！）
+    const sigilGroup = new THREE.Group();
+    const outerRing = new THREE.Mesh(
+      new THREE.RingGeometry(1.55, 2.25, 28),
+      makeAddMat(color, 0.92, { side: THREE.DoubleSide })
+    );
+    outerRing.rotation.x = -Math.PI / 2;
+    const innerRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.65, 1.05, 6),
+      makeAddMat(0xffffff, 0.9, { side: THREE.DoubleSide })
+    );
+    innerRing.rotation.x = -Math.PI / 2;
+    innerRing.position.y = 0.03;
+    const castBeam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.65, 1.05, 6.2, 14, 1, true),
+      makeAddMat(color, 0.52, { side: THREE.DoubleSide })
+    );
+    castBeam.position.y = 3.1;
+    sigilGroup.add(outerRing, innerRing, castBeam);
+    sigilGroup.position.set(casterPos.x, 0.12, casterPos.z);
+
+    this._register(sigilGroup, 1.05, (p) => {
+      outerRing.rotation.z += 0.08;
+      innerRing.rotation.z -= 0.14;
+      const expand = 0.65 + Math.sin(Math.min(1, p * 1.4) * Math.PI * 0.5) * 0.85;
+      outerRing.scale.setScalar(expand);
+      innerRing.scale.setScalar(0.75 + p * 0.65);
+      outerRing.material.opacity = (1 - p) * 0.92;
+      innerRing.material.opacity = (1 - p) * 0.9;
+      castBeam.scale.set(1 + p * 0.45, 1, 1 + p * 0.45);
+      castBeam.material.opacity = Math.max(0, (1 - p * 1.25) * 0.52);
     });
 
-    // 2. 16 英雄專屬大招視覺演出
+    // 2. 每個受擊目標爆出強烈範圍衝擊波＋元素能量柱＋20 顆高亮度火花（令每次開大都有極強視覺衝擊）
+    for (const pos of targets) {
+      const impactRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.35, 1.95, 24),
+        makeAddMat(color, 0.95, { side: THREE.DoubleSide })
+      );
+      impactRing.rotation.x = -Math.PI / 2;
+      impactRing.position.set(pos.x, 0.16, pos.z);
+      this._register(impactRing, 0.88, (p) => {
+        impactRing.scale.setScalar(0.45 + p * 1.75);
+        impactRing.material.opacity = (1 - p) * 0.95;
+      });
+
+      const burstSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.95, 14, 12),
+        makeAddMat(color, 0.72)
+      );
+      burstSphere.position.set(pos.x, 0.95, pos.z);
+      this._register(burstSphere, 0.65, (p) => {
+        burstSphere.scale.setScalar(0.4 + p * 1.9);
+        burstSphere.material.opacity = (1 - p) * 0.72;
+      });
+
+      this.spawnSparks(pos, { color, count: 22, speed: 4.8, duration: 0.75, size: 0.14 });
+    }
+
+    // 3. 16 英雄專屬大招視覺演出
     if (heroId === 'sun_wukong') {
       // 齊天巨型金箍棒天降重擊
       for (const pos of targets) {
@@ -514,6 +562,29 @@ export class VfxManager {
           });
           onImpact?.();
         }
+      });
+    }
+  }
+
+  /**
+   * 勝者史詩慶典煙火光柱（Winner Moment 期間喺 3D 戰場四處綻放）
+   */
+  spawnVictoryFireworks(accentHex = 0xfacc15) {
+    const spots = [
+      new THREE.Vector3(-4.2, 0, -2.5),
+      new THREE.Vector3(4.2, 0, -2.5),
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(-3.2, 0, 2.6),
+      new THREE.Vector3(3.2, 0, 2.6),
+    ];
+    for (const pos of spots) {
+      this.spawnStarUpPillar(pos, 3);
+      this.spawnSparks(pos.clone().add(new THREE.Vector3(0, 1.4, 0)), {
+        color: accentHex,
+        count: 26,
+        speed: 5.5,
+        duration: 1.15,
+        size: 0.15,
       });
     }
   }
