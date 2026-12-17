@@ -2910,3 +2910,144 @@ body.in-lobby #floating-layer {
   display: flex;
   align-items: center;
 }
+
+
+/* =====================================================================
+   階段 C：超越《金鏟鏟》戰鬥演出（彈跳暴擊飄字 · 大招側面史詩立繪切入 Cut-in）
+   ===================================================================== */
+
+.floating-callout.dmg {
+  font-size: 13px;
+  font-weight: 800;
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.95), 0 0 2px #000;
+  animation: dmgPop 0.68s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.floating-callout.crit {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 21px;
+  font-weight: 900;
+  color: #fde047;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 12px rgba(249, 115, 22, 0.95), 0 2px 4px rgba(0, 0, 0, 0.98);
+  animation: critPop 0.92s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.floating-callout.skill {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #fef08a;
+  background: linear-gradient(90deg, rgba(15, 20, 34, 0.86), rgba(45, 32, 12, 0.88));
+  border: 1px solid rgba(250, 204, 21, 0.65);
+  padding: 2px 9px;
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+}
+
+@keyframes dmgPop {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.75); }
+  22% { opacity: 1; transform: translate(-50%, -10px) scale(1.12); }
+  100% { opacity: 0; transform: translate(-50%, -32px) scale(0.95); }
+}
+
+@keyframes critPop {
+  0% { opacity: 0; transform: translate(-50%, 8px) scale(0.6); }
+  20% { opacity: 1; transform: translate(-50%, -14px) scale(1.42); }
+  45% { opacity: 1; transform: translate(-50%, -22px) scale(1.1); }
+  100% { opacity: 0; transform: translate(-50%, -44px) scale(0.95); }
+}
+
+/* 大招側面史詩立繪切入（Cut-in） */
+.ult-cutin {
+  position: fixed;
+  top: 24%;
+  z-index: 42;
+  pointer-events: none;
+  width: min(330px, 78vw);
+}
+
+.ult-cutin.side-player {
+  left: 0;
+  animation: cutinLeft 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ult-cutin.side-enemy {
+  right: 0;
+  animation: cutinRight 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ult-cutin-slash {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 18px 8px 12px;
+  background: linear-gradient(95deg, rgba(10, 14, 26, 0.96) 0%, rgba(28, 38, 66, 0.92) 72%, rgba(28, 38, 66, 0) 100%);
+  border-top: 2px solid var(--cutin-accent, #facc15);
+  border-bottom: 2px solid var(--cutin-accent, #facc15);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
+  clip-path: polygon(0 0, 94% 0, 100% 100%, 0 100%);
+}
+
+.ult-cutin.side-enemy .ult-cutin-slash {
+  flex-direction: row-reverse;
+  background: linear-gradient(265deg, rgba(24, 10, 18, 0.96) 0%, rgba(72, 18, 38, 0.92) 72%, rgba(72, 18, 38, 0) 100%);
+  clip-path: polygon(6% 0, 100% 0, 100% 100%, 0 100%);
+  padding: 8px 12px 8px 18px;
+}
+
+.ult-cutin.pan-eastern { --cutin-accent: #fb7185; }
+.ult-cutin.pan-greek { --cutin-accent: #60a5fa; }
+.ult-cutin.pan-norse { --cutin-accent: #38bdf8; }
+.ult-cutin.pan-egyptian { --cutin-accent: #facc15; }
+.ult-cutin.pan-japanese { --cutin-accent: #f472b6; }
+
+.ult-cutin-portrait {
+  width: 64px;
+  height: 64px;
+  border-radius: 6px;
+  object-fit: cover;
+  object-position: center 20%;
+  border: 2px solid var(--cutin-accent, #facc15);
+  box-shadow: 0 0 16px var(--cutin-accent, #facc15);
+  flex-shrink: 0;
+}
+
+.ult-cutin-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ult-cutin-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--cutin-accent, #facc15);
+  letter-spacing: 0.1em;
+}
+
+.ult-cutin-skill {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 900;
+  color: #fffbeb;
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+}
+
+@keyframes cutinLeft {
+  0% { opacity: 0; transform: translateX(-110%) skewX(-8deg); }
+  16% { opacity: 1; transform: translateX(0) skewX(-4deg); }
+  78% { opacity: 1; transform: translateX(8px) skewX(-4deg); }
+  100% { opacity: 0; transform: translateX(-30%) skewX(-8deg); }
+}
+
+@keyframes cutinRight {
+  0% { opacity: 0; transform: translateX(110%) skewX(8deg); }
+  16% { opacity: 1; transform: translateX(0) skewX(4deg); }
+  78% { opacity: 1; transform: translateX(-8px) skewX(4deg); }
+  100% { opacity: 0; transform: translateX(30%) skewX(8deg); }
+}

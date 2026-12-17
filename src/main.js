@@ -417,9 +417,9 @@ function triggerStarUpCelebration(upgrades, prePositions = []) {
     });
     if (up.newStar >= 3) {
       arena.triggerCinematicFocus(anchorPos, 1.45);
-      hud.showBattleBanner(`👑 傳說降臨！${hero.name} Ⅲ★★★`, '三合一神格圓滿升階', 'gold', 1750);
+      hud.showBattleBanner(`傳說降臨 · ${hero.name} III`, '三合一神格圓滿升階', 'gold', 1750);
     } else {
-      hud.showBattleBanner(`✨ ${hero.name} 進階 ${up.newStar}★！`, '三合一神魂匯聚爆發', 'gold', 1250);
+      hud.showBattleBanner(`${hero.name} 進階 ${up.newStar}★`, '三合一神魂匯聚爆發', 'gold', 1250);
     }
     hud.showToast(`✨ 神格升階！${hero.name} 進階至 ${up.newStar}★！`, 2400);
   }
@@ -568,14 +568,24 @@ function handleStartBattle() {
   refreshUI();
   hud.renderDpsMeter(combatSession.allUnits);
 
+  // 階段 C：4 神系羈絆開戰觸發「神域領域降臨」——整座 3D 天空與光影實時切換至該神系領域
+  const activeSynergies = calculateSynergies(state.board);
+  const domainEntry = Object.entries(activeSynergies.pantheons).find(([, s]) => s.count >= 4);
+
   // 巨型首領開戰時觸發動態運鏡特寫與史詩橫幅
   const bossUnit = combatSession.eUnits.find((u) => u.isBossUnit);
   if (bossUnit) {
     arena.triggerCinematicFocus(hexToWorld(bossUnit.row, bossUnit.col), 1.5);
-    hud.showBattleBanner('👹 首領降臨', `第 ${state.round} 關 · ${wave.name}`, 'boss', 1550);
+    hud.showBattleBanner('首領降臨', `第 ${state.round} 關 · ${wave.name}`, 'boss', 1550);
+  } else if (domainEntry) {
+    const [pantheonKey, synInfo] = domainEntry;
+    arena.setTheme(pantheonKey);
+    arena.triggerShake(0.24, 0.3);
+    vfx.spawnStarUpPillar(new THREE.Vector3(0, 0, 0), 3);
+    hud.showBattleBanner(`神域領域降臨 · ${synInfo.name}`, `4 神裔共鳴覺醒 · 第 ${state.round} 關`, 'gold', 1550);
   } else {
     hud.showBattleBanner(
-      gameMode === 'tournament' ? '⚔ 錦標賽對決' : '⚔ 諸神對決',
+      gameMode === 'tournament' ? '錦標賽對決' : '諸神對決',
       `第 ${state.round} 關 · ${wave.name}`,
       'gold',
       1150
@@ -711,14 +721,14 @@ function finishCombatRound() {
   if (won) {
     const streak = state.winStreak ?? 0;
     hud.showBattleBanner(
-      streak >= 2 ? `🔥 ${streak} 連勝勢不可擋！` : '🏆 戰鬥勝利！',
+      streak >= 2 ? `${streak} 連勝勢不可擋` : '戰鬥勝利',
       `+${income.totalIncome} 聖幣（含息 +${income.interest}）${dropMsg}`,
       'win',
       1350
     );
   } else {
     hud.showBattleBanner(
-      '⚔ 惜敗',
+      '惜敗',
       `-${result.playerDamageTaken} HP · +${income.totalIncome} 聖幣${dropMsg}`,
       'lose',
       1250
@@ -1292,7 +1302,7 @@ function animate() {
               hud.spawnCallout(
                 screen.x,
                 screen.y,
-                ev.crit ? `💥 ${ev.damage}!` : `-${ev.damage}`,
+                ev.crit ? `${ev.damage}!` : `-${ev.damage}`,
                 ev.crit ? 'crit' : 'dmg'
               );
             }
@@ -1343,11 +1353,24 @@ function animate() {
               pantheon: ev.pantheon,
             });
             sfx.playUltimate();
+            const heroDef = getHeroById(ev.heroId);
+            const casterUnit = casterV.unitRef;
+            // 高費（>=3費）／2★+／首領大招觸發側面史詩立繪切入（Cut-in）
+            if (casterUnit && (casterUnit.star >= 2 || casterUnit.isBossUnit || (heroDef?.cost ?? 1) >= 3)) {
+              hud.showUltCutin({
+                heroId: ev.heroId,
+                heroName: heroDef?.name ?? casterUnit.name,
+                skillName: ev.skillName,
+                star: casterUnit.star ?? 1,
+                pantheon: ev.pantheon ?? heroDef?.pantheon ?? 'eastern',
+                side: casterUnit.side ?? 'player',
+              });
+            }
             const screen = arena.projectToScreen(
               casterV.mesh.position.clone().add(new THREE.Vector3(0, 1.9, 0))
             );
             if (screen.visible) {
-              hud.spawnCallout(screen.x, screen.y, `⚡ ${ev.skillName}`, 'skill');
+              hud.spawnCallout(screen.x, screen.y, ev.skillName, 'skill');
             }
           }
         }
