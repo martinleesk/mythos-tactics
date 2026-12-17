@@ -1745,3 +1745,82 @@ body.in-lobby #floating-layer {
   color: #fde047;
   font-size: 10px;
 }
+
+/* === Sprint 2：一鍵陣容推薦助手、場邊神材快裝合裝、連勝火焰徽章 === */
+.pill-streak.win {
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.92), rgba(220, 38, 38, 0.9));
+  border-color: #fde047;
+  color: #fef9c3;
+  box-shadow: 0 0 12px rgba(249, 115, 22, 0.55);
+}
+
+.pill-streak.lose {
+  background: linear-gradient(135deg, rgba(30, 58, 138, 0.92), rgba(14, 116, 144, 0.9));
+  border-color: #7dd3fc;
+  color: #e0f2fe;
+}
+
+.comp-select {
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(245, 196, 81, 0.45);
+  background: rgba(10, 16, 30, 0.9);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.comp-desc {
+  margin-top: 5px;
+  font-size: 11px;
+  color: #fde68a;
+  line-height: 1.35;
+}
+
+.quick-item-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.quick-item-chip {
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(250, 204, 21, 0.48);
+  background: rgba(15, 23, 42, 0.92);
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.quick-item-chip.relic {
+  border-color: #c084fc;
+  color: #f3e8ff;
+}
+
+.quick-item-chip.selected {
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #1c1003;
+  border-color: #fffbeb;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.65);
+}
+
+.shop-card.recommended {
+  box-shadow: 0 0 0 2px #fde047, 0 0 18px rgba(250, 204, 21, 0.65);
+}
+
+.shop-card-rec-pill {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 3;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f59e0b, #fde047);
+  color: #1c1003;
+  font-size: 10px;
+  font-weight: 900;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+}
