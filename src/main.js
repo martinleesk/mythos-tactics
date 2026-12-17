@@ -518,7 +518,14 @@ function finishCombatRound() {
       const isChamp = tRes.humanPlacement === 1;
       recordRunResult({ stage: state.round, cleared: isChamp });
       refreshUI();
-      lobby.renderEndgameSummary({ board: state.board, combatSummary: lastCombatSummary });
+      lobby.renderEndgameSummary({
+        board: state.board,
+        combatSummary: lastCombatSummary,
+        mode: 'tournament',
+        victory: isChamp,
+        stage: state.round,
+        placement: tRes.humanPlacement,
+      });
       hud.showEndgame({
         victory: isChamp,
         stage: `第 ${tRes.humanPlacement ?? '?'} 名（共 ${state.round} 回合）`,
@@ -534,7 +541,13 @@ function finishCombatRound() {
       phase = 'ended';
       recordRunResult({ stage: state.round, cleared: false });
       refreshUI();
-      lobby.renderEndgameSummary({ board: state.board, combatSummary: lastCombatSummary });
+      lobby.renderEndgameSummary({
+        board: state.board,
+        combatSummary: lastCombatSummary,
+        mode: 'trial',
+        victory: false,
+        stage: state.round,
+      });
       hud.showEndgame({ victory: false, stage: state.round });
       return;
     }
@@ -543,7 +556,13 @@ function finishCombatRound() {
       phase = 'ended';
       recordRunResult({ stage: WAVES.length, cleared: true });
       refreshUI();
-      lobby.renderEndgameSummary({ board: state.board, combatSummary: lastCombatSummary });
+      lobby.renderEndgameSummary({
+        board: state.board,
+        combatSummary: lastCombatSummary,
+        mode: 'trial',
+        victory: true,
+        stage: WAVES.length,
+      });
       hud.showEndgame({ victory: true, stage: WAVES.length });
       return;
     }
