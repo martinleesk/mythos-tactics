@@ -28,6 +28,7 @@ export const PANTHEON_THEMES = Object.freeze({
     key: 0xfff8e7,
     rim: 0x7dd3fc,
     deck: 0xd8d0be,
+    deckTint: 0xffffff,
     playerTile: 0x3b82f6,
     enemyTile: 0x9333ea,
     trim: 0xf59e0b,
@@ -44,6 +45,7 @@ export const PANTHEON_THEMES = Object.freeze({
     key: 0xfff1d6,
     rim: 0xff8a65,
     deck: 0xd6d3c4,
+    deckTint: 0xf7f3e3,
     playerTile: 0x14b8a6,
     enemyTile: 0xe11d48,
     trim: 0xfacc15,
@@ -60,6 +62,7 @@ export const PANTHEON_THEMES = Object.freeze({
     key: 0xf0f9ff,
     rim: 0x5ef2c0,
     deck: 0xcbd5e1,
+    deckTint: 0xe6f0ff,
     playerTile: 0x0284c7,
     enemyTile: 0x7c3aed,
     trim: 0x7dd3fc,
@@ -76,6 +79,7 @@ export const PANTHEON_THEMES = Object.freeze({
     key: 0xfff3d1,
     rim: 0xfb923c,
     deck: 0xe5cca0,
+    deckTint: 0xffe8c2,
     playerTile: 0xd97706,
     enemyTile: 0xb91c1c,
     trim: 0xfbbf24,
@@ -92,6 +96,7 @@ export const PANTHEON_THEMES = Object.freeze({
     key: 0xffeef7,
     rim: 0xf472b6,
     deck: 0xe5d6e6,
+    deckTint: 0xffebf6,
     playerTile: 0xc026d3,
     enemyTile: 0x6d28d9,
     trim: 0xf472b6,
@@ -265,11 +270,33 @@ export class Arena3D {
       roughness: 0.22,
     });
 
-    // 多層立體浮空神殿底座（星盤大理石主甲板＋雕花石沿＋浮空底岩）
+    // 多層立體浮空神殿底座（星盤大理石主甲板＋2K AI 手繪神殿頂面＋雕花石沿＋浮空底岩）
     const topDeck = new THREE.Mesh(new THREE.CylinderGeometry(9.05, 8.5, 0.72, 8), this.platformMat);
     topDeck.position.y = -0.52;
     topDeck.receiveShadow = true;
     group.add(topDeck);
+
+    // 貼上 AI 2K 手繪神殿大理石星盤頂面（八角精準對齊，各向異性過濾保持斜角清晰銳利）
+    this.deckInlayMat = new THREE.MeshStandardMaterial({
+      color: theme.deckTint ?? 0xffffff,
+      map: getSanctuaryDeckTexture(theme.deck, theme.trim),
+      roughness: 0.42,
+      metalness: 0.14,
+    });
+    const deckInlay = new THREE.Mesh(new THREE.CircleGeometry(8.98, 8), this.deckInlayMat);
+    deckInlay.rotation.x = -Math.PI / 2;
+    deckInlay.rotation.z = Math.PI / 8;
+    deckInlay.position.y = -0.152;
+    deckInlay.receiveShadow = true;
+    group.add(deckInlay);
+
+    const texLoader = new THREE.TextureLoader();
+    texLoader.load('./assets/arena/sanctuary_board.webp?v=1', (boardTex) => {
+      boardTex.colorSpace = THREE.SRGBColorSpace;
+      boardTex.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
+      this.deckInlayMat.map = boardTex;
+      this.deckInlayMat.needsUpdate = true;
+    });
 
     const outerStep = new THREE.Mesh(new THREE.CylinderGeometry(9.45, 9.1, 0.28, 8), this.darkStoneMat);
     outerStep.position.y = -0.78;
@@ -630,6 +657,9 @@ export class Arena3D {
     if (this.platformMat) {
       this.platformMat.map = getSanctuaryDeckTexture(theme.deck, theme.trim);
       this.platformMat.needsUpdate = true;
+    }
+    if (this.deckInlayMat) {
+      this.deckInlayMat.color.setHex(theme.deckTint ?? 0xffffff);
     }
     if (this.battleDividerMat) this.battleDividerMat.color.setHex(theme.trim);
     if (this.templePortalMat) {
