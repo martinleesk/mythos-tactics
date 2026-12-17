@@ -2344,3 +2344,570 @@ body.in-lobby #floating-layer {
   color: #e2e8f0;
   letter-spacing: 1px;
 }
+
+
+/* =====================================================================
+   階段 A：商業手遊級鎏金神話 UI 換皮（零 Emoji · 六角羈絆徽章 · 分段刻度血條）
+   ===================================================================== */
+
+:root {
+  --myth-gold: #e8c468;
+  --myth-gold-bright: #fce29a;
+  --myth-gold-dim: rgba(232, 196, 104, 0.34);
+  --myth-obsidian: linear-gradient(180deg, rgba(22, 29, 48, 0.94) 0%, rgba(11, 15, 27, 0.96) 100%);
+  --myth-bevel: inset 0 1px 0 rgba(255, 232, 168, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.65), 0 6px 20px rgba(0, 0, 0, 0.45);
+  --font-display: 'Noto Serif TC', 'Cinzel', Georgia, serif;
+}
+
+.ui-ico,
+.tl-ico,
+.syn-ico {
+  width: 15px;
+  height: 15px;
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.ui-ico-xs {
+  width: 12px;
+  height: 12px;
+  display: inline-block;
+  vertical-align: -1.5px;
+  margin-right: 3px;
+  flex-shrink: 0;
+}
+
+.ico-hp { color: #fb7185; }
+.ico-gold { color: #f6c953; }
+.ico-lvl { color: #67e8f9; }
+.ico-mana { color: #38bdf8; }
+
+/* 標題與商業字體升級 */
+.lobby-title,
+.battle-banner-title,
+.modal-title {
+  font-family: var(--font-display);
+  letter-spacing: 0.08em;
+}
+
+.lobby-subtitle {
+  font-family: 'Cinzel', Georgia, serif;
+  letter-spacing: 0.32em;
+}
+
+.lobby-mode-card .mode-icon svg {
+  width: 26px;
+  height: 26px;
+  color: var(--myth-gold-bright);
+}
+
+.lobby-nav-row .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 頂部鎏金狀態列：淘汰 AI 膠囊感，改用精雕金屬斜角銘牌 */
+.top-bar {
+  background: linear-gradient(180deg, rgba(10, 14, 24, 0.88) 0%, rgba(10, 14, 24, 0.0) 100%);
+  padding: 8px 14px 12px;
+}
+
+.pill,
+.icon-btn {
+  background: var(--myth-obsidian);
+  border: 1px solid var(--myth-gold-dim);
+  border-radius: 6px;
+  box-shadow: var(--myth-bevel);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: #f4efe3;
+}
+
+.pill small {
+  font-size: 11px;
+  color: #a8b6cc;
+  font-weight: 600;
+  margin-left: 2px;
+}
+
+.pill-gold {
+  border-color: rgba(246, 201, 83, 0.62);
+  color: var(--myth-gold-bright);
+}
+
+.pill-gold small {
+  color: #86efac;
+}
+
+.pill-hp {
+  border-color: rgba(251, 113, 133, 0.5);
+}
+
+.pill-streak.win {
+  background: linear-gradient(135deg, rgba(180, 68, 12, 0.92), rgba(217, 119, 6, 0.88));
+  border-color: #fde047;
+  color: #fffbeb;
+}
+
+.pill-streak.lose {
+  background: linear-gradient(135deg, rgba(14, 116, 144, 0.92), rgba(30, 64, 175, 0.88));
+  border-color: #7dd3fc;
+  color: #e0f2fe;
+}
+
+.stage-timeline {
+  background: var(--myth-obsidian);
+  border: 1px solid var(--myth-gold-dim);
+  border-radius: 6px;
+  padding: 4px 8px;
+  box-shadow: var(--myth-bevel);
+}
+
+.tl-node {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #94a3b8;
+}
+
+.tl-node.done {
+  background: rgba(20, 83, 45, 0.65);
+  border-color: rgba(74, 222, 128, 0.55);
+  color: #86efac;
+}
+
+.tl-node.current {
+  background: linear-gradient(180deg, #f5d27a, #b88424);
+  border-color: #fef3c7;
+  color: #17120a;
+  box-shadow: 0 0 12px rgba(246, 201, 83, 0.65);
+}
+
+.tl-ico {
+  width: 13px;
+  height: 13px;
+}
+
+/* 左側《金鏟鏟》純淨六角羈絆徽章欄（釋放 85% 畫面空間） */
+.side-panel {
+  width: auto;
+  max-width: 186px;
+  gap: 8px;
+}
+
+.synergy-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.syn-empty {
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgba(12, 16, 28, 0.68);
+  border: 1px solid rgba(232, 196, 104, 0.22);
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.syn-hex-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px 4px 5px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(14, 19, 34, 0.9) 0%, rgba(14, 19, 34, 0.62) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.syn-hex-row.tier-bronze {
+  border-color: rgba(217, 155, 86, 0.58);
+}
+
+.syn-hex-row.tier-gold {
+  border-color: rgba(250, 204, 21, 0.85);
+  background: linear-gradient(90deg, rgba(66, 46, 12, 0.92) 0%, rgba(18, 22, 36, 0.78) 100%);
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.25);
+}
+
+.syn-hex-emblem {
+  width: 28px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  clip-path: polygon(50% 0%, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%);
+  background: linear-gradient(180deg, #334155, #1e293b);
+  color: #cbd5e1;
+  flex-shrink: 0;
+}
+
+.syn-hex-row.tier-bronze .syn-hex-emblem {
+  background: linear-gradient(180deg, #d99b56, #7c4a1d);
+  color: #fff7ed;
+}
+
+.syn-hex-row.tier-gold .syn-hex-emblem {
+  background: linear-gradient(180deg, #fde68a, #ca8a04);
+  color: #1c1305;
+}
+
+.syn-hex-count {
+  min-width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: rgba(10, 14, 24, 0.88);
+  border: 1px solid rgba(232, 196, 104, 0.35);
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.syn-hex-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.syn-hex-meta strong {
+  font-size: 12px;
+  font-weight: 700;
+  color: #f1f5f9;
+}
+
+.syn-hex-row.tier-inactive .syn-hex-meta strong {
+  color: #94a3b8;
+}
+
+.syn-hex-meta small {
+  font-size: 10px;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+
+.syn-hex-row.tier-gold .syn-hex-meta strong {
+  color: var(--myth-gold-bright);
+}
+
+/* 可收合戰術與賜福抽屜 */
+.tactical-drawer-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tactical-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--myth-obsidian);
+  border: 1px solid var(--myth-gold-dim);
+  color: var(--myth-gold-bright);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--myth-bevel);
+}
+
+.tactical-toggle-btn.open {
+  border-color: #facc15;
+}
+
+.tactical-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.panel-card {
+  background: var(--myth-obsidian);
+  border: 1px solid var(--myth-gold-dim);
+  border-radius: 8px;
+  box-shadow: var(--myth-bevel);
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--myth-gold);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+/* 底部商店與精雕金屬費級卡牌 */
+.bottom-dock {
+  background: linear-gradient(180deg, rgba(15, 20, 34, 0.94) 0%, rgba(8, 11, 20, 0.98) 100%);
+  border-top: 2px solid rgba(232, 196, 104, 0.45);
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.6);
+}
+
+.odds-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.odds-pill i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.odds-pill.c1 i { background: #94a3b8; }
+.odds-pill.c2 i { background: #34d399; }
+.odds-pill.c3 i { background: #38bdf8; }
+.odds-pill.c4 i { background: #c084fc; }
+
+.btn-lock-shop,
+.shop-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 5px;
+  border-color: var(--myth-gold-dim);
+}
+
+.action-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  border-radius: 6px;
+  background: var(--myth-obsidian);
+  border: 1px solid var(--myth-gold-dim);
+  box-shadow: var(--myth-bevel);
+  font-variant-numeric: tabular-nums;
+}
+
+.action-btn small {
+  display: inline-flex;
+  align-items: center;
+  color: var(--myth-gold-bright);
+  font-weight: 800;
+}
+
+.battle-btn {
+  font-family: var(--font-display);
+  font-size: 17px;
+  letter-spacing: 0.14em;
+  background: linear-gradient(180deg, #f5d27a 0%, #c88d26 58%, #935f11 100%);
+  border: 1px solid #fef3c7;
+  color: #1c1204;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 6px 20px rgba(217, 146, 36, 0.42);
+  border-radius: 6px;
+}
+
+.battle-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.shop-card {
+  border-radius: 7px;
+  border-width: 2px;
+  background: #0d1220;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 6px 14px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+.shop-card.cost-1 { border-color: #64748b; }
+.shop-card.cost-2 { border-color: #10b981; }
+.shop-card.cost-3 { border-color: #0ea5e9; }
+.shop-card.cost-4 { border-color: #a855f7; }
+.shop-card.cost-5 { border-color: #eab308; }
+
+.shop-card-cost-pill {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(10, 14, 24, 0.88);
+  border: 1px solid rgba(232, 196, 104, 0.6);
+  border-radius: 4px;
+  color: var(--myth-gold-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.shop-card-up-pill,
+.shop-card-rec-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 4px;
+}
+
+/* 《金鏟鏟之戰》分段刻度頭頂血條（每 250 HP 一格刻度＋星級金屬徽章＋小裝備格） */
+.unit-bar {
+  width: 92px;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+
+.unit-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  margin-bottom: 2px;
+}
+
+.unit-bar-name {
+  font-size: 10px;
+  font-weight: 800;
+  color: #f8fafc;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 6px rgba(0, 0, 0, 0.75);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.unit-bar-items {
+  display: inline-flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.ub-item {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(232, 196, 104, 0.72);
+  font-size: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+
+.unit-bar-body {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  background: rgba(6, 9, 18, 0.92);
+  padding: 2px;
+  border-radius: 4px;
+  border: 1px solid rgba(232, 196, 104, 0.42);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.7);
+}
+
+.unit-star-crest {
+  width: 15px;
+  min-width: 15px;
+  border-radius: 2px;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 9px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.unit-star-crest.star-1 {
+  background: linear-gradient(180deg, #9a6b3e, #5a3818);
+  color: #ffedd5;
+}
+
+.unit-star-crest.star-2 {
+  background: linear-gradient(180deg, #bae6fd, #0284c7);
+  color: #082f49;
+}
+
+.unit-star-crest.star-3 {
+  background: linear-gradient(180deg, #fef08a, #ca8a04);
+  color: #291802;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.8);
+}
+
+.unit-bars-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bar-track {
+  position: relative;
+  height: 7px;
+  background: #141a29;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.bar-hp {
+  height: 100%;
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+  transition: width 0.12s linear;
+}
+
+.bar-hp.enemy {
+  background: linear-gradient(180deg, #fb7185 0%, #dc2626 100%);
+}
+
+.bar-ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent calc(var(--seg, 25%) - 1px),
+    rgba(6, 10, 18, 0.72) calc(var(--seg, 25%) - 1px),
+    rgba(6, 10, 18, 0.72) var(--seg, 25%)
+  );
+}
+
+.bar-mana-track {
+  height: 4px;
+  background: #0d1424;
+  border-radius: 1.5px;
+  overflow: hidden;
+}
+
+.bar-mana {
+  height: 100%;
+  background: linear-gradient(90deg, #0ea5e9, #67e8f9);
+  transition: width 0.12s linear;
+}
+
+/* 右側英雄詳情卡鎏金邊框 */
+.hero-inspector {
+  background: var(--myth-obsidian);
+  border: 1px solid rgba(232, 196, 104, 0.55);
+  border-radius: 8px;
+  box-shadow: var(--myth-bevel);
+}
+
+.insp-stats span {
+  display: inline-flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.insp-skill-name {
+  display: flex;
+  align-items: center;
+}

@@ -14,18 +14,19 @@ import {
   getShopOddsForLevel,
   getUpgradeHint,
 } from '../engine/economy.js';
+import { iconSvg } from './icons.js';
 
 const STAGE_NODE_ICONS = Object.freeze({
-  1: { icon: '🎡', title: '第 1 關：開局選秀' },
-  2: { icon: '✨', title: '第 2 關：神諭賜福' },
-  3: { icon: '⚔', title: '第 3 關：諸神對決' },
-  4: { icon: '🎡', title: '第 4 關：中盤選秀＋賜福' },
-  5: { icon: '👹', title: '第 5 關：中期巨型首領' },
-  6: { icon: '⚔', title: '第 6 關：進階試煉' },
-  7: { icon: '🎡', title: '第 7 關：後期選秀＋賜福' },
-  8: { icon: '⚔', title: '第 8 關：決戰前哨' },
-  9: { icon: '⚔', title: '第 9 關：終局前夜' },
-  10: { icon: '👑', title: '第 10 關：創世太陽神終極首領' },
+  1: { icon: 'carousel', title: '第 1 關：開局選秀' },
+  2: { icon: 'blessing', title: '第 2 關：神諭賜福' },
+  3: { icon: 'swords', title: '第 3 關：諸神對決' },
+  4: { icon: 'carousel', title: '第 4 關：中盤選秀＋賜福' },
+  5: { icon: 'boss', title: '第 5 關：中期巨型首領' },
+  6: { icon: 'swords', title: '第 6 關：進階試煉' },
+  7: { icon: 'carousel', title: '第 7 關：後期選秀＋賜福' },
+  8: { icon: 'swords', title: '第 8 關：決戰前哨' },
+  9: { icon: 'swords', title: '第 9 關：終局前夜' },
+  10: { icon: 'crown', title: '第 10 關：創世太陽神終極首領' },
 });
 
 const ALTAR_DESC = Object.freeze({
@@ -60,7 +61,22 @@ export class HudController {
     this.elShopOdds = document.getElementById('shop-odds-strip');
     this.elLockShopBtn = document.getElementById('lock-shop-btn');
     this.elHeroInspector = document.getElementById('hero-inspector');
+    this.elTacticalBtn = document.getElementById('tactical-toggle-btn');
+    this.elTacticalDrawer = document.getElementById('tactical-drawer');
     this.activeCompId = '';
+
+    // 注入全站向量 SVG 圖騰（徹底取代 Emoji）
+    document.querySelectorAll('[data-ico]').forEach((el) => {
+      el.innerHTML = iconSvg(el.dataset.ico);
+    });
+
+    if (this.elTacticalBtn && this.elTacticalDrawer) {
+      this.elTacticalBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.elTacticalDrawer.classList.toggle('hidden');
+        this.elTacticalBtn.classList.toggle('open', !this.elTacticalDrawer.classList.contains('hidden'));
+      });
+    }
     if (this.elSettingsBtn && this.elSettingsPopover) {
       this.elSettingsBtn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -206,7 +222,7 @@ export class HudController {
     this.elCodexCloseBtn.addEventListener('click', () => this.elCodexModal.classList.add('hidden'));
     this.elMuteBtn.addEventListener('click', () => {
       const muted = this.cb.onToggleMute();
-      this.elMuteBtn.textContent = muted ? '🔇' : '🔊';
+      this.elMuteBtn.innerHTML = iconSvg(muted ? 'soundOff' : 'soundOn');
     });
     this.elGuideBtn.addEventListener('click', () => this.showGuide(true));
     this.elGuideCloseBtn.addEventListener('click', () => {
@@ -240,7 +256,7 @@ export class HudController {
     if (metaBar) metaBar.classList.toggle('hidden', this.shopCollapsed);
     if (this.elBattleBtnMini) this.elBattleBtnMini.classList.toggle('hidden', !this.shopCollapsed);
     if (this.elShopToggleBtn) {
-      this.elShopToggleBtn.textContent = this.shopCollapsed ? '🛒 展開商店' : '🛒 收起商店';
+      this.elShopToggleBtn.innerHTML = `${iconSvg('shop')}<span>${this.shopCollapsed ? '展開商店' : '收起商店'}</span>`;
     }
   }
 
@@ -490,37 +506,37 @@ export class HudController {
     this.elStage.textContent = mode === 'tournament'
       ? `錦標賽 · 第 ${state.round} 回合`
       : `第 ${Math.min(state.round, totalStages)} / ${totalStages} 關`;
-    this.elPhase.textContent = phase === 'carousel' ? '祭壇選秀中' : isPrep ? '備戰布陣' : '自動戰鬥中';
-    this.elHp.textContent = `❤ ${state.playerHp}`;
-    this.elGold.textContent = `✦ ${state.gold} 聖幣 (+${interest}息)`;
-    this.elLevel.textContent = `Lv.${state.level} · 上場 ${state.board.length}/${maxBoard}`;
-    this.elForgeBtn.textContent = `⚒ ${state.materials.length + state.relics.length}`;
+    this.elPhase.textContent = phase === 'carousel' ? '祭壇選秀' : isPrep ? '備戰布陣' : '戰鬥中';
+    this.elHp.innerHTML = `${iconSvg('heart', 'ui-ico ico-hp')}<span>${state.playerHp}</span>`;
+    this.elGold.innerHTML = `${iconSvg('coin', 'ui-ico ico-gold')}<span>${state.gold}</span><small>+${interest}</small>`;
+    this.elLevel.innerHTML = `${iconSvg('level', 'ui-ico ico-lvl')}<span>Lv.${state.level}</span><small>${state.board.length}/${maxBoard}</small>`;
+    this.elForgeBtn.innerHTML = `${iconSvg('forge')}<span>${state.materials.length + state.relics.length}</span>`;
 
-    // 連勝／連敗火焰徽章
+    // 連勝／連敗徽章（純 SVG 圖騰）
     if (this.elStreak) {
       const ws = state.winStreak ?? 0;
       const ls = state.lossStreak ?? 0;
       if (ws >= 2) {
         const bonus = calculateStreakBonus(ws);
-        this.elStreak.textContent = `🔥 ${ws} 連勝 (+${bonus}✦)`;
+        this.elStreak.innerHTML = `${iconSvg('flame')}<span>${ws} 連勝 +${bonus}</span>`;
         this.elStreak.className = 'pill pill-streak win';
       } else if (ls >= 2) {
         const bonus = calculateStreakBonus(ls);
-        this.elStreak.textContent = `❄ ${ls} 連敗 (+${bonus}✦)`;
+        this.elStreak.innerHTML = `${iconSvg('frost')}<span>${ls} 連敗 +${bonus}</span>`;
         this.elStreak.className = 'pill pill-streak lose';
       } else {
         this.elStreak.className = 'pill pill-streak hidden';
       }
     }
 
-    // 中央《金鏟鏟》階段進度軸（10 關節點：選秀／賜福／普通／首領）
+    // 中央《金鏟鏟》階段進度軸（10 關向量圖騰節點）
     if (this.elStageTimeline) {
       const curStage = Math.min(state.round, totalStages);
       let html = '';
       for (let s = 1; s <= totalStages; s += 1) {
-        const node = STAGE_NODE_ICONS[s] ?? { icon: '⚔', title: `第 ${s} 關` };
+        const node = STAGE_NODE_ICONS[s] ?? { icon: 'swords', title: `第 ${s} 關` };
         const cls = s < curStage ? 'done' : s === curStage ? 'current' : 'upcoming';
-        html += `<span class="tl-node ${cls}" title="${node.title}">${s < curStage ? '✓' : node.icon}</span>`;
+        html += `<span class="tl-node ${cls}" title="${node.title}">${iconSvg(s < curStage ? 'check' : node.icon, 'tl-ico')}</span>`;
       }
       this.elStageTimeline.innerHTML = html;
     }
@@ -529,11 +545,11 @@ export class HudController {
     if (this.elShopOdds) {
       const odds = getShopOddsForLevel(state.level);
       this.elShopOdds.innerHTML = [1, 2, 3, 4]
-        .map((c) => `<span class="odds-pill c${c}">${c}費 ${Math.round((odds[c] || 0) * 100)}%</span>`)
+        .map((c) => `<span class="odds-pill c${c}"><i></i>${Math.round((odds[c] || 0) * 100)}%</span>`)
         .join('');
     }
     if (this.elLockShopBtn) {
-      this.elLockShopBtn.textContent = state.shopLocked ? '🔒 已鎖店' : '🔓 鎖店';
+      this.elLockShopBtn.innerHTML = `${iconSvg(state.shopLocked ? 'lock' : 'unlock')}<span>${state.shopLocked ? '已鎖店' : '鎖店'}</span>`;
       this.elLockShopBtn.classList.toggle('locked', Boolean(state.shopLocked));
     }
 
@@ -606,29 +622,38 @@ export class HudController {
     }
 
     this.elBuyXpBtn.disabled = !isPrep || state.gold < 4;
+    this.elBuyXpBtn.innerHTML = `<span>升級</span><small>${iconSvg('coin', 'ui-ico-xs')}4</small>`;
     this.elRerollBtn.disabled = !isPrep || (state.gold < 2 && (state.freeRerolls ?? 0) <= 0);
-    this.elRerollBtn.textContent = (state.freeRerolls ?? 0) > 0
-      ? `免費刷新 (${state.freeRerolls})`
-      : '刷新 (2✦)';
+    this.elRerollBtn.innerHTML = (state.freeRerolls ?? 0) > 0
+      ? `<span>免費刷新</span><small>${state.freeRerolls}</small>`
+      : `<span>刷新</span><small>${iconSvg('coin', 'ui-ico-xs')}2</small>`;
     this.elBattleBtn.disabled = !isPrep || state.board.length === 0;
     if (this.elBattleBtnMini) {
       this.elBattleBtnMini.disabled = !isPrep || state.board.length === 0;
     }
 
-    // 共鳴列表
+    // 《金鏟鏟》式六角羈絆徽章欄（銅／金／炫彩段位＋原創神系職階向量圖騰）
     const entries = [
-      ...Object.values(synergies.pantheons),
-      ...Object.values(synergies.roles),
+      ...Object.entries(synergies.pantheons).map(([key, s]) => ({ ...s, key })),
+      ...Object.entries(synergies.roles).map(([key, s]) => ({ ...s, key })),
     ].filter((s) => s.count > 0).sort((a, b) => b.tierIndex - a.tierIndex || b.count - a.count);
 
     this.elSynergy.innerHTML = entries.length === 0
-      ? '<div class="synergy-item">尚未觸發共鳴</div>'
-      : entries.map((s) => `
-          <div class="synergy-item ${s.activeTier ? 'active' : ''}">
-            <span>${s.name}</span>
-            <span>${s.count} / ${s.count >= 2 ? 4 : 2}</span>
-          </div>
-        `).join('');
+      ? '<div class="syn-empty">布陣觸發神裔共鳴</div>'
+      : entries.map((s) => {
+          const tierCls = s.count >= 4 ? 'tier-gold' : s.activeTier ? 'tier-bronze' : 'tier-inactive';
+          const nextReq = s.count >= 2 ? 4 : 2;
+          return `
+            <div class="syn-hex-row ${tierCls}" title="${s.name}（${s.count}/${nextReq}）">
+              <span class="syn-hex-emblem">${iconSvg(s.key, 'syn-ico')}</span>
+              <span class="syn-hex-count">${s.count}</span>
+              <span class="syn-hex-meta">
+                <strong>${s.name}</strong>
+                <small>${s.count} / ${nextReq}</small>
+              </span>
+            </div>
+          `;
+        }).join('');
 
     // 已選神諭賜福
     this.elBlessings.innerHTML = state.blessings.length === 0
@@ -679,18 +704,18 @@ export class HudController {
       const pName = PANTHEON_SYNERGIES[hero.pantheon]?.name ?? hero.pantheon;
       const rName = ROLE_SYNERGIES[hero.role]?.name ?? hero.role;
       const upBadge = upHint === 3
-        ? '<span class="shop-card-up-pill star3">👑 升 3★!</span>'
+        ? `<span class="shop-card-up-pill star3">${iconSvg('crown', 'ui-ico-xs')}升 3★</span>`
         : upHint === 2
-          ? '<span class="shop-card-up-pill">⚡ 升 2★!</span>'
+          ? `<span class="shop-card-up-pill">${iconSvg('upgrade', 'ui-ico-xs')}升 2★</span>`
           : isRec
-            ? '<span class="shop-card-rec-pill">⭐ 推薦</span>'
+            ? `<span class="shop-card-rec-pill">${iconSvg('blessing', 'ui-ico-xs')}推薦</span>`
             : '';
       card.innerHTML = `
         <div class="shop-card-art">
           <img src="./assets/portraits/${hero.id}.jpg" alt="${hero.name}" loading="eager" />
           ${upBadge}
-          <span class="shop-card-cost-pill">${offer.cost}✦</span>
-          <span class="shop-card-tags-pill">${pName}·${rName}</span>
+          <span class="shop-card-cost-pill">${iconSvg('coin', 'ui-ico-xs')}${offer.cost}</span>
+          <span class="shop-card-tags-pill">${pName} · ${rName}</span>
         </div>
         <div class="shop-card-footer">
           <span class="shop-card-name">${offer.purchased ? '已招募' : hero.name}</span>
@@ -726,9 +751,17 @@ export class HudController {
         el = document.createElement('div');
         el.className = 'unit-bar';
         el.innerHTML = `
-          <div class="unit-bar-name"></div>
-          <div class="bar-track"><div class="bar-hp"></div><div class="bar-shield"></div></div>
-          <div class="bar-mana-track"><div class="bar-mana"></div></div>
+          <div class="unit-bar-head">
+            <span class="unit-bar-name"></span>
+            <span class="unit-bar-items"></span>
+          </div>
+          <div class="unit-bar-body">
+            <span class="unit-star-crest"></span>
+            <div class="unit-bars-col">
+              <div class="bar-track"><div class="bar-hp"></div><div class="bar-shield"></div><div class="bar-ticks"></div></div>
+              <div class="bar-mana-track"><div class="bar-mana"></div></div>
+            </div>
+          </div>
         `;
         this.elFloating.appendChild(el);
         this.unitBarEls.set(u.id, el);
@@ -736,12 +769,33 @@ export class HudController {
 
       el.style.left = `${u.x}px`;
       el.style.top = `${u.y}px`;
-      const icons = (u.items ?? []).map((id) => RELIC_MAP[id]?.icon ?? '').join('');
-      el.querySelector('.unit-bar-name').textContent = `${u.name} ${STAR_TEXT[u.star] ?? '★'}${icons}`;
+      el.querySelector('.unit-bar-name').textContent = u.name;
+
+      const itemsEl = el.querySelector('.unit-bar-items');
+      const itemList = u.items ?? [];
+      const itemKey = itemList.join(',');
+      if (itemsEl.dataset.key !== itemKey) {
+        itemsEl.dataset.key = itemKey;
+        itemsEl.innerHTML = itemList
+          .map((id) => {
+            const it = getItemById(id);
+            return it ? `<span class="ub-item">${it.icon}</span>` : '';
+          })
+          .join('');
+      }
+
+      const crest = el.querySelector('.unit-star-crest');
+      const star = u.star ?? 1;
+      crest.className = `unit-star-crest star-${star}`;
+      crest.textContent = star === 1 ? 'I' : star === 2 ? 'II' : 'III';
 
       const hpEl = el.querySelector('.bar-hp');
       hpEl.className = `bar-hp ${u.side === 'enemy' ? 'enemy' : ''}`;
       hpEl.style.width = `${Math.max(0, Math.min(100, (u.hp / u.maxHp) * 100))}%`;
+
+      // 每 250 HP 一格《金鏟鏟》刻度線
+      const segPct = Math.max(8, Math.min(50, (250 / Math.max(250, u.maxHp)) * 100));
+      el.querySelector('.bar-ticks').style.setProperty('--seg', `${segPct}%`);
 
       const shieldPct = Math.min(100, ((u.shield || 0) / u.maxHp) * 100);
       el.querySelector('.bar-shield').style.width = `${shieldPct}%`;
@@ -791,15 +845,15 @@ export class HudController {
         <button id="insp-close-btn" class="insp-close" type="button">✕</button>
       </div>
       <div class="insp-stats">
-        <span>❤ ${Math.round(hero.maxHp * starMult)}</span>
-        <span>⚔ ${Math.round(hero.atk * starMult)}</span>
-        <span>🛡 ${hero.armor}</span>
-        <span>🎯 ${hero.range}格</span>
-        <span>💧 ${hero.startMana}/${hero.maxMana}</span>
+        <span>${iconSvg('heart', 'ui-ico-xs ico-hp')}${Math.round(hero.maxHp * starMult)}</span>
+        <span>${iconSvg('swords', 'ui-ico-xs ico-gold')}${Math.round(hero.atk * starMult)}</span>
+        <span>${iconSvg('shield', 'ui-ico-xs')}${hero.armor}</span>
+        <span>${iconSvg('range', 'ui-ico-xs')}${hero.range}格</span>
+        <span>${iconSvg('mana', 'ui-ico-xs ico-mana')}${hero.startMana}/${hero.maxMana}</span>
       </div>
       ${itemBadges ? `<div class="insp-items">${itemBadges}</div>` : ''}
       <div class="insp-skill">
-        <div class="insp-skill-name">✨ ${hero.skill.name}</div>
+        <div class="insp-skill-name">${iconSvg('blessing', 'ui-ico-xs ico-gold')}${hero.skill.name}</div>
         <div class="insp-skill-desc">${hero.skill.description ?? '釋放專屬神話大招。'}</div>
       </div>
     `;

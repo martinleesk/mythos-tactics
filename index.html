@@ -7,6 +7,9 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./assets/icons/icon.svg" type="image/svg+xml" />
   <title>諸神弈界 Mythos Tactics — 3D 世界神話自走棋</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
   <script type="importmap">
     {
@@ -36,14 +39,14 @@
 
       <div class="lobby-modes">
         <button id="lobby-play-trial" class="lobby-mode-card primary" type="button">
-          <span class="mode-icon">⚔</span>
+          <span class="mode-icon" data-ico="swords"></span>
           <span class="mode-text">
             <strong>諸神試煉</strong>
             <small>10 關史詩首領挑戰 · 神諭賜福與神器鍛造</small>
           </span>
         </button>
         <button id="lobby-play-tournament" class="lobby-mode-card secondary" type="button">
-          <span class="mode-icon">🏆</span>
+          <span class="mode-icon" data-ico="trophy"></span>
           <span class="mode-text">
             <strong>8 人神域錦標賽</strong>
             <small>8 位神話弈師 AI 淘汰賽 · 奪取最終冠軍</small>
@@ -52,24 +55,24 @@
       </div>
 
       <div class="lobby-nav-row">
-        <button id="lobby-pvp-btn" class="btn btn-secondary" type="button">🌐 真人聯機對戰房</button>
-        <button id="lobby-gallery-btn" class="btn btn-secondary" type="button">🗿 16 神話英雄圖鑑賞析</button>
-        <button id="lobby-guide-btn" class="btn btn-secondary" type="button">📖 玩法與神系羈絆</button>
-        <button id="lobby-bgm-btn" class="btn btn-secondary" type="button">🎵 音樂開關</button>
+        <button id="lobby-pvp-btn" class="btn btn-secondary" type="button"><span data-ico="globe"></span>真人聯機對戰房</button>
+        <button id="lobby-gallery-btn" class="btn btn-secondary" type="button"><span data-ico="gallery"></span>16 神話英雄圖鑑</button>
+        <button id="lobby-guide-btn" class="btn btn-secondary" type="button"><span data-ico="book"></span>玩法與神系羈絆</button>
+        <button id="lobby-bgm-btn" class="btn btn-secondary" type="button"><span data-ico="music"></span>背景音樂</button>
       </div>
 
       <div id="lobby-tactician-bar" class="lobby-tactician-bar" aria-label="選擇神域小靈獸化身"></div>
     </div>
   </section>
 
-  <!-- 頂部極簡《金鏟鏟》狀態列（中央階段進度軸＋右上角收摺設定選單，90% 畫面留畀 3D 戰場） -->
+  <!-- 頂部極簡《金鏟鏟》鎏金狀態列（零 Emoji，全向量 SVG 圖騰，90% 畫面留畀 3D 戰場） -->
   <header class="top-bar">
     <div class="brand-group">
-      <button id="home-btn" class="icon-btn home-btn" type="button" title="返回主大廳">🏠</button>
-      <span id="hp-badge" class="pill pill-hp">❤ 100</span>
-      <span id="gold-badge" class="pill pill-gold">✦ 10 聖幣</span>
+      <button id="home-btn" class="icon-btn home-btn" type="button" title="返回主大廳" data-ico="home"></button>
+      <span id="hp-badge" class="pill pill-hp">100</span>
+      <span id="gold-badge" class="pill pill-gold">10</span>
       <span id="level-badge" class="pill pill-level">Lv.1 · 0/1</span>
-      <span id="streak-badge" class="pill pill-streak hidden">🔥 2 連勝</span>
+      <span id="streak-badge" class="pill pill-streak hidden"></span>
     </div>
 
     <div class="timeline-center">
@@ -82,12 +85,12 @@
 
     <div class="utility-group">
       <button id="speed-btn" class="icon-btn" type="button" title="切換戰鬥倍速">1x</button>
-      <button id="forge-btn" class="icon-btn" type="button" title="神器鍛造">⚒ 0</button>
+      <button id="forge-btn" class="icon-btn" type="button" title="神器鍛造">0</button>
       <div class="settings-wrap">
-        <button id="settings-menu-btn" class="icon-btn" type="button" title="展開設定與功能選單">⚙</button>
+        <button id="settings-menu-btn" class="icon-btn" type="button" title="展開設定與功能選單" data-ico="settings"></button>
         <div id="settings-popover" class="settings-popover hidden">
           <button id="mode-btn" class="icon-btn" type="button" title="切換遊戲模式">試煉模式</button>
-          <button id="codex-btn" class="icon-btn" type="button" title="諸神圖鑑">📖 圖鑑</button>
+          <button id="codex-btn" class="icon-btn" type="button" title="諸神圖鑑">諸神圖鑑</button>
           <select id="theme-select" class="icon-select" aria-label="切換神話主題光影">
             <option value="greek">主題：奧林匹斯</option>
             <option value="eastern">主題：東方天庭</option>
@@ -96,12 +99,12 @@
             <option value="japanese">主題：高天原</option>
           </select>
           <div class="settings-row">
-            <button id="cinematic-btn" class="icon-btn" type="button" title="動態運鏡特寫開關">🎥</button>
-            <button id="bgm-btn" class="icon-btn" type="button" title="背景音樂開關">🎵</button>
-            <button id="mute-btn" class="icon-btn" type="button" title="音效開關">🔊</button>
-            <button id="guide-btn" class="icon-btn" type="button" title="新手引導">?</button>
+            <button id="cinematic-btn" class="icon-btn" type="button" title="動態運鏡特寫開關" data-ico="camera"></button>
+            <button id="bgm-btn" class="icon-btn" type="button" title="背景音樂開關" data-ico="music"></button>
+            <button id="mute-btn" class="icon-btn" type="button" title="音效開關" data-ico="soundOn"></button>
+            <button id="guide-btn" class="icon-btn" type="button" title="新手引導" data-ico="help"></button>
           </div>
-          <button id="install-btn" class="icon-btn hidden" type="button" title="安裝離線 App">📲 安裝離線 App</button>
+          <button id="install-btn" class="icon-btn hidden" type="button" title="安裝離線 App">安裝離線 App</button>
         </div>
       </div>
     </div>
@@ -110,32 +113,40 @@
   <!-- 右側《金鏟鏟》風格英雄實時詳情浮卡（點擊場上任何己方／敵方英雄顯示） -->
   <aside id="hero-inspector" class="hero-inspector hidden" aria-label="英雄詳情"></aside>
 
-  <!-- 左側：陣容推薦助手＋場邊神材快裝槽＋神裔共鳴＋神諭賜福＋神壇靈格 -->
+  <!-- 左側《金鏟鏟》六角羈絆徽章欄＋精簡快裝槽＋可收合戰術抽屜（85% 畫面留畀 3D 戰場） -->
   <aside class="side-panel">
-    <section class="panel-card comp-card">
-      <h2 class="panel-title">📋 一鍵陣容助手</h2>
-      <select id="comp-advisor-select" class="comp-select" aria-label="選擇推薦陣容">
-        <option value="">關閉標記</option>
-      </select>
-      <div id="comp-advisor-desc" class="comp-desc hidden"></div>
+    <section class="synergy-rail">
+      <div id="synergy-list" class="synergy-list"></div>
     </section>
+
     <section id="quick-item-card" class="panel-card quick-item-card hidden">
-      <h2 class="panel-title">🎒 場邊快裝合裝（點材→點英雄）</h2>
+      <h2 class="panel-title"><span data-ico="bag"></span>場邊快裝</h2>
       <div id="quick-item-tray" class="quick-item-tray"></div>
       <div id="quick-item-preview" class="quick-item-preview hidden"></div>
     </section>
-    <section class="panel-card">
-      <h2 class="panel-title">神裔共鳴</h2>
-      <div id="synergy-list" class="synergy-list"></div>
-    </section>
-    <section class="panel-card blessing-card">
-      <h2 class="panel-title">神諭賜福</h2>
-      <div id="blessing-list" class="altar-list"></div>
-    </section>
-    <section class="panel-card altar-card">
-      <h2 class="panel-title">本局神壇靈格</h2>
-      <div id="altar-list" class="altar-list"></div>
-    </section>
+
+    <div class="tactical-drawer-wrap">
+      <button id="tactical-toggle-btn" class="tactical-toggle-btn" type="button" title="展開陣容助手、神諭賜福與神壇靈格">
+        <span data-ico="compass"></span><span>戰術與賜福</span>
+      </button>
+      <div id="tactical-drawer" class="tactical-drawer hidden">
+        <section class="panel-card comp-card">
+          <h2 class="panel-title">推薦陣容標記</h2>
+          <select id="comp-advisor-select" class="comp-select" aria-label="選擇推薦陣容">
+            <option value="">關閉標記</option>
+          </select>
+          <div id="comp-advisor-desc" class="comp-desc hidden"></div>
+        </section>
+        <section class="panel-card blessing-card">
+          <h2 class="panel-title">神諭賜福</h2>
+          <div id="blessing-list" class="altar-list"></div>
+        </section>
+        <section class="panel-card altar-card">
+          <h2 class="panel-title">本局神壇靈格</h2>
+          <div id="altar-list" class="altar-list"></div>
+        </section>
+      </div>
+    </div>
   </aside>
 
   <!-- 右側：可摺疊即時戰鬥統計面板（DPS Meter）與 8 人錦標賽排名觀戰 -->
@@ -180,33 +191,33 @@
   <!-- 底部：備戰席 + 可收合招募商店 + 行動按鈕 -->
   <footer class="bottom-dock">
     <div class="bench-row">
-      <button id="shop-toggle-btn" class="mini-btn shop-toggle-btn" type="button">🛒 收起商店</button>
+      <button id="shop-toggle-btn" class="mini-btn shop-toggle-btn" type="button">收起商店</button>
       <div id="bench-slots" class="bench-slots"></div>
-      <button id="battle-btn-mini" class="btn btn-primary battle-btn-mini hidden" type="button">開戰！</button>
+      <button id="battle-btn-mini" class="btn btn-primary battle-btn-mini hidden" type="button">開戰</button>
     </div>
 
     <div id="shop-meta-bar" class="shop-meta-bar">
       <div id="shop-odds-strip" class="shop-odds-strip"></div>
-      <button id="lock-shop-btn" class="btn-lock-shop" type="button" title="鎖定商店：下回合保留當前 5 張英雄卡">🔓 鎖店</button>
+      <button id="lock-shop-btn" class="btn-lock-shop" type="button" title="鎖定商店：下回合保留當前 5 張英雄卡">鎖店</button>
     </div>
 
     <div id="shop-row" class="shop-row">
       <div class="action-col">
-        <button id="buy-xp-btn" class="btn btn-secondary action-btn" type="button">升級 (4✦)</button>
-        <button id="reroll-btn" class="btn btn-secondary action-btn" type="button">刷新 (2✦)</button>
+        <button id="buy-xp-btn" class="btn btn-secondary action-btn" type="button">升級 (4)</button>
+        <button id="reroll-btn" class="btn btn-secondary action-btn" type="button">刷新 (2)</button>
       </div>
       <div id="shop-cards" class="shop-cards"></div>
-      <button id="battle-btn" class="btn btn-primary battle-btn" type="button">開戰！</button>
+      <button id="battle-btn" class="btn btn-primary battle-btn" type="button">開戰</button>
     </div>
   </footer>
 
   <!-- 拖曳出售區域（拖動 3D 英雄時自動顯示） -->
-  <div id="drag-sell-zone" class="drag-sell-zone hidden">🗑 拖至此處出售英雄</div>
+  <div id="drag-sell-zone" class="drag-sell-zone hidden">拖至此處出售英雄</div>
 
   <!-- 諸神祭壇選秀轉盤橫幅（開局及第 4、7 關自動開啟） -->
   <div id="carousel-banner" class="carousel-banner hidden" role="dialog" aria-label="諸神祭壇選秀">
     <div class="carousel-title-row">
-      <span class="carousel-title">✨ 諸神祭壇選秀 — 點擊旋轉 3D 神祇或下方捷徑搶奪「英雄＋神材」</span>
+      <span class="carousel-title">諸神祭壇選秀 — 點擊旋轉 3D 神祇或下方捷徑搶奪「英雄＋神材」</span>
       <span id="carousel-timer" class="carousel-timer">15s</span>
     </div>
     <div id="carousel-chips" class="carousel-chips"></div>
