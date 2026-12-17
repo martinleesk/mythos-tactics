@@ -48,6 +48,7 @@ export class LobbyController {
     this.authModal = document.getElementById('auth-modal');
     this.authMode = 'login';
     this.currentUser = null;
+    this.enteredHub = false;
     try {
       this.currentUser = localStorage.getItem('mythos_auth_current') || null;
     } catch {}
@@ -79,10 +80,20 @@ export class LobbyController {
       this.authModal?.classList.remove('hidden');
     };
 
-    document.getElementById('cover-open-login-btn')?.addEventListener('click', () => openAuth('login'));
-    document.getElementById('cover-open-signup-btn')?.addEventListener('click', () => openAuth('signup'));
+    document.getElementById('cover-open-login-btn')?.addEventListener('click', () => {
+      if (this.currentUser) {
+        this.enteredHub = true;
+        this._refreshAuthUI();
+      } else {
+        openAuth('login');
+      }
+    });
+    document.getElementById('cover-open-signup-btn')?.addEventListener('click', () => {
+      openAuth(this.currentUser ? 'login' : 'signup');
+    });
     document.getElementById('cover-guest-btn')?.addEventListener('click', () => {
       this.currentUser = '訪客弈師';
+      this.enteredHub = true;
       try { localStorage.setItem('mythos_auth_current', this.currentUser); } catch {}
       this._refreshAuthUI();
     });
@@ -122,6 +133,7 @@ export class LobbyController {
         }
       }
       this.currentUser = uname;
+      this.enteredHub = true;
       try { localStorage.setItem('mythos_auth_current', uname); } catch {}
       this._refreshAuthUI();
       this.authModal?.classList.add('hidden');
@@ -129,6 +141,7 @@ export class LobbyController {
 
     guestBtn?.addEventListener('click', () => {
       this.currentUser = '訪客弈師';
+      this.enteredHub = true;
       try { localStorage.setItem('mythos_auth_current', this.currentUser); } catch {}
       this._refreshAuthUI();
       this.authModal?.classList.add('hidden');
@@ -136,6 +149,7 @@ export class LobbyController {
 
     logoutBtn?.addEventListener('click', () => {
       this.currentUser = null;
+      this.enteredHub = false;
       try { localStorage.removeItem('mythos_auth_current'); } catch {}
       this._refreshAuthUI();
       this.authModal?.classList.add('hidden');
@@ -144,12 +158,23 @@ export class LobbyController {
 
   _refreshAuthUI() {
     const loggedIn = Boolean(this.currentUser);
-    this.coverGateView?.classList.toggle('hidden', loggedIn);
-    this.hubMainView?.classList.toggle('hidden', !loggedIn);
+    const showHub = loggedIn && this.enteredHub;
+    this.coverGateView?.classList.toggle('hidden', showHub);
+    this.hubMainView?.classList.toggle('hidden', !showHub);
     const backdrop = document.getElementById('lobby-backdrop');
     if (backdrop) {
-      backdrop.classList.toggle('cover-bg', !loggedIn);
-      backdrop.classList.toggle('hub-bg', loggedIn);
+      backdrop.classList.toggle('cover-bg', !showHub);
+      backdrop.classList.toggle('hub-bg', showHub);
+    }
+    const coverPrimaryBtn = document.getElementById('cover-open-login-btn');
+    const coverSecondaryBtn = document.getElementById('cover-open-signup-btn');
+    if (coverPrimaryBtn) {
+      coverPrimaryBtn.textContent = loggedIn
+        ? `歡迎回來 ${this.currentUser} · 進入神域`
+        : '登入神域 · 開始對弈';
+    }
+    if (coverSecondaryBtn) {
+      coverSecondaryBtn.textContent = loggedIn ? '切換帳號' : '註冊新帳號';
     }
     if (this.hubPlayerNameEl && this.currentUser) {
       this.hubPlayerNameEl.textContent = this.currentUser;
