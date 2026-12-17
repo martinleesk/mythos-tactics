@@ -1263,8 +1263,7 @@ body.in-lobby #floating-layer {
   position: fixed;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(10, 16, 32, 0.42) 0%, rgba(10, 16, 32, 0.25) 45%, rgba(8, 12, 24, 0.72) 100%),
-    url('./assets/arena/lobby_keyart.webp?v=1') center / cover no-repeat;
+    radial-gradient(ellipse at 50% 42%, rgba(10, 16, 32, 0.14) 0%, rgba(8, 12, 24, 0.62) 68%, rgba(5, 8, 18, 0.88) 100%);
   z-index: -1;
 }
 

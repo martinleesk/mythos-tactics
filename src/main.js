@@ -1567,6 +1567,7 @@ function animate() {
 
 const lobby = new LobbyController({
   onStartMode(mode) {
+    arena.setLobbyCameraMode(false);
     gameMode = mode;
     startNewMatch({ triggerCarousel: true });
   },
@@ -1585,14 +1586,16 @@ const lobby = new LobbyController({
     phase = 'prep';
     combatSession = null;
     sfx.setBgmMode('prep');
+    arena.setLobbyCameraMode(true);
   },
   onToggleBgm() {
     const on = sfx.toggleBgm();
     sfx.setBgmMode('prep');
-    hud.showToast(on ? '🎵 已開啟神話背景音樂' : '已關閉背景音樂', 1400);
+    hud.showToast(on ? '已開啟神話背景音樂' : '已關閉背景音樂', 1400);
   },
 });
 
 startNewMatch();
+arena.setLobbyCameraMode(true);
 lobby.showLobby();
 animate();
