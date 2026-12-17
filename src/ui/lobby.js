@@ -4,6 +4,7 @@
 
 import { HEROES, getHeroById } from '../data/heroes.js';
 import { PANTHEON_SYNERGIES, ROLE_SYNERGIES } from '../data/synergies.js';
+import { TACTICIANS } from '../data/tacticians.js';
 
 const SPOTLIGHT_IDS = ['sun_wukong', 'nezha', 'nine_tailed_fox', 'zeus', 'athena', 'thor', 'orochi'];
 
@@ -15,6 +16,8 @@ export class LobbyController {
 
     this.lobbyEl = document.getElementById('lobby-screen');
     this.spotlightEl = document.getElementById('lobby-spotlight');
+    this.tacticianBar = document.getElementById('lobby-tactician-bar');
+    this.selectedTacticianId = localStorage.getItem('mythos_tactician') || 'jade_dragon';
     this.galleryModal = document.getElementById('gallery-modal');
     this.galleryTabs = document.getElementById('gallery-tabs');
     this.galleryGrid = document.getElementById('gallery-grid');
@@ -22,7 +25,27 @@ export class LobbyController {
     this.endgameSummary = document.getElementById('endgame-summary');
 
     this._renderSpotlight();
+    this._renderTacticianPicker();
     this._bindEvents();
+  }
+
+  _renderTacticianPicker() {
+    if (!this.tacticianBar) return;
+    this.tacticianBar.innerHTML = '<span class="tactician-label">出戰小靈獸：</span>';
+    for (const t of TACTICIANS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `tactician-pill${this.selectedTacticianId === t.id ? ' active' : ''}`;
+      btn.textContent = `${t.icon} ${t.name}`;
+      btn.title = t.subtitle;
+      btn.addEventListener('click', () => {
+        this.selectedTacticianId = t.id;
+        try { localStorage.setItem('mythos_tactician', t.id); } catch {}
+        this._renderTacticianPicker();
+        this.handlers.onSelectTactician?.(t.id);
+      });
+      this.tacticianBar.appendChild(btn);
+    }
   }
 
   _bindEvents() {

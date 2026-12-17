@@ -634,7 +634,7 @@ export class Arena3D {
     return this.raycaster.ray.intersectPlane(plane, target) ? target : null;
   }
 
-  bindDragAndTap({ onTapHex, onTapBench, onDragStart, onDragMove, onDragEnd }) {
+  bindDragAndTap({ onTapHex, onTapBench, onTapGround, onDragStart, onDragMove, onDragEnd }) {
     const dom = this.renderer.domElement;
     dom.style.touchAction = 'none';
 
@@ -682,9 +682,13 @@ export class Arena3D {
       } else if (!cancelled && startPos) {
         const dist = Math.hypot(e.clientX - startPos.x, e.clientY - startPos.y);
         if (dist <= 12) {
-          const hit = this._raycastBoardOrBench(e.clientX, e.clientY);
-          if (hit?.type === 'hex') onTapHex?.(hit);
-          else if (hit?.type === 'bench') onTapBench?.(hit.benchIndex);
+          const groundPos = this.screenToDragPlane(e.clientX, e.clientY, 0);
+          const handledGround = onTapGround?.({ raycaster: this.raycaster, groundPos, clientX: e.clientX, clientY: e.clientY });
+          if (!handledGround) {
+            const hit = this._raycastBoardOrBench(e.clientX, e.clientY);
+            if (hit?.type === 'hex') onTapHex?.(hit);
+            else if (hit?.type === 'bench') onTapBench?.(hit.benchIndex);
+          }
         }
       }
       reset();
