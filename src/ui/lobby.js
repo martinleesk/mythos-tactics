@@ -21,6 +21,7 @@ export class LobbyController {
     this.lobbyEl = document.getElementById('lobby-screen');
     this.spotlightEl = document.getElementById('lobby-spotlight');
     this.tacticianBar = document.getElementById('lobby-tactician-bar');
+    this.tacticianShowcaseEl = document.getElementById('hub-tactician-showcase');
     this.rankCardEl = document.getElementById('lobby-rank-card');
     this.selectedTacticianId = localStorage.getItem('mythos_tactician') || 'jade_dragon';
     this.rankLp = Number(localStorage.getItem('mythos_tactics_rank_lp') || 0) || 0;
@@ -210,22 +211,40 @@ export class LobbyController {
   }
 
   _renderTacticianPicker() {
-    if (!this.tacticianBar) return;
-    this.tacticianBar.innerHTML = '<span class="tactician-label">出戰小靈獸：</span>';
-    for (const t of TACTICIANS) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `tactician-pill${this.selectedTacticianId === t.id ? ' active' : ''}`;
-      btn.textContent = `${t.icon} ${t.name}`;
-      btn.title = t.subtitle;
-      btn.addEventListener('click', () => {
-        this.selectedTacticianId = t.id;
-        try { localStorage.setItem('mythos_tactician', t.id); } catch {}
-        this._renderTacticianPicker();
-        this.handlers.onSelectTactician?.(t.id);
-      });
-      this.tacticianBar.appendChild(btn);
+    if (this.tacticianBar) {
+      this.tacticianBar.innerHTML = '<span class="tactician-label">出戰小靈：</span>';
+      for (const t of TACTICIANS) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `tactician-pill${this.selectedTacticianId === t.id ? ' active' : ''}`;
+        btn.innerHTML = `<img class="tac-mini-ico" src="./assets/tacticians/${t.id}.jpg" alt="${t.name}" /><span>${t.name}</span>`;
+        btn.title = t.subtitle;
+        btn.addEventListener('click', () => {
+          this.selectedTacticianId = t.id;
+          try { localStorage.setItem('mythos_tactician', t.id); } catch {}
+          this._renderTacticianPicker();
+          this.handlers.onSelectTactician?.(t.id);
+        });
+        this.tacticianBar.appendChild(btn);
+      }
     }
+    this._renderTacticianShowcase();
+  }
+
+  _renderTacticianShowcase() {
+    if (!this.tacticianShowcaseEl) return;
+    const cur = TACTICIANS.find((t) => t.id === this.selectedTacticianId) ?? TACTICIANS[0];
+    if (!cur) return;
+    this.tacticianShowcaseEl.innerHTML = `
+      <div class="hub-tac-halo">
+        <img class="hub-tac-art" src="./assets/tacticians/${cur.id}.jpg" alt="${cur.name}" />
+      </div>
+      <div class="hub-tac-caption">
+        <span class="hub-tac-role">當前出戰小靈</span>
+        <strong>${cur.name}</strong>
+        <small>${cur.subtitle}</small>
+      </div>
+    `;
   }
 
   _bindEvents() {

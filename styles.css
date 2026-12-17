@@ -4883,3 +4883,177 @@ body {
   transform: translateY(-2px) scale(1.03);
   filter: brightness(1.08) drop-shadow(0 10px 30px rgba(250, 204, 21, 0.78));
 }
+
+
+/* =====================================================================
+   PR #64：小靈主角封面、主頁出戰小靈展示、全螢幕重設計圖鑑、每回合 30 秒倒數計時器
+   ===================================================================== */
+
+.lobby-backdrop.cover-bg {
+  background:
+    linear-gradient(180deg, rgba(18, 14, 10, 0.12) 0%, rgba(18, 14, 10, 0.04) 45%, rgba(12, 10, 8, 0.48) 100%),
+    url('./assets/arena/cover_heroes.jpg?v=2') center / cover no-repeat !important;
+}
+
+/* 主大廳中央展示當前出戰小靈 */
+.hub-tactician-showcase {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -48%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.hub-tac-halo {
+  width: min(250px, 38vw);
+  height: min(250px, 38vw);
+  border-radius: 50%;
+  padding: 6px;
+  background: linear-gradient(135deg, #fffbeb 0%, #f5c956 48%, #9a5b10 100%);
+  box-shadow: 0 0 44px rgba(250, 204, 21, 0.55), 0 18px 40px rgba(0, 0, 0, 0.65);
+  animation: hubTacFloat 3.6s ease-in-out infinite;
+}
+
+.hub-tac-art {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.hub-tac-caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 8px 22px;
+  background: linear-gradient(90deg, transparent, rgba(22, 17, 12, 0.86) 20%, rgba(22, 17, 12, 0.86) 80%, transparent);
+}
+
+.hub-tac-role {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: #f5cf6e;
+}
+
+.hub-tac-caption strong {
+  font-family: 'Noto Serif TC', Georgia, serif;
+  font-size: 24px;
+  font-weight: 900;
+  color: #fffbeb;
+  letter-spacing: 0.14em;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.92);
+}
+
+.hub-tac-caption small {
+  font-size: 12px;
+  color: #e5d7ba;
+}
+
+.tac-mini-ico {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  vertical-align: middle;
+  margin-right: 4px;
+  border: 1px solid rgba(250, 204, 21, 0.65);
+}
+
+@keyframes hubTacFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+
+/* 全螢幕重設計英雄圖鑑頁（Photo 4） */
+#gallery-modal {
+  padding: 0 !important;
+}
+
+#gallery-modal .gallery-card {
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  max-height: none !important;
+  border-radius: 0 !important;
+  border: none !important;
+  background: radial-gradient(circle at 72% 35%, rgba(66, 48, 22, 0.42), rgba(16, 13, 10, 0.98) 65%), #120f0b !important;
+  padding: 20px 28px !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+#gallery-modal .gallery-body {
+  flex: 1 !important;
+  min-height: 0 !important;
+  display: grid !important;
+  grid-template-columns: minmax(340px, 1.15fr) minmax(360px, 1fr) !important;
+  gap: 20px !important;
+}
+
+#gallery-modal .gallery-grid {
+  grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)) !important;
+  gap: 12px !important;
+  overflow-y: auto !important;
+  padding-right: 6px;
+}
+
+#gallery-modal .gallery-hero-card {
+  background: linear-gradient(180deg, #2a2218 0%, #16120d 100%) !important;
+  border: 2px solid rgba(217, 169, 78, 0.45) !important;
+  border-radius: 8px !important;
+  padding: 6px !important;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55) !important;
+  transition: transform 0.16s ease, border-color 0.16s ease !important;
+}
+
+#gallery-modal .gallery-hero-card:hover,
+#gallery-modal .gallery-hero-card.active {
+  transform: translateY(-3px) !important;
+  border-color: #fde047 !important;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.45) !important;
+}
+
+#gallery-modal .gallery-hero-card img {
+  border-radius: 5px !important;
+  background: radial-gradient(circle at 50% 30%, #4b3d26, #1a150f) !important;
+  filter: contrast(1.06) saturate(1.12);
+}
+
+#gallery-modal .gallery-detail {
+  background: linear-gradient(180deg, rgba(32, 26, 18, 0.92), rgba(16, 13, 9, 0.96)) !important;
+  border: 1.5px solid rgba(217, 169, 78, 0.55) !important;
+  border-radius: 10px !important;
+  padding: 18px !important;
+  overflow-y: auto !important;
+}
+
+/* 每回合 30 秒備戰倒數計時器（Photo 5） */
+.pill-mini.prep-timer {
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 900;
+  color: #fde68a;
+  background: rgba(24, 19, 13, 0.85);
+  border: 1px solid rgba(231, 184, 84, 0.65);
+  min-width: 44px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.pill-mini.prep-timer.urgent {
+  color: #fff;
+  background: rgba(185, 28, 28, 0.92);
+  border-color: #fca5a5;
+  animation: timerPulse 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes timerPulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.1); }
+}
