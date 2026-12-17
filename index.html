@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Noto+Sans+TC:wght@500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=36" />
+  <link rel="stylesheet" href="./styles.css?v=37" />
   <script type="importmap">
     {
       "imports": {
@@ -27,9 +27,12 @@
   <!-- 商業手遊主大廳畫面（Home Lobby） -->
   <section id="lobby-screen" class="lobby-screen" aria-label="主大廳">
     <div class="lobby-backdrop"></div>
+    <div class="lobby-top-auth">
+      <button id="lobby-auth-btn" class="lobby-auth-btn" type="button">登入 / 註冊</button>
+    </div>
     <div class="lobby-container">
       <div class="lobby-header">
-        <div class="lobby-badge">世界神話策略自走棋</div>
+        <div class="lobby-badge">萬神降臨 · 弈決天命</div>
         <h1 class="lobby-title">諸神弈界</h1>
         <p class="lobby-subtitle">MYTHOS TACTICS</p>
         <div id="lobby-rank-card" class="lobby-rank-card" aria-label="神域排位段位"></div>
@@ -197,15 +200,11 @@
       <button id="battle-btn-mini" class="btn btn-primary battle-btn-mini hidden" type="button">開戰</button>
     </div>
 
-    <div id="shop-meta-bar" class="shop-meta-bar">
-      <div id="shop-odds-strip" class="shop-odds-strip"></div>
-      <button id="lock-shop-btn" class="btn-lock-shop" type="button" title="鎖定商店：下回合保留當前 5 張英雄卡">鎖店</button>
-    </div>
-
     <div id="shop-row" class="shop-row">
       <div class="action-col">
         <button id="buy-xp-btn" class="btn btn-secondary action-btn" type="button">升級 (4)</button>
         <button id="reroll-btn" class="btn btn-secondary action-btn" type="button">刷新 (2)</button>
+        <button id="lock-shop-btn" class="btn btn-secondary action-btn btn-lock-shop" type="button" title="鎖定商店：下回合保留當前 5 張英雄卡">鎖店</button>
       </div>
       <div id="shop-cards" class="shop-cards"></div>
       <button id="battle-btn" class="btn btn-primary battle-btn" type="button">開戰</button>
@@ -222,6 +221,30 @@
       <span id="carousel-timer" class="carousel-timer">15s</span>
     </div>
     <div id="carousel-chips" class="carousel-chips"></div>
+  </div>
+
+  <!-- 帳號登入／註冊彈窗（Login / Sign Up） -->
+  <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <div class="modal-card auth-card">
+      <div class="modal-header-row">
+        <h2 id="auth-title" class="modal-title">神域帳號 · 登入 / 註冊</h2>
+        <button id="auth-close-btn" class="btn btn-ghost" type="button">關閉</button>
+      </div>
+      <div class="auth-tabs">
+        <button id="auth-tab-login" class="auth-tab active" type="button">登入帳號</button>
+        <button id="auth-tab-signup" class="auth-tab" type="button">註冊新帳號</button>
+      </div>
+      <div class="auth-form">
+        <input id="auth-username" class="room-input" type="text" maxlength="16" placeholder="弈師名稱 / 帳號" />
+        <input id="auth-password" class="room-input" type="password" maxlength="24" placeholder="密碼（至少 4 碼）" />
+        <div id="auth-msg" class="auth-msg"></div>
+        <div class="auth-actions">
+          <button id="auth-submit-btn" class="btn btn-primary" type="button">登入</button>
+          <button id="auth-guest-btn" class="btn btn-secondary" type="button">訪客快速遊玩</button>
+          <button id="auth-logout-btn" class="btn btn-danger hidden" type="button">登出帳號</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- 3 步驟新手引導彈窗 -->
@@ -316,6 +339,9 @@
     </div>
   </div>
 
+  <!-- 勝者史詩電影謝幕動畫（Winner Moment — 16 英雄各自擁有專屬演出） -->
+  <div id="winner-cinema" class="winner-cinema hidden" role="dialog" aria-modal="true" aria-label="勝者高光時刻"></div>
+
   <!-- 勝負結算彈窗（完整戰績＋最終陣容＋MVP） -->
   <div id="endgame-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card modal-wide endgame-card">
@@ -329,6 +355,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/main.js?v=36"></script>
+  <script type="module" src="./src/main.js?v=37"></script>
 </body>
 </html>

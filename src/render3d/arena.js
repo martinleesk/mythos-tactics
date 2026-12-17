@@ -351,14 +351,78 @@ export class Arena3D {
   }
 
   /**
-   * 保留介面相容性（移除左側低模兵卒圓錐柱，利息已於頂部聖幣欄清晰顯示）
+   * 左側石沿 5 座《金鏟鏟》式 3D 利息金幣晶座（每滿 10 聖幣點亮 1 顆懸浮金晶，上限 5 顆）
    */
   _buildInterestPedestals() {
     this.interestOrbs = [];
+    const baseGeo = new THREE.CylinderGeometry(0.32, 0.4, 0.24, 6);
+    const rimGeo = new THREE.TorusGeometry(0.32, 0.035, 8, 12);
+    const orbGeo = new THREE.OctahedronGeometry(0.22, 0);
+    const haloGeo = new THREE.RingGeometry(0.26, 0.34, 16);
+
+    for (let i = 0; i < 5; i += 1) {
+      const z = -2.4 + i * 1.2;
+      const g = new THREE.Group();
+      g.position.set(-7.6, -0.04, z);
+
+      const base = new THREE.Mesh(baseGeo, this.darkStoneMat);
+      base.receiveShadow = true;
+      base.castShadow = true;
+      g.add(base);
+
+      const rim = new THREE.Mesh(rimGeo, this.trimMat);
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = 0.12;
+      g.add(rim);
+
+      const orbMat = new THREE.MeshStandardMaterial({
+        color: 0x334155,
+        emissive: 0x000000,
+        emissiveIntensity: 0,
+        roughness: 0.25,
+        metalness: 0.85,
+      });
+      const orb = new THREE.Mesh(orbGeo, orbMat);
+      orb.position.y = 0.62;
+      orb.castShadow = true;
+      g.add(orb);
+
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: 0xfacc15,
+        transparent: true,
+        opacity: 0,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const halo = new THREE.Mesh(haloGeo, haloMat);
+      halo.rotation.x = -Math.PI / 2;
+      halo.position.y = 0.15;
+      g.add(halo);
+
+      this.scene.add(g);
+      this.interestOrbs.push({ mesh: orb, mat: orbMat, halo, haloMat, lit: false });
+    }
   }
 
-  setInterestCount() {
-    // 利息視覺已整合至頂部 HUD，不再於場邊擺放低模幾何柱
+  setInterestCount(count = 0) {
+    const litCount = Math.max(0, Math.min(5, Math.floor(count)));
+    for (let i = 0; i < this.interestOrbs.length; i += 1) {
+      const o = this.interestOrbs[i];
+      const isLit = i < litCount;
+      o.lit = isLit;
+      if (isLit) {
+        o.mat.color.setHex(0xfde047);
+        o.mat.emissive.setHex(0xd97706);
+        o.mat.emissiveIntensity = 0.72;
+        o.haloMat.opacity = 0.75;
+      } else {
+        o.mat.color.setHex(0x334155);
+        o.mat.emissive.setHex(0x000000);
+        o.mat.emissiveIntensity = 0;
+        o.haloMat.opacity = 0;
+      }
+    }
   }
 
   /**

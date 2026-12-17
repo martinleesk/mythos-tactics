@@ -6,6 +6,7 @@ import { HEROES, getHeroById } from '../data/heroes.js';
 import { PANTHEON_SYNERGIES, ROLE_SYNERGIES } from '../data/synergies.js';
 import { TACTICIANS } from '../data/tacticians.js';
 import { applyRankDelta, calculateRankDelta, getRankInfo } from '../engine/ranked.js';
+import { getWinnerMoment } from '../data/winnerMoments.js';
 import { createRoomCode } from '../engine/roomProtocol.js';
 import { HeroViewer3D } from '../render3d/heroViewer3d.js';
 
@@ -29,11 +30,115 @@ export class LobbyController {
     this.galleryDetail = document.getElementById('gallery-detail');
     this.endgameSummary = document.getElementById('endgame-summary');
     this.heroViewer3d = null;
+    this.winnerCinemaEl = document.getElementById('winner-cinema');
+    this.winnerCinemaTimer = null;
 
     this._renderSpotlight();
     this._renderTacticianPicker();
     this._renderRankCard();
+    this._initAuth();
     this._bindEvents();
+  }
+
+  _initAuth() {
+    this.authBtn = document.getElementById('lobby-auth-btn');
+    this.authModal = document.getElementById('auth-modal');
+    this.authMode = 'login';
+    this.currentUser = null;
+    try {
+      this.currentUser = localStorage.getItem('mythos_auth_current') || null;
+    } catch {}
+    this._refreshAuthUI();
+
+    const tabLogin = document.getElementById('auth-tab-login');
+    const tabSignup = document.getElementById('auth-tab-signup');
+    const submitBtn = document.getElementById('auth-submit-btn');
+    const guestBtn = document.getElementById('auth-guest-btn');
+    const logoutBtn = document.getElementById('auth-logout-btn');
+    const closeBtn = document.getElementById('auth-close-btn');
+    const userInput = document.getElementById('auth-username');
+    const passInput = document.getElementById('auth-password');
+    const msgEl = document.getElementById('auth-msg');
+
+    const setMode = (mode) => {
+      this.authMode = mode;
+      tabLogin?.classList.toggle('active', mode === 'login');
+      tabSignup?.classList.toggle('active', mode === 'signup');
+      if (submitBtn) submitBtn.textContent = mode === 'login' ? '登入' : '註冊並登入';
+      if (msgEl) msgEl.textContent = '';
+    };
+
+    this.authBtn?.addEventListener('click', () => {
+      if (userInput && this.currentUser) userInput.value = this.currentUser;
+      if (passInput) passInput.value = '';
+      if (msgEl) msgEl.textContent = '';
+      this.authModal?.classList.remove('hidden');
+    });
+    closeBtn?.addEventListener('click', () => this.authModal?.classList.add('hidden'));
+    tabLogin?.addEventListener('click', () => setMode('login'));
+    tabSignup?.addEventListener('click', () => setMode('signup'));
+
+    submitBtn?.addEventListener('click', () => {
+      const uname = (userInput?.value || '').trim();
+      const pwd = (passInput?.value || '').trim();
+      if (uname.length < 2) {
+        if (msgEl) msgEl.textContent = '請輸入至少 2 個字嘅弈師名稱';
+        return;
+      }
+      if (pwd.length < 4) {
+        if (msgEl) msgEl.textContent = '密碼需至少 4 碼';
+        return;
+      }
+      let users = {};
+      try { users = JSON.parse(localStorage.getItem('mythos_auth_users') || '{}'); } catch {}
+      if (this.authMode === 'signup') {
+        if (users[uname]) {
+          if (msgEl) msgEl.textContent = '此帳號已存在，請切換至「登入帳號」';
+          return;
+        }
+        users[uname] = { pwd, createdAt: Date.now() };
+        try { localStorage.setItem('mythos_auth_users', JSON.stringify(users)); } catch {}
+      } else {
+        if (!users[uname]) {
+          // 首次直接登入自動為新玩家建檔
+          users[uname] = { pwd, createdAt: Date.now() };
+          try { localStorage.setItem('mythos_auth_users', JSON.stringify(users)); } catch {}
+        } else if (users[uname].pwd !== pwd) {
+          if (msgEl) msgEl.textContent = '密碼不正確，請再試一次';
+          return;
+        }
+      }
+      this.currentUser = uname;
+      try { localStorage.setItem('mythos_auth_current', uname); } catch {}
+      this._refreshAuthUI();
+      this.authModal?.classList.add('hidden');
+    });
+
+    guestBtn?.addEventListener('click', () => {
+      this.currentUser = '訪客弈師';
+      try { localStorage.setItem('mythos_auth_current', this.currentUser); } catch {}
+      this._refreshAuthUI();
+      this.authModal?.classList.add('hidden');
+    });
+
+    logoutBtn?.addEventListener('click', () => {
+      this.currentUser = null;
+      try { localStorage.removeItem('mythos_auth_current'); } catch {}
+      this._refreshAuthUI();
+      this.authModal?.classList.add('hidden');
+    });
+  }
+
+  _refreshAuthUI() {
+    if (this.authBtn) {
+      this.authBtn.textContent = this.currentUser ? `${this.currentUser} · 帳號` : '登入 / 註冊';
+    }
+    const logoutBtn = document.getElementById('auth-logout-btn');
+    logoutBtn?.classList.toggle('hidden', !this.currentUser);
+  }
+
+  getPlayerName() {
+    return this.currentUser || '你（弈師）';
   }
 
   _renderRankCard() {
@@ -162,6 +267,54 @@ export class LobbyController {
   showLobby() {
     document.body.classList.add('in-lobby');
     this.lobbyEl?.classList.remove('hidden');
+  }
+
+  /**
+   * Photo 10：全螢幕勝者史詩高光電影時刻（不同 MVP 英雄擁有專屬視覺與台詞演出）
+   */
+  playWinnerMoment({ victory, board = [], combatSummary = [], stage = 1, onComplete }) {
+    if (!this.winnerCinemaEl) {
+      onComplete?.();
+      return;
+    }
+    const playerUnits = combatSummary.filter((u) => u.side === 'player');
+    playerUnits.sort((a, b) => (b.damageDealt || 0) - (a.damageDealt || 0));
+    const mvpUnit = playerUnits[0];
+    const fallbackBoard = [...board].sort((a, b) => (b.star || 1) - (a.star || 1))[0];
+    const mvpHeroId = mvpUnit?.heroId ?? fallbackBoard?.heroId ?? 'sun_wukong';
+    const hero = getHeroById(mvpHeroId) ?? HEROES[0];
+    const moment = getWinnerMoment(hero.id);
+
+    this.winnerCinemaEl.style.background = moment.glow;
+    this.winnerCinemaEl.style.setProperty('--win-accent', moment.accent);
+    this.winnerCinemaEl.innerHTML = `
+      <div class="wc-rays"></div>
+      <div class="wc-stage">
+        <div class="wc-kicker">${victory ? 'CHAMPION OF THE PANTHEON' : `STAGE ${stage} · MVP HIGHLIGHT`}</div>
+        <div class="wc-headline">${victory ? 'WINNER' : '榮耀謝幕'}</div>
+        <div class="wc-hero-showcase">
+          <div class="wc-portrait-frame">
+            <img src="./assets/portraits/${hero.id}.jpg" alt="${hero.name}" />
+          </div>
+          <div class="wc-hero-meta">
+            <span class="wc-mvp-tag">本局 MVP · ${hero.name}</span>
+            <h2 class="wc-moment-title">${moment.title}</h2>
+            <p class="wc-moment-quote">${moment.quote}</p>
+          </div>
+        </div>
+        <button id="wc-continue-btn" class="wc-continue-btn" type="button">查看完整戰績</button>
+      </div>
+    `;
+    this.winnerCinemaEl.classList.remove('hidden');
+
+    const finish = () => {
+      clearTimeout(this.winnerCinemaTimer);
+      this.winnerCinemaEl.classList.add('hidden');
+      onComplete?.();
+    };
+    this.winnerCinemaEl.querySelector('#wc-continue-btn')?.addEventListener('click', finish);
+    clearTimeout(this.winnerCinemaTimer);
+    this.winnerCinemaTimer = setTimeout(finish, 4200);
   }
 
   hideLobby() {

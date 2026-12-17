@@ -5,36 +5,45 @@
 export const WAVES = Object.freeze([
   {
     stage: 1,
-    name: '初入弈界',
+    roundCode: '1-1',
+    name: '野怪打寶 · 神殿石像',
+    isPve: true,
+    bonusGold: 3,
     dropMaterial: true,
     units: [
-      { heroId: 'nezha', star: 1, row: 2, col: 2 },
-      { heroId: 'anubis', star: 1, row: 2, col: 3 },
+      { heroId: 'nezha', star: 1, row: 2, col: 2, bossHpMult: 0.72, bossAtkMult: 0.75 },
+      { heroId: 'anubis', star: 1, row: 2, col: 3, bossHpMult: 0.72, bossAtkMult: 0.75 },
     ],
   },
   {
     stage: 2,
-    name: '神殿守衛',
+    roundCode: '1-2',
+    name: '野怪打寶 · 遠古衛兵',
+    isPve: true,
+    bonusGold: 4,
     dropMaterial: false,
     units: [
-      { heroId: 'valkyrie', star: 1, row: 2, col: 1 },
-      { heroId: 'athena', star: 1, row: 2, col: 4 },
-      { heroId: 'loki', star: 1, row: 0, col: 3 },
+      { heroId: 'valkyrie', star: 1, row: 2, col: 1, bossHpMult: 0.78, bossAtkMult: 0.8 },
+      { heroId: 'athena', star: 1, row: 2, col: 4, bossHpMult: 0.78, bossAtkMult: 0.8 },
+      { heroId: 'loki', star: 1, row: 0, col: 3, bossHpMult: 0.78, bossAtkMult: 0.8 },
     ],
   },
   {
     stage: 3,
-    name: '天庭奇兵',
+    roundCode: '1-3',
+    name: '野怪打寶 · 秘寶守衛',
+    isPve: true,
+    bonusGold: 5,
     dropMaterial: true,
     units: [
-      { heroId: 'nezha', star: 2, row: 2, col: 2 },
-      { heroId: 'sun_wukong', star: 1, row: 2, col: 3 },
-      { heroId: 'nine_tailed_fox', star: 1, row: 0, col: 2 },
-      { heroId: 'horus', star: 1, row: 0, col: 4 },
+      { heroId: 'nezha', star: 1, row: 2, col: 2, bossHpMult: 0.88, bossAtkMult: 0.85 },
+      { heroId: 'sun_wukong', star: 1, row: 2, col: 3, bossHpMult: 0.88, bossAtkMult: 0.85 },
+      { heroId: 'nine_tailed_fox', star: 1, row: 0, col: 2, bossHpMult: 0.85, bossAtkMult: 0.85 },
     ],
   },
   {
     stage: 4,
+    roundCode: '2-1',
     name: '奧林匹斯雷霆',
     dropMaterial: false,
     units: [
@@ -46,6 +55,7 @@ export const WAVES = Object.freeze([
   },
   {
     stage: 5,
+    roundCode: '2-2',
     name: '【首領戰】阿斯嘉特雷神降臨',
     isBoss: true,
     dropMaterial: true,
@@ -58,6 +68,7 @@ export const WAVES = Object.freeze([
   },
   {
     stage: 6,
+    roundCode: '2-3',
     name: '太陽神殿遠征',
     dropMaterial: true,
     units: [
@@ -70,6 +81,7 @@ export const WAVES = Object.freeze([
   },
   {
     stage: 7,
+    roundCode: '3-1',
     name: '齊天戰陣',
     dropMaterial: false,
     units: [
@@ -82,6 +94,7 @@ export const WAVES = Object.freeze([
   },
   {
     stage: 8,
+    roundCode: '3-2',
     name: '霜雷雙神殿',
     dropMaterial: true,
     units: [
@@ -95,6 +108,7 @@ export const WAVES = Object.freeze([
   },
   {
     stage: 9,
+    roundCode: '3-3',
     name: '萬神殿親衛隊',
     dropMaterial: true,
     units: [
@@ -108,6 +122,7 @@ export const WAVES = Object.freeze([
   },
   {
     stage: 10,
+    roundCode: '4-1',
     name: '【終極首領戰】創世太陽神·拉',
     isBoss: true,
     dropMaterial: false,

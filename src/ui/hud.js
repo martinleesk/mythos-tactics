@@ -548,14 +548,17 @@ export class HudController {
     });
   }
 
-  renderState({ state, phase, totalStages, synergies, altars, selection, mode = 'trial', pendingEquip = null }) {
+  renderState({ state, phase, totalStages, synergies, altars, selection, mode = 'trial', pendingEquip = null, wave = null }) {
     const isPrep = phase === 'prep';
     const interest = calculateInterest(state.gold, state.interestCap ?? 5);
     const maxBoard = state.level + (state.bonusBoardCap ?? 0);
 
+    const roundLabel = wave?.roundCode
+      ? `回合 ${wave.roundCode}${wave.isPve ? ' · 野怪打寶' : ''}`
+      : `第 ${Math.min(state.round, totalStages)} / ${totalStages} 關`;
     this.elStage.textContent = mode === 'tournament'
       ? `錦標賽 · 第 ${state.round} 回合`
-      : `第 ${Math.min(state.round, totalStages)} / ${totalStages} 關`;
+      : roundLabel;
     this.elPhase.textContent = phase === 'carousel' ? '祭壇選秀' : isPrep ? '備戰布陣' : '戰鬥中';
     this.elHp.innerHTML = `${iconSvg('heart', 'ui-ico ico-hp')}<span>${state.playerHp}</span>`;
     this.elGold.innerHTML = `${iconSvg('coin', 'ui-ico ico-gold')}<span>${state.gold}</span><small>+${interest}</small>`;
@@ -591,15 +594,9 @@ export class HudController {
       this.elStageTimeline.innerHTML = html;
     }
 
-    // 商店各費卡刷新機率％ ＋ 鎖定商店按鈕
-    if (this.elShopOdds) {
-      const odds = getShopOddsForLevel(state.level);
-      this.elShopOdds.innerHTML = [1, 2, 3, 4]
-        .map((c) => `<span class="odds-pill c${c}"><i></i>${Math.round((odds[c] || 0) * 100)}%</span>`)
-        .join('');
-    }
+    // 鎖定商店按鈕（已整合至商店左側按鈕欄，移除舊版機率膠囊）
     if (this.elLockShopBtn) {
-      this.elLockShopBtn.innerHTML = `${iconSvg(state.shopLocked ? 'lock' : 'unlock')}<span>${state.shopLocked ? '已鎖店' : '鎖店'}</span>`;
+      this.elLockShopBtn.innerHTML = `<span>${state.shopLocked ? '已鎖店' : '鎖店'}</span><small>${iconSvg(state.shopLocked ? 'lock' : 'unlock', 'ui-ico-xs')}</small>`;
       this.elLockShopBtn.classList.toggle('locked', Boolean(state.shopLocked));
     }
 
@@ -615,20 +612,51 @@ export class HudController {
       }
     }
 
-    // 場邊神材／神器快裝槽（點選神材→點英雄即時穿戴或自動二合一合裝）
+    // 場邊神材／神器快裝槽（純圖示方格，滑鼠懸停或點選才顯示詳情與合裝預覽）
     if (this.elQuickItemCard && this.elQuickItemTray) {
       const totalItems = (state.materials?.length ?? 0) + (state.relics?.length ?? 0);
       this.elQuickItemCard.classList.toggle('hidden', totalItems === 0 || !isPrep);
       this.elQuickItemTray.innerHTML = '';
+
+      const showPreviewHtml = (html) => {
+        if (!this.elQuickItemPreview) return;
+        this.elQuickItemPreview.innerHTML = html;
+        this.elQuickItemPreview.classList.remove('hidden');
+      };
+      const hidePreviewIfNotPending = () => {
+        if (!pendingEquip && this.elQuickItemPreview) {
+          this.elQuickItemPreview.classList.add('hidden');
+        }
+      };
+
+      const buildMatPreview = (matId) => {
+        const mat = MATERIALS[matId];
+        if (!mat) return '';
+        const recipes = [];
+        for (const u of state.board) {
+          const rawOnUnit = (u.items ?? []).find((id) => Boolean(MATERIALS[id]));
+          if (rawOnUnit) {
+            const relic = findRelicByMaterials(rawOnUnit, matId);
+            const hero = getHeroById(u.heroId);
+            if (relic && hero) {
+              recipes.push(`點【${hero.name}】→ <strong>${relic.icon} ${relic.name}</strong>（${relic.desc}）`);
+            }
+          }
+        }
+        return `<strong>${mat.icon} ${mat.name}</strong> · ${mat.desc}${recipes.length ? `<br/>${recipes.join('<br/>')}` : ''}`;
+      };
+
       (state.materials ?? []).forEach((matId, idx) => {
         const mat = MATERIALS[matId];
         if (!mat) return;
         const btn = document.createElement('button');
         btn.type = 'button';
         const selected = pendingEquip?.kind === 'material' && pendingEquip.index === idx;
-        btn.className = `quick-item-chip${selected ? ' selected' : ''}`;
-        btn.title = `${mat.name}（${mat.desc}）— 點擊後點場上英雄直接穿戴或二合一合裝`;
-        btn.textContent = `${mat.icon} ${mat.name}`;
+        btn.className = `quick-item-chip icon-only${selected ? ' selected' : ''}`;
+        btn.setAttribute('aria-label', `${mat.name}：${mat.desc}`);
+        btn.innerHTML = `<span class="qi-ico">${mat.icon}</span>`;
+        btn.addEventListener('mouseenter', () => showPreviewHtml(buildMatPreview(matId)));
+        btn.addEventListener('mouseleave', hidePreviewIfNotPending);
         btn.addEventListener('click', () => this.cb.onSelectQuickItem?.('material', idx));
         this.elQuickItemTray.appendChild(btn);
       });
@@ -638,33 +666,21 @@ export class HudController {
         const btn = document.createElement('button');
         btn.type = 'button';
         const selected = pendingEquip?.kind === 'relic' && pendingEquip.index === idx;
-        btn.className = `quick-item-chip relic${selected ? ' selected' : ''}`;
-        btn.title = `${relic.name}（${relic.desc}）— 點擊後點場上英雄穿戴`;
-        btn.textContent = `${relic.icon} ${relic.name}`;
+        btn.className = `quick-item-chip icon-only relic${selected ? ' selected' : ''}`;
+        btn.setAttribute('aria-label', `${relic.name}：${relic.desc}`);
+        btn.innerHTML = `<span class="qi-ico">${relic.icon}</span>`;
+        btn.addEventListener('mouseenter', () => showPreviewHtml(`<strong>${relic.icon} ${relic.name}</strong> · ${relic.desc}`));
+        btn.addEventListener('mouseleave', hidePreviewIfNotPending);
         btn.addEventListener('click', () => this.cb.onSelectQuickItem?.('relic', idx));
         this.elQuickItemTray.appendChild(btn);
       });
 
-      // 神材即時合成配方氣泡預覽
       if (this.elQuickItemPreview) {
         if (pendingEquip?.kind === 'material' && state.materials?.[pendingEquip.index]) {
-          const matId = state.materials[pendingEquip.index];
-          const mat = MATERIALS[matId];
-          const previews = [];
-          for (const u of state.board) {
-            const rawOnUnit = (u.items ?? []).find((id) => Boolean(MATERIALS[id]));
-            if (rawOnUnit) {
-              const relic = findRelicByMaterials(rawOnUnit, matId);
-              const hero = getHeroById(u.heroId);
-              if (relic && hero) {
-                previews.push(`點【${hero.name}】→ <strong>${relic.icon}${relic.name}</strong>（${relic.desc}）`);
-              }
-            }
-          }
-          this.elQuickItemPreview.innerHTML = previews.length > 0
-            ? previews.join('<br/>')
-            : `點任一己方英雄裝備 <strong>${mat.icon}${mat.name}</strong>（${mat.desc}）`;
-          this.elQuickItemPreview.classList.remove('hidden');
+          showPreviewHtml(buildMatPreview(state.materials[pendingEquip.index]));
+        } else if (pendingEquip?.kind === 'relic' && state.relics?.[pendingEquip.index]) {
+          const r = RELIC_MAP[state.relics[pendingEquip.index]];
+          if (r) showPreviewHtml(`<strong>${r.icon} ${r.name}</strong> · ${r.desc}`);
         } else {
           this.elQuickItemPreview.classList.add('hidden');
         }
