@@ -1262,8 +1262,9 @@ body.in-lobby #floating-layer {
 .lobby-backdrop {
   position: fixed;
   inset: 0;
-  background: radial-gradient(circle at 50% 35%, rgba(15, 23, 42, 0.32) 0%, rgba(7, 11, 22, 0.84) 100%);
-  backdrop-filter: blur(3px);
+  background:
+    linear-gradient(180deg, rgba(10, 16, 32, 0.42) 0%, rgba(10, 16, 32, 0.25) 45%, rgba(8, 12, 24, 0.72) 100%),
+    url('./assets/arena/lobby_keyart.webp?v=1') center / cover no-repeat;
   z-index: -1;
 }
 

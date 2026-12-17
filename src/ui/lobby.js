@@ -3,7 +3,7 @@
  */
 
 import { HEROES, getHeroById } from '../data/heroes.js';
-import { PANTHEONS, ROLES } from '../data/synergies.js';
+import { PANTHEON_SYNERGIES, ROLE_SYNERGIES } from '../data/synergies.js';
 
 const SPOTLIGHT_IDS = ['sun_wukong', 'nezha', 'nine_tailed_fox', 'zeus', 'athena', 'thor', 'orochi'];
 
@@ -99,7 +99,7 @@ export class LobbyController {
   _renderGalleryTabs() {
     if (!this.galleryTabs) return;
     const tabs = [{ id: 'all', name: `全部 (${HEROES.length})` }];
-    for (const [id, p] of Object.entries(PANTHEONS)) {
+    for (const [id, p] of Object.entries(PANTHEON_SYNERGIES)) {
       tabs.push({ id, name: p.name });
     }
     this.galleryTabs.innerHTML = '';
@@ -148,8 +148,8 @@ export class LobbyController {
     if (!this.galleryDetail) return;
     const hero = getHeroById(this.selectedHeroId) ?? HEROES[0];
     if (!hero) return;
-    const pName = PANTHEONS[hero.pantheon]?.name ?? hero.pantheon;
-    const rName = ROLES[hero.role]?.name ?? hero.role;
+    const pName = PANTHEON_SYNERGIES[hero.pantheon]?.name ?? hero.pantheon;
+    const rName = ROLE_SYNERGIES[hero.role]?.name ?? hero.role;
     this.galleryDetail.innerHTML = `
       <div class="gallery-detail-top">
         <img class="gallery-detail-img cost-${hero.cost}" src="./assets/portraits/${hero.id}.jpg" alt="${hero.name}" />
