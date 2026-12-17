@@ -6,6 +6,7 @@ import { HEROES, getHeroById } from '../data/heroes.js';
 import { PANTHEON_SYNERGIES, ROLE_SYNERGIES } from '../data/synergies.js';
 import { TACTICIANS } from '../data/tacticians.js';
 import { applyRankDelta, calculateRankDelta, getRankInfo } from '../engine/ranked.js';
+import { createRoomCode } from '../engine/roomProtocol.js';
 import { HeroViewer3D } from '../render3d/heroViewer3d.js';
 
 const SPOTLIGHT_IDS = ['sun_wukong', 'nezha', 'nine_tailed_fox', 'zeus', 'athena', 'thor', 'orochi'];
@@ -82,6 +83,31 @@ export class LobbyController {
       this.hideLobby();
       this.handlers.onStartMode?.('tournament');
     });
+    document.getElementById('lobby-pvp-btn')?.addEventListener('click', () => {
+      document.getElementById('room-modal')?.classList.remove('hidden');
+    });
+    document.getElementById('room-close-btn')?.addEventListener('click', () => {
+      document.getElementById('room-modal')?.classList.add('hidden');
+    });
+    document.getElementById('room-create-btn')?.addEventListener('click', () => {
+      const code = createRoomCode();
+      const codeInput = document.getElementById('room-code-input');
+      if (codeInput) codeInput.value = code;
+      this._connectRoom(code);
+    });
+    document.getElementById('room-join-btn')?.addEventListener('click', () => {
+      const code = document.getElementById('room-code-input')?.value || '';
+      this._connectRoom(code);
+    });
+    document.getElementById('room-ready-btn')?.addEventListener('click', () => {
+      this._roomReady = !this._roomReady;
+      this.handlers.onRoomReady?.(this._roomReady);
+    });
+    document.getElementById('room-start-btn')?.addEventListener('click', () => {
+      document.getElementById('room-modal')?.classList.add('hidden');
+      this.hideLobby();
+      this.handlers.onStartMode?.('pvp');
+    });
     document.getElementById('lobby-gallery-btn')?.addEventListener('click', () => {
       this.openGallery();
     });
@@ -104,6 +130,33 @@ export class LobbyController {
       this.galleryModal?.classList.add('hidden');
       this.heroViewer3d?.stop();
     });
+  }
+
+  _connectRoom(code) {
+    const name = document.getElementById('room-name-input')?.value || '神話弈師';
+    const serverUrl = document.getElementById('room-server-input')?.value || '';
+    this._roomReady = false;
+    const ok = this.handlers.onConnectRoom?.({ roomCode: code, playerName: name, serverUrl });
+    if (ok) {
+      document.getElementById('room-ready-btn')?.classList.remove('hidden');
+      document.getElementById('room-start-btn')?.classList.remove('hidden');
+    }
+  }
+
+  renderRoomPlayers(players = []) {
+    const listEl = document.getElementById('room-player-list');
+    if (!listEl) return;
+    listEl.innerHTML = players.map((p) => `
+      <div class="room-player-row">
+        <span>👤 ${p.name}</span>
+        <span class="room-ready-tag ${p.ready ? 'ready' : ''}">${p.ready ? '✅ 已準備' : '⏳ 整備中'}</span>
+      </div>
+    `).join('');
+  }
+
+  setRoomStatus(text) {
+    const el = document.getElementById('room-status');
+    if (el) el.textContent = text;
   }
 
   showLobby() {

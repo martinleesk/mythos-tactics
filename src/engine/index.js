@@ -8,3 +8,4 @@ export * from './tournament.js';
 export * from './carousel.js';
 export * from './ranked.js';
 export * from './roomProtocol.js';
+export * from './roomProtocol.js';

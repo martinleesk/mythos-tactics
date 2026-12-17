@@ -52,6 +52,7 @@
       </div>
 
       <div class="lobby-nav-row">
+        <button id="lobby-pvp-btn" class="btn btn-secondary" type="button">🌐 真人聯機對戰房</button>
         <button id="lobby-gallery-btn" class="btn btn-secondary" type="button">🗿 16 神話英雄圖鑑賞析</button>
         <button id="lobby-guide-btn" class="btn btn-secondary" type="button">📖 玩法與神系羈絆</button>
         <button id="lobby-bgm-btn" class="btn btn-secondary" type="button">🎵 音樂開關</button>
@@ -241,6 +242,29 @@
         <button id="codex-close-btn" class="btn btn-ghost" type="button">關閉</button>
       </div>
       <div id="codex-content" class="codex-content"></div>
+    </div>
+  </div>
+
+  <!-- 真人即時聯機對戰房彈窗（支援 6 碼房號＋跨分頁實測＋Cloudflare Workers wss://） -->
+  <div id="room-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="room-title">
+    <div class="modal-card modal-wide room-card">
+      <div class="modal-header-row">
+        <h2 id="room-title" class="modal-title">🌐 諸神弈界 · 真人即時聯機房</h2>
+        <button id="room-close-btn" class="btn btn-ghost" type="button">關閉</button>
+      </div>
+      <div class="room-form-grid">
+        <input id="room-name-input" class="room-input" type="text" maxlength="12" placeholder="你的弈師名稱（預設：神話弈師）" />
+        <input id="room-code-input" class="room-input" type="text" maxlength="6" placeholder="輸入 6 碼房號加入（留空按建立）" />
+        <input id="room-server-input" class="room-input" type="text" placeholder="選填 Cloudflare Worker wss:// 網址（留空即用本機跨分頁聯機）" />
+      </div>
+      <div class="room-btn-row">
+        <button id="room-create-btn" class="btn btn-primary" type="button">✨ 建立 6 碼房間</button>
+        <button id="room-join-btn" class="btn btn-secondary" type="button">🚪 加入房間</button>
+        <button id="room-ready-btn" class="btn btn-secondary hidden" type="button">✔ 切換準備</button>
+        <button id="room-start-btn" class="btn btn-primary hidden" type="button">⚔ 進入聯機對戰！</button>
+      </div>
+      <div id="room-status" class="room-status">按「建立 6 碼房間」即可生成房號；開兩個分頁輸入同一房號可即時實測真人 PvP！</div>
+      <div id="room-player-list" class="room-player-list"></div>
     </div>
   </div>
 
