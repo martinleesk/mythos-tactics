@@ -313,188 +313,48 @@ export class Arena3D {
     lowerRock.rotation.x = Math.PI;
     group.add(lowerRock);
 
-    // 雙層圍繞舞台的鎏金浮雕邊框
-    const trimRing = new THREE.Mesh(new THREE.TorusGeometry(9.02, 0.13, 10, 8), this.trimMat);
+    // 雙層圍繞舞台的精緻細鎏金邊框（徹底移除所有低模白柱、黃梯、四角大柱與兵卒圓錐，還原高級手繪大理石質感）
+    const trimRing = new THREE.Mesh(new THREE.TorusGeometry(9.02, 0.085, 10, 8), this.trimMat);
     trimRing.rotation.x = Math.PI / 2;
     trimRing.rotation.z = Math.PI / 8;
     trimRing.position.y = -0.14;
     group.add(trimRing);
 
-    const innerRim = new THREE.Mesh(new THREE.TorusGeometry(8.62, 0.055, 8, 8), this.trimMat);
+    const innerRim = new THREE.Mesh(new THREE.TorusGeometry(8.84, 0.032, 8, 8), this.trimMat);
     innerRim.rotation.x = Math.PI / 2;
     innerRim.rotation.z = Math.PI / 8;
-    innerRim.position.y = -0.12;
+    innerRim.position.y = -0.135;
     group.add(innerRim);
 
-    // 棋盤中央光紋分界線（備戰期突顯我方與敵方陣地）
+    // 備戰期極細黃金中線（開戰自動完全隱形）
     this.battleDividerMat = new THREE.MeshBasicMaterial({
       color: theme.trim,
       transparent: true,
-      opacity: 0.35,
+      opacity: 0.18,
+      depthWrite: false,
     });
-    const battleDivider = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.025, 0.06), this.battleDividerMat);
-    battleDivider.position.set(0, 0.02, 0);
+    const battleDivider = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.012, 0.03), this.battleDividerMat);
+    battleDivider.position.set(0, -0.13, 0);
     group.add(battleDivider);
 
-    // 北側宏偉神殿拱門與階梯（雕花柱礎＋柱頭＋中央發光聖殿光幕）
-    const archGroup = new THREE.Group();
-    archGroup.position.set(0, -0.15, -6.55);
-
-    const step1 = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.24, 1.9), this.darkStoneMat);
-    step1.position.y = 0.12;
-    step1.receiveShadow = true;
-    archGroup.add(step1);
-
-    const step2 = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.24, 1.45), this.stoneMat);
-    step2.position.set(0, 0.36, -0.18);
-    step2.receiveShadow = true;
-    archGroup.add(step2);
-
-    const stepTrim = new THREE.Mesh(new THREE.BoxGeometry(6.72, 0.06, 1.52), this.trimMat);
-    stepTrim.position.set(0, 0.49, -0.18);
-    archGroup.add(stepTrim);
-
-    for (const px of [-2.55, -1.15, 1.15, 2.55]) {
-      // 柱礎
-      const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.28, 0.64), this.darkStoneMat);
-      plinth.position.set(px, 0.62, -0.35);
-      archGroup.add(plinth);
-      // 柱身（溝槽神殿石柱）
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.27, 3.25, 12), this.stoneMat);
-      col.position.set(px, 2.38, -0.35);
-      col.castShadow = true;
-      archGroup.add(col);
-      // 鎏金柱頭
-      const capital = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.22, 0.62), this.trimMat);
-      capital.position.set(px, 4.02, -0.35);
-      archGroup.add(capital);
-    }
-
-    const lintel = new THREE.Mesh(new THREE.BoxGeometry(6.7, 0.44, 0.92), this.stoneMat);
-    lintel.position.set(0, 4.35, -0.35);
-    lintel.castShadow = true;
-    archGroup.add(lintel);
-
-    const cornice = new THREE.Mesh(new THREE.BoxGeometry(7.0, 0.12, 1.05), this.trimMat);
-    cornice.position.set(0, 4.62, -0.35);
-    archGroup.add(cornice);
-
-    const pediment = new THREE.Mesh(new THREE.ConeGeometry(3.55, 1.2, 4), this.trimMat);
-    pediment.position.set(0, 5.25, -0.35);
-    pediment.rotation.y = Math.PI / 4;
-    pediment.scale.set(1.38, 1, 0.28);
-    archGroup.add(pediment);
-
-    // 中央神殿能量光幕與懸浮神徽
-    this.templePortalMat = new THREE.MeshStandardMaterial({
-      color: theme.rim,
-      emissive: theme.rim,
-      emissiveIntensity: 0.95,
-      transparent: true,
-      opacity: 0.42,
-      roughness: 0.15,
-    });
-    const portal = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 3.25), this.templePortalMat);
-    portal.position.set(0, 2.25, -0.42);
-    archGroup.add(portal);
-
-    this.templeEmblem = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), this.trimMat);
-    this.templeEmblem.position.set(0, 2.35, -0.2);
-    archGroup.add(this.templeEmblem);
-    group.add(archGroup);
-
-    // 四角雕花神火方尖碑（帶浮空聖晶與旋轉符文金環）
     this.pillarFlames = [];
     this.pillarHalos = [];
-    this.pillarFlameMat = new THREE.MeshStandardMaterial({
-      color: theme.trim,
-      emissive: theme.trim,
-      emissiveIntensity: 1.45,
-      roughness: 0.16,
-    });
-    const corners = [[-6.85, -5.0], [6.85, -5.0], [-6.95, 5.25], [6.95, 5.25]];
-    for (const [x, z] of corners) {
-      const pg = new THREE.Group();
-      pg.position.set(x, -0.2, z);
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.56, 0.48, 8), this.darkStoneMat);
-      base.position.y = 0.24;
-      pg.add(base);
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.36, 2.65, 8), this.stoneMat);
-      shaft.position.y = 1.72;
-      shaft.castShadow = true;
-      pg.add(shaft);
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.32, 0.3, 8), this.trimMat);
-      cap.position.y = 3.16;
-      pg.add(cap);
-      const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.26, 0), this.pillarFlameMat);
-      flame.position.y = 3.72;
-      pg.add(flame);
-      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.032, 8, 24), this.trimMat);
-      halo.position.y = 3.72;
-      halo.rotation.x = Math.PI / 2.6;
-      pg.add(halo);
-      this.pillarFlames.push(flame);
-      this.pillarHalos.push(halo);
-      group.add(pg);
-    }
+    this.pillarFlameMat = null;
+    this.templePortalMat = null;
+    this.templeEmblem = null;
 
     this.scene.add(group);
   }
 
   /**
-   * 左側 5 顆 3D 利息神域晶球柱（鎏金石座＋亮起時展開旋轉光環，直觀回饋經濟利息）
+   * 保留介面相容性（移除左側低模兵卒圓錐柱，利息已於頂部聖幣欄清晰顯示）
    */
   _buildInterestPedestals() {
     this.interestOrbs = [];
-    for (let i = 0; i < 5; i += 1) {
-      const z = 3.2 - i * 1.55;
-      const x = -6.25;
-
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.36, 0.56, 6), this.darkStoneMat);
-      base.position.set(x, 0.12, z);
-      base.castShadow = true;
-      this.scene.add(base);
-
-      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.1, 6), this.trimMat);
-      collar.position.set(x, 0.42, z);
-      this.scene.add(collar);
-
-      const orbMat = new THREE.MeshStandardMaterial({
-        color: 0x334155,
-        emissive: 0xfacc15,
-        emissiveIntensity: 0,
-        metalness: 0.65,
-        roughness: 0.18,
-      });
-      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.23, 1), orbMat);
-      orb.position.set(x, 0.78, z);
-      this.scene.add(orb);
-
-      const haloMat = new THREE.MeshBasicMaterial({
-        color: 0xfde047,
-        transparent: true,
-        opacity: 0,
-        side: THREE.DoubleSide,
-      });
-      const halo = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.36, 16), haloMat);
-      halo.rotation.x = -Math.PI / 2;
-      halo.position.set(x, 0.49, z);
-      this.scene.add(halo);
-
-      this.interestOrbs.push({ mesh: orb, mat: orbMat, halo, haloMat, lit: false });
-    }
   }
 
-  setInterestCount(count) {
-    const litCount = Math.max(0, Math.min(5, count));
-    for (let i = 0; i < this.interestOrbs.length; i += 1) {
-      const item = this.interestOrbs[i];
-      const shouldLit = i < litCount;
-      item.lit = shouldLit;
-      item.mat.color.setHex(shouldLit ? 0xfef08a : 0x334155);
-      item.mat.emissiveIntensity = shouldLit ? 1.45 : 0;
-      item.haloMat.opacity = shouldLit ? 0.75 : 0;
-    }
+  setInterestCount() {
+    // 利息視覺已整合至頂部 HUD，不再於場邊擺放低模幾何柱
   }
 
   /**
@@ -538,28 +398,26 @@ export class Arena3D {
   }
 
   _buildHexGrid() {
-    const hexGeo = new THREE.CylinderGeometry(HEX_RADIUS, HEX_RADIUS * 0.96, 0.22, 6);
-    const borderGeo = new THREE.RingGeometry(HEX_RADIUS * 0.86, HEX_RADIUS * 0.96, 6);
+    // 徹底隱藏實心六角磚，100% 露出手繪大理石星盤底圖；僅保留隱形點擊熱區＋極細淡金線框（同《金鏟鏟之戰》）
+    const hexGeo = new THREE.CircleGeometry(HEX_RADIUS * 0.94, 6);
+    const borderGeo = new THREE.RingGeometry(HEX_RADIUS * 0.91, HEX_RADIUS * 0.96, 6);
     const theme = PANTHEON_THEMES[this.themeId];
-    const pTex = getMarbleTileTexture(theme.playerTile, theme.trim);
-    const eTex = getMarbleTileTexture(theme.enemyTile, theme.trim);
 
     for (let row = 0; row < BOARD_ROWS; row += 1) {
       for (let col = 0; col < BOARD_COLS; col += 1) {
         const isPlayerSide = row >= BOARD_ROWS / 2;
-        const mat = new THREE.MeshStandardMaterial({
-          map: isPlayerSide ? pTex : eTex,
-          roughness: 0.42,
-          metalness: 0.16,
+        const mat = new THREE.MeshBasicMaterial({
+          color: theme.trim,
           transparent: true,
-          opacity: isPlayerSide ? 0.52 : 0.34,
-          emissive: 0x000000,
-          emissiveIntensity: 0,
+          opacity: 0,
+          depthWrite: false,
+          side: THREE.DoubleSide,
         });
         const tile = new THREE.Mesh(hexGeo, mat);
         const pos = hexToWorld(row, col);
-        tile.position.set(pos.x, -0.09, pos.z);
-        tile.receiveShadow = true;
+        tile.rotation.x = -Math.PI / 2;
+        tile.rotation.z = Math.PI / 6;
+        tile.position.set(pos.x, -0.125, pos.z);
         tile.userData = { row, col, isPlayerSide, key: `${row},${col}` };
 
         this.scene.add(tile);
@@ -567,15 +425,16 @@ export class Arena3D {
         this.tileByKey.set(tile.userData.key, tile);
 
         const ringMat = new THREE.MeshBasicMaterial({
-          color: isPlayerSide ? theme.trim : 0xf43f5e,
+          color: theme.trim,
           transparent: true,
-          opacity: isPlayerSide ? 0.62 : 0.32,
+          opacity: isPlayerSide ? 0.22 : 0,
+          depthWrite: false,
           side: THREE.DoubleSide,
         });
         const ring = new THREE.Mesh(borderGeo, ringMat);
         ring.rotation.x = -Math.PI / 2;
         ring.rotation.z = Math.PI / 6;
-        ring.position.set(pos.x, 0.025, pos.z);
+        ring.position.set(pos.x, -0.12, pos.z);
         this.scene.add(ring);
         this.tileRings.push({ ring, mat: ringMat, isPlayerSide });
       }
@@ -675,14 +534,8 @@ export class Arena3D {
       this.pillarFlameMat.emissive.setHex(theme.trim);
     }
 
-    const pTex = getMarbleTileTexture(theme.playerTile, theme.trim);
-    const eTex = getMarbleTileTexture(theme.enemyTile, theme.trim);
-    for (const tile of this.tileMeshes) {
-      tile.material.map = tile.userData.isPlayerSide ? pTex : eTex;
-      tile.material.needsUpdate = true;
-    }
     for (const r of this.tileRings) {
-      if (r.isPlayerSide) r.mat.color.setHex(theme.trim);
+      r.mat.color.setHex(theme.trim);
     }
   }
 
@@ -737,17 +590,16 @@ export class Arena3D {
     for (const tile of this.tileMeshes) {
       const { key, isPlayerSide } = tile.userData;
       if (key === hoveredHexKey && isPlayerSide) {
-        tile.material.emissive.setHex(0x4ade80);
-        tile.material.emissiveIntensity = 0.72;
+        tile.material.color.setHex(0x4ade80);
+        tile.material.opacity = 0.36;
       } else if (key === selectedHexKey) {
-        tile.material.emissive.setHex(0xffd166);
-        tile.material.emissiveIntensity = 0.6;
+        tile.material.color.setHex(0xfacc15);
+        tile.material.opacity = 0.28;
       } else if (highlightPlayerHalf && isPlayerSide) {
-        tile.material.emissive.setHex(0x3a86ff);
-        tile.material.emissiveIntensity = 0.28;
+        tile.material.color.setHex(0x60a5fa);
+        tile.material.opacity = 0.14;
       } else {
-        tile.material.emissive.setHex(0x000000);
-        tile.material.emissiveIntensity = 0;
+        tile.material.opacity = 0;
       }
     }
   }
@@ -959,20 +811,18 @@ export class Arena3D {
       if (o.halo && o.lit) o.halo.rotation.z += dt * 1.4;
     }
 
-    // 開戰時自動淡出六角格與中線，露出完整陽光大理石星盤舞台（同《金鏟鏟之戰》）
+    // 開戰時 100% 隱藏六角細線與中線，完整呈現手繪大理石星盤舞台；布陣選取時輕微浮現己方細框
     for (let i = 0; i < this.tileRings.length; i += 1) {
       const r = this.tileRings[i];
-      const targetOp = this.inCombatVisual ? 0.06 : (r.isPlayerSide ? 0.62 : 0.32);
-      r.mat.opacity += (targetOp - r.mat.opacity) * Math.min(1, dt * 6);
-      const tile = this.tileMeshes[i];
-      if (tile?.material) {
-        const tileTarget = this.inCombatVisual ? 0.1 : (r.isPlayerSide ? 0.52 : 0.34);
-        tile.material.opacity += (tileTarget - tile.material.opacity) * Math.min(1, dt * 6);
+      let targetOp = 0;
+      if (!this.inCombatVisual && r.isPlayerSide) {
+        targetOp = this.highlightPlayerHalf ? 0.5 : 0.2;
       }
+      r.mat.opacity += (targetOp - r.mat.opacity) * Math.min(1, dt * 8);
     }
     if (this.battleDividerMat) {
-      const divTarget = this.inCombatVisual ? 0.06 : 0.36;
-      this.battleDividerMat.opacity += (divTarget - this.battleDividerMat.opacity) * Math.min(1, dt * 6);
+      const divTarget = this.inCombatVisual ? 0 : 0.18;
+      this.battleDividerMat.opacity += (divTarget - this.battleDividerMat.opacity) * Math.min(1, dt * 8);
     }
 
     if (this.templeEmblem) {
