@@ -54,7 +54,10 @@ export class HudController {
     this.elQuickItemTray = document.getElementById('quick-item-tray');
     this.elQuickItemPreview = document.getElementById('quick-item-preview');
     this.elBattleBanner = document.getElementById('battle-banner');
+    this.elUltCutin = document.getElementById('ult-cutin');
     this.bannerTimer = null;
+    this.cutinTimer = null;
+    this.lastCutinTime = 0;
     this.elStageTimeline = document.getElementById('stage-timeline');
     this.elSettingsBtn = document.getElementById('settings-menu-btn');
     this.elSettingsPopover = document.getElementById('settings-popover');
@@ -281,6 +284,32 @@ export class HudController {
     this.toastTimer = setTimeout(() => {
       this.elToast.classList.add('hidden');
     }, durationMs);
+  }
+
+  /**
+   * 階段 C：高費／3★／首領大招側面史詩立繪切入（Cut-in，內建冷卻避免洗版）
+   */
+  showUltCutin({ heroId, heroName, skillName, star = 1, pantheon = 'eastern', side = 'player' }) {
+    if (!this.elUltCutin || !heroId) return;
+    const now = performance.now();
+    if (now - this.lastCutinTime < 1750) return;
+    this.lastCutinTime = now;
+
+    const starRoman = star >= 3 ? 'III' : star === 2 ? 'II' : 'I';
+    this.elUltCutin.className = `ult-cutin side-${side} pan-${pantheon}`;
+    this.elUltCutin.innerHTML = `
+      <div class="ult-cutin-slash">
+        <img class="ult-cutin-portrait" src="./assets/portraits/${heroId}.jpg" alt="${heroName}" />
+        <div class="ult-cutin-text">
+          <span class="ult-cutin-tag">${heroName} · ${starRoman}</span>
+          <strong class="ult-cutin-skill">${skillName}</strong>
+        </div>
+      </div>
+    `;
+    clearTimeout(this.cutinTimer);
+    this.cutinTimer = setTimeout(() => {
+      this.elUltCutin.classList.add('hidden');
+    }, 1150);
   }
 
   /**
