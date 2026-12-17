@@ -4,7 +4,7 @@
  */
 
 import * as THREE from 'three';
-import { getChibiFaceTexture } from './textures.js';
+import { getChibiFaceTexture, getContactShadowTexture } from './textures.js';
 
 const HERO_STYLE = Object.freeze({
   // === 東方天庭 ===
@@ -459,6 +459,18 @@ export function createHeroMesh({ heroId, pantheon, star = 1, side = 'player', is
   });
 
   const scale = (STAR_SCALE[star] ?? 1.0) * (isBossUnit ? 1.42 : 1.0);
+  // 腳底柔和接觸陰影貼片（讓真 3D 英雄穩實企喺大理石棋盤上，層次大幅提升）
+  const shadowMat = new THREE.MeshBasicMaterial({
+    map: getContactShadowTexture(),
+    transparent: true,
+    depthWrite: false,
+    opacity: 0.82,
+  });
+  const shadowDisc = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 1.45), shadowMat);
+  shadowDisc.rotation.x = -Math.PI / 2;
+  shadowDisc.position.y = 0.032;
+  group.add(shadowDisc);
+
   group.scale.setScalar(scale);
   group.userData = {
     bodyRoot,
