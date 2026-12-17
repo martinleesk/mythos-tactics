@@ -328,6 +328,8 @@ function buildTrialStandings() {
     { id: 'ai_japanese', name: '高天原陰陽師', hp: Math.max(0, 100 - Math.max(0, r - 1) * 12) },
     { id: 'ai_vanguard', name: '破陣猛將', hp: Math.max(0, 100 - Math.max(0, r - 2) * 13) },
     { id: 'ai_oracle', name: '星界神諭者', hp: Math.max(0, 100 - Math.max(0, r - 3) * 9) },
+    { id: 'ai_sea', name: '滄海神皇', hp: Math.max(0, 100 - Math.max(0, r - 2) * 11) },
+    { id: 'ai_shadow', name: '冥界裁決者', hp: Math.max(0, 100 - Math.max(0, r - 1) * 10) },
   ].map((p) => ({ ...p, alive: p.hp > 0, isHuman: false }));
   const human = { id: 'human', name: playerName, hp: state?.playerHp ?? 100, alive: (state?.playerHp ?? 100) > 0, isHuman: true };
   return [human, ...rivals].sort((a, b) => b.hp - a.hp);

@@ -4124,3 +4124,360 @@ body {
   0% { transform: scale(0.88); }
   100% { transform: scale(1.06); }
 }
+
+
+/* =====================================================================
+   PR #61 全面精修：雙頁登入→大廳、暖金神殿帳號框、10 人排名、暖金英雄詳情卡、緊湊大圖商店、多段神力羈絆
+   ===================================================================== */
+
+/* Page 1 純淨史詩封面登入入口 */
+.cover-gate-view {
+  justify-content: space-between;
+  padding: 6vh 20px 8vh !important;
+}
+
+.cover-cta-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.cover-enter-btn {
+  padding: 15px 54px;
+  clip-path: polygon(20px 0, calc(100% - 20px) 0, 100% 50%, calc(100% - 20px) 100%, 20px 100%, 0 50%);
+  background: linear-gradient(180deg, #fce598 0%, #d99322 58%, #96540a 100%);
+  border: none;
+  color: #1f1203;
+  font-family: 'Noto Serif TC', Georgia, serif;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  cursor: pointer;
+  filter: drop-shadow(0 8px 24px rgba(217, 147, 34, 0.6));
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.cover-enter-btn:hover {
+  transform: translateY(-2px) scale(1.03);
+  filter: brightness(1.08) drop-shadow(0 10px 28px rgba(250, 204, 21, 0.72));
+}
+
+.cover-sub-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  background: linear-gradient(90deg, transparent, rgba(16, 13, 10, 0.72) 20%, rgba(16, 13, 10, 0.72) 80%, transparent);
+  padding: 6px 26px;
+}
+
+.cover-link-btn {
+  background: none;
+  border: none;
+  color: #fce8b2;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+}
+
+.cover-link-btn:hover {
+  color: #fde047;
+}
+
+.cover-sep {
+  width: 1px;
+  height: 14px;
+  background: rgba(232, 196, 104, 0.48);
+}
+
+/* Page 2 登入後主大廳頂欄（玩家名＋段位＋登出） */
+.hub-topbar {
+  width: 100%;
+  max-width: 960px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hub-profile-cluster {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.hub-player-name {
+  font-family: 'Noto Serif TC', Georgia, serif;
+  font-size: 18px;
+  font-weight: 900;
+  color: #fff3d1;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+}
+
+.hub-center-brand {
+  text-align: center;
+  margin: auto 0;
+}
+
+.hub-title {
+  font-family: 'Noto Serif TC', Georgia, serif;
+  font-size: clamp(44px, 7vw, 68px);
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  margin: 0;
+  background: linear-gradient(180deg, #fff8d6 0%, #f5c956 50%, #c97d16 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 0 rgba(28, 16, 4, 0.9));
+}
+
+.hub-subtitle {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.38em;
+  color: #fce8b2;
+  margin: 4px 0 0;
+}
+
+/* Photo 3：暖石雕金神殿登入框（淘汰 AI 藍黑網頁彈窗） */
+.auth-card {
+  max-width: 410px !important;
+  background: linear-gradient(180deg, #241e16 0%, #16120d 100%) !important;
+  border: 2px solid #c99a44 !important;
+  border-radius: 4px !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), inset 0 0 0 4px rgba(201, 154, 68, 0.14) !important;
+}
+
+.auth-card .room-input {
+  background: rgba(12, 10, 7, 0.82) !important;
+  border: none !important;
+  border-bottom: 2px solid rgba(201, 154, 68, 0.55) !important;
+  border-radius: 2px !important;
+  color: #fff8e7 !important;
+}
+
+.auth-card .auth-tab {
+  border-radius: 2px !important;
+  background: rgba(14, 11, 8, 0.72) !important;
+  border: 1px solid rgba(201, 154, 68, 0.35) !important;
+  color: #d6c5a3 !important;
+}
+
+.auth-card .auth-tab.active {
+  background: linear-gradient(180deg, #f3cd6e, #ad731b) !important;
+  color: #1c1204 !important;
+  border-color: #fef3c7 !important;
+}
+
+/* Photo 6：戰術與賜福置於右上角工具列並向下展開 */
+.utility-group .tactical-drawer-wrap {
+  position: relative;
+}
+
+.utility-group .tactical-drawer {
+  position: absolute;
+  top: 42px;
+  right: 0;
+  width: 248px;
+  z-index: 45;
+  background: rgba(20, 17, 13, 0.96);
+  border: 1.5px solid rgba(201, 154, 68, 0.65);
+  border-radius: 8px;
+  padding: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.78);
+}
+
+/* Photo 5：10 人排名列更緊湊不爆出螢幕高度 */
+.tournament-standings {
+  gap: 4px !important;
+}
+
+.standing-row {
+  padding: 2px 5px 2px 10px !important;
+  min-width: 186px !important;
+}
+
+.st-avatar-wrap {
+  width: 32px !important;
+  height: 32px !important;
+}
+
+/* Photo 7：暖銅鎏金神話英雄詳情卡（含 3 裝備槽與推薦神裝，去 AI 藍框） */
+.hero-inspector {
+  background: linear-gradient(180deg, rgba(30, 24, 18, 0.96) 0%, rgba(17, 14, 10, 0.98) 100%) !important;
+  border: 2px solid #c99a44 !important;
+  border-radius: 6px !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.8), inset 0 0 0 3px rgba(201, 154, 68, 0.12) !important;
+  width: 268px !important;
+}
+
+.insp-star {
+  font-style: normal;
+  font-family: 'Cinzel', Georgia, serif;
+  color: #facc15;
+  margin-left: 4px;
+}
+
+.insp-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #d6b676;
+  margin: 8px 0 4px;
+  letter-spacing: 0.04em;
+}
+
+.insp-slots-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+.insp-slot {
+  padding: 5px 4px;
+  border-radius: 4px;
+  font-size: 11px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.insp-slot.filled {
+  background: rgba(201, 154, 68, 0.18);
+  border: 1px solid rgba(250, 204, 21, 0.65);
+  color: #fef3c7;
+}
+
+.insp-slot.empty {
+  background: rgba(10, 8, 6, 0.65);
+  border: 1px dashed rgba(201, 154, 68, 0.3);
+  color: #78716c;
+  justify-content: center;
+}
+
+.insp-rec-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.insp-rec-chip {
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: rgba(180, 125, 38, 0.18);
+  border: 1px solid rgba(217, 169, 78, 0.5);
+  color: #fce8b2;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.insp-skill {
+  margin-top: 8px;
+  background: rgba(12, 10, 7, 0.72) !important;
+  border: 1px solid rgba(201, 154, 68, 0.35) !important;
+  border-radius: 4px !important;
+}
+
+/* Photo 8：緊湊零留白商店框＋放大高清英雄立繪卡（無多餘文字遮擋） */
+.shop-row {
+  width: fit-content !important;
+  max-width: calc(100vw - 160px) !important;
+  padding: 6px 8px !important;
+  gap: 6px !important;
+}
+
+.shop-cards {
+  display: grid !important;
+  grid-template-columns: repeat(5, 114px) !important;
+  gap: 6px !important;
+  flex: 0 0 auto !important;
+}
+
+.shop-card {
+  width: 114px !important;
+  height: 112px !important;
+  border-radius: 5px !important;
+}
+
+.shop-card-art img {
+  transform: scale(1.08);
+  object-position: center 14% !important;
+}
+
+.shop-card-art::after {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 65%, rgba(8, 10, 16, 0.65) 100%) !important;
+}
+
+.battle-btn {
+  width: 84px !important;
+  min-width: 84px !important;
+}
+
+/* Photo 9：多段專屬神力羈絆進度條與懸停詳情卡 */
+.syn-hex-row.tier-prismatic .syn-hex-emblem {
+  background: linear-gradient(135deg, #f472b6, #a855f7, #38bdf8, #facc15) !important;
+  color: #0f172a !important;
+  box-shadow: 0 0 14px rgba(192, 132, 252, 0.75);
+}
+
+.syn-ladder i {
+  font-style: normal;
+  color: #64748b;
+  font-weight: 700;
+}
+
+.syn-ladder i.lit {
+  color: #fde047;
+  font-weight: 900;
+}
+
+.syn-slash {
+  color: #475569;
+  margin: 0 1px;
+}
+
+.syn-max {
+  font-style: normal;
+  color: #cbd5e1;
+  font-size: 10px;
+}
+
+.synergy-tooltip {
+  margin-top: 6px;
+  padding: 9px 11px;
+  background: rgba(22, 18, 13, 0.96);
+  border: 1.5px solid #c99a44;
+  border-radius: 6px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.8);
+  font-size: 12px;
+  color: #f1f5f9;
+  max-width: 248px;
+}
+
+.syn-tip-head {
+  font-weight: 900;
+  color: #fde047;
+  margin-bottom: 5px;
+}
+
+.syn-tip-head span {
+  color: #cbd5e1;
+  font-weight: 600;
+  font-size: 11px;
+}
+
+.syn-tip-tier {
+  color: #94a3b8;
+  line-height: 1.45;
+  margin-top: 2px;
+}
+
+.syn-tip-tier.active {
+  color: #fef08a;
+  font-weight: 700;
+}

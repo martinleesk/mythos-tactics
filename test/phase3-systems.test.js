@@ -32,8 +32,8 @@ test('Takamagahara (Japanese) pantheon has 4 heroes and activates 2/4 synergy', 
   assert.equal(syn2.pantheons.japanese.tierIndex, 1);
 
   const syn4 = calculateSynergies(jpHeroes.map((h) => ({ heroId: h.id })));
-  assert.equal(syn4.pantheons.japanese.tierIndex, 2);
-  assert.equal(syn4.pantheons.japanese.activeTier.armorPenPct, 0.45);
+  assert.equal(syn4.pantheons.japanese.tierIndex, 3);
+  assert.equal(syn4.pantheons.japanese.activeTier.armorPenPct, 0.5);
 
   const sim = simulateCombat({
     playerUnits: [
@@ -51,12 +51,12 @@ test('Takamagahara (Japanese) pantheon has 4 heroes and activates 2/4 synergy', 
   assert.equal(sim.winner, 'player');
 });
 
-test('8-player AI tournament pairs opponents, simulates AI rounds, and crowns a winner', () => {
+test('10-player AI tournament pairs opponents, simulates AI rounds, and crowns a winner', () => {
   const rng = makeSeededRng(2026);
   const tournament = createTournamentState({ rng });
 
-  assert.equal(tournament.players.length, 8);
-  assert.equal(tournament.players.filter((p) => !p.isHuman).length, 7);
+  assert.equal(tournament.players.length, 10);
+  assert.equal(tournament.players.filter((p) => !p.isHuman).length, 9);
   assert.ok(getTournamentOpponent(tournament));
 
   let safety = 0;

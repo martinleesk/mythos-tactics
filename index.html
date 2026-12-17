@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Noto+Sans+TC:wght@500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=37" />
+  <link rel="stylesheet" href="./styles.css?v=38" />
   <script type="importmap">
     {
       "imports": {
@@ -24,18 +24,40 @@
   <div id="canvas-container" aria-label="3D 神殿競技場"></div>
   <div id="floating-layer" aria-hidden="true"></div>
 
-  <!-- 商業手遊主大廳畫面（Home Lobby） -->
+  <!-- 商業手遊雙頁式入口：Page 1 登入封面（Cover）→ Page 2 登入後主大廳（Hub） -->
   <section id="lobby-screen" class="lobby-screen" aria-label="主大廳">
     <div class="lobby-backdrop"></div>
-    <div class="lobby-top-auth">
-      <button id="lobby-auth-btn" class="lobby-auth-btn" type="button">登入 / 註冊</button>
-    </div>
-    <div class="lobby-container">
+
+    <!-- Page 1：純淨史詩封面與登入入口（未登入時顯示，零多餘資訊） -->
+    <div id="cover-gate-view" class="lobby-container cover-gate-view">
       <div class="lobby-header">
         <div class="lobby-badge">萬神降臨 · 弈決天命</div>
         <h1 class="lobby-title">諸神弈界</h1>
         <p class="lobby-subtitle">MYTHOS TACTICS</p>
-        <div id="lobby-rank-card" class="lobby-rank-card" aria-label="神域排位段位"></div>
+      </div>
+      <div class="cover-cta-stack">
+        <button id="cover-open-login-btn" class="cover-enter-btn" type="button">登入神域 · 開始對弈</button>
+        <div class="cover-sub-actions">
+          <button id="cover-open-signup-btn" class="cover-link-btn" type="button">註冊新帳號</button>
+          <span class="cover-sep"></span>
+          <button id="cover-guest-btn" class="cover-link-btn" type="button">訪客直接進入</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Page 2：登入後主大廳（顯示段位、模式選擇、聯機、圖鑑與出戰小靈獸） -->
+    <div id="hub-main-view" class="lobby-container hub-main-view hidden">
+      <div class="hub-topbar">
+        <div class="hub-profile-cluster">
+          <span id="hub-player-name" class="hub-player-name">神話弈師</span>
+          <div id="lobby-rank-card" class="lobby-rank-card" aria-label="神域排位段位"></div>
+        </div>
+        <button id="lobby-auth-btn" class="lobby-auth-btn" type="button">切換帳號 / 登出</button>
+      </div>
+
+      <div class="hub-center-brand">
+        <h2 class="hub-title">諸神弈界</h2>
+        <p class="hub-subtitle">MYTHOS TACTICS</p>
       </div>
 
       <div class="lobby-modes">
@@ -43,21 +65,21 @@
           <span class="mode-icon" data-ico="swords"></span>
           <span class="mode-text">
             <strong>諸神試煉</strong>
-            <small>10 關史詩首領挑戰 · 神諭賜福與神器鍛造</small>
+            <small>1-3 野怪打寶 · 10 人神域對決與首領挑戰</small>
           </span>
         </button>
         <button id="lobby-play-tournament" class="lobby-mode-card secondary" type="button">
           <span class="mode-icon" data-ico="trophy"></span>
           <span class="mode-text">
-            <strong>8 人神域錦標賽</strong>
-            <small>8 位神話弈師 AI 淘汰賽 · 奪取最終冠軍</small>
+            <strong>10 人神域錦標賽</strong>
+            <small>10 位神話弈師淘汰賽 · 奪取最終冠軍</small>
           </span>
         </button>
       </div>
 
       <div class="lobby-nav-row">
         <button id="lobby-pvp-btn" class="btn btn-secondary" type="button"><span data-ico="globe"></span>真人聯機對戰房</button>
-        <button id="lobby-gallery-btn" class="btn btn-secondary" type="button"><span data-ico="gallery"></span>16 神話英雄圖鑑</button>
+        <button id="lobby-gallery-btn" class="btn btn-secondary" type="button"><span data-ico="gallery"></span>神話英雄圖鑑</button>
         <button id="lobby-guide-btn" class="btn btn-secondary" type="button"><span data-ico="book"></span>玩法與神系羈絆</button>
         <button id="lobby-bgm-btn" class="btn btn-secondary" type="button"><span data-ico="music"></span>背景音樂</button>
       </div>
@@ -85,6 +107,28 @@
     </div>
 
     <div class="utility-group">
+      <div class="tactical-drawer-wrap">
+        <button id="tactical-toggle-btn" class="tactical-toggle-btn" type="button" title="展開陣容助手、神諭賜福與神壇靈格">
+          <span data-ico="compass"></span><span>戰術與賜福</span>
+        </button>
+        <div id="tactical-drawer" class="tactical-drawer hidden">
+          <section class="panel-card comp-card">
+            <h2 class="panel-title">推薦陣容標記</h2>
+            <select id="comp-advisor-select" class="comp-select" aria-label="選擇推薦陣容">
+              <option value="">關閉標記</option>
+            </select>
+            <div id="comp-advisor-desc" class="comp-desc hidden"></div>
+          </section>
+          <section class="panel-card blessing-card">
+            <h2 class="panel-title">神諭賜福</h2>
+            <div id="blessing-list" class="altar-list"></div>
+          </section>
+          <section class="panel-card altar-card">
+            <h2 class="panel-title">本局神壇靈格</h2>
+            <div id="altar-list" class="altar-list"></div>
+          </section>
+        </div>
+      </div>
       <button id="speed-btn" class="icon-btn" type="button" title="切換戰鬥倍速">1x</button>
       <button id="forge-btn" class="icon-btn" type="button" title="神器鍛造">0</button>
       <div class="settings-wrap">
@@ -114,10 +158,11 @@
   <!-- 右側《金鏟鏟》風格英雄實時詳情浮卡（點擊場上任何己方／敵方英雄顯示） -->
   <aside id="hero-inspector" class="hero-inspector hidden" aria-label="英雄詳情"></aside>
 
-  <!-- 左側《金鏟鏟》六角羈絆徽章欄＋精簡快裝槽＋可收合戰術抽屜（85% 畫面留畀 3D 戰場） -->
+  <!-- 左側《金鏟鏟》六角羈絆徽章欄＋純圖示快裝槽（戰術與賜福已移至右上角） -->
   <aside class="side-panel">
     <section class="synergy-rail">
       <div id="synergy-list" class="synergy-list"></div>
+      <div id="synergy-tooltip" class="synergy-tooltip hidden"></div>
     </section>
 
     <section id="quick-item-card" class="panel-card quick-item-card hidden">
@@ -125,29 +170,6 @@
       <div id="quick-item-tray" class="quick-item-tray"></div>
       <div id="quick-item-preview" class="quick-item-preview hidden"></div>
     </section>
-
-    <div class="tactical-drawer-wrap">
-      <button id="tactical-toggle-btn" class="tactical-toggle-btn" type="button" title="展開陣容助手、神諭賜福與神壇靈格">
-        <span data-ico="compass"></span><span>戰術與賜福</span>
-      </button>
-      <div id="tactical-drawer" class="tactical-drawer hidden">
-        <section class="panel-card comp-card">
-          <h2 class="panel-title">推薦陣容標記</h2>
-          <select id="comp-advisor-select" class="comp-select" aria-label="選擇推薦陣容">
-            <option value="">關閉標記</option>
-          </select>
-          <div id="comp-advisor-desc" class="comp-desc hidden"></div>
-        </section>
-        <section class="panel-card blessing-card">
-          <h2 class="panel-title">神諭賜福</h2>
-          <div id="blessing-list" class="altar-list"></div>
-        </section>
-        <section class="panel-card altar-card">
-          <h2 class="panel-title">本局神壇靈格</h2>
-          <div id="altar-list" class="altar-list"></div>
-        </section>
-      </div>
-    </div>
   </aside>
 
   <!-- 右側：可摺疊即時戰鬥統計面板（DPS Meter）與 8 人錦標賽排名觀戰 -->
@@ -355,6 +377,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/main.js?v=37"></script>
+  <script type="module" src="./src/main.js?v=38"></script>
 </body>
 </html>

@@ -41,6 +41,9 @@ export class LobbyController {
   }
 
   _initAuth() {
+    this.coverGateView = document.getElementById('cover-gate-view');
+    this.hubMainView = document.getElementById('hub-main-view');
+    this.hubPlayerNameEl = document.getElementById('hub-player-name');
     this.authBtn = document.getElementById('lobby-auth-btn');
     this.authModal = document.getElementById('auth-modal');
     this.authMode = 'login';
@@ -68,12 +71,22 @@ export class LobbyController {
       if (msgEl) msgEl.textContent = '';
     };
 
-    this.authBtn?.addEventListener('click', () => {
+    const openAuth = (mode = 'login') => {
+      setMode(mode);
       if (userInput && this.currentUser) userInput.value = this.currentUser;
       if (passInput) passInput.value = '';
       if (msgEl) msgEl.textContent = '';
       this.authModal?.classList.remove('hidden');
+    };
+
+    document.getElementById('cover-open-login-btn')?.addEventListener('click', () => openAuth('login'));
+    document.getElementById('cover-open-signup-btn')?.addEventListener('click', () => openAuth('signup'));
+    document.getElementById('cover-guest-btn')?.addEventListener('click', () => {
+      this.currentUser = '訪客弈師';
+      try { localStorage.setItem('mythos_auth_current', this.currentUser); } catch {}
+      this._refreshAuthUI();
     });
+    this.authBtn?.addEventListener('click', () => openAuth('login'));
     closeBtn?.addEventListener('click', () => this.authModal?.classList.add('hidden'));
     tabLogin?.addEventListener('click', () => setMode('login'));
     tabSignup?.addEventListener('click', () => setMode('signup'));
@@ -130,11 +143,17 @@ export class LobbyController {
   }
 
   _refreshAuthUI() {
+    const loggedIn = Boolean(this.currentUser);
+    this.coverGateView?.classList.toggle('hidden', loggedIn);
+    this.hubMainView?.classList.toggle('hidden', !loggedIn);
+    if (this.hubPlayerNameEl && this.currentUser) {
+      this.hubPlayerNameEl.textContent = this.currentUser;
+    }
     if (this.authBtn) {
-      this.authBtn.textContent = this.currentUser ? `${this.currentUser} · 帳號` : '登入 / 註冊';
+      this.authBtn.textContent = loggedIn ? '切換帳號 / 登出' : '登入 / 註冊';
     }
     const logoutBtn = document.getElementById('auth-logout-btn');
-    logoutBtn?.classList.toggle('hidden', !this.currentUser);
+    logoutBtn?.classList.toggle('hidden', !loggedIn);
   }
 
   getPlayerName() {

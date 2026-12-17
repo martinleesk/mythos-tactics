@@ -351,44 +351,57 @@ export class Arena3D {
   }
 
   /**
-   * 左側石沿 5 座《金鏟鏟》式 3D 利息金幣晶座（每滿 10 聖幣點亮 1 顆懸浮金晶，上限 5 顆）
+   * Photo 4 重做：左側石沿 5 座精緻石雕鑲金「利息聖幣缽」（滿 10 金亮起疊疊鎏金聖幣）
+   * ＋ 左下角「神域小靈獸專屬圓形石雕聖壇底座」
    */
   _buildInterestPedestals() {
     this.interestOrbs = [];
-    const baseGeo = new THREE.CylinderGeometry(0.32, 0.4, 0.24, 6);
-    const rimGeo = new THREE.TorusGeometry(0.32, 0.035, 8, 12);
-    const orbGeo = new THREE.OctahedronGeometry(0.22, 0);
-    const haloGeo = new THREE.RingGeometry(0.26, 0.34, 16);
+    const bowlOuterGeo = new THREE.CylinderGeometry(0.36, 0.42, 0.12, 16);
+    const bowlInnerGeo = new THREE.CylinderGeometry(0.28, 0.24, 0.08, 16);
+    const rimGeo = new THREE.TorusGeometry(0.34, 0.032, 8, 20);
+    const coinGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.07, 16);
+    const haloGeo = new THREE.RingGeometry(0.34, 0.44, 20);
+
+    const bowlStoneMat = new THREE.MeshStandardMaterial({ color: 0x5c584e, roughness: 0.78, metalness: 0.1 });
+    const bowlRecessMat = new THREE.MeshStandardMaterial({ color: 0x26241f, roughness: 0.88, metalness: 0.08 });
 
     for (let i = 0; i < 5; i += 1) {
-      const z = -2.4 + i * 1.2;
+      const z = -2.2 + i * 1.15;
       const g = new THREE.Group();
-      g.position.set(-7.6, -0.04, z);
+      g.position.set(-7.65, -0.11, z);
 
-      const base = new THREE.Mesh(baseGeo, this.darkStoneMat);
-      base.receiveShadow = true;
-      base.castShadow = true;
-      g.add(base);
+      const outer = new THREE.Mesh(bowlOuterGeo, bowlStoneMat);
+      outer.receiveShadow = true;
+      g.add(outer);
+
+      const recess = new THREE.Mesh(bowlInnerGeo, bowlRecessMat);
+      recess.position.y = 0.04;
+      g.add(recess);
 
       const rim = new THREE.Mesh(rimGeo, this.trimMat);
       rim.rotation.x = Math.PI / 2;
-      rim.position.y = 0.12;
+      rim.position.y = 0.06;
       g.add(rim);
 
-      const orbMat = new THREE.MeshStandardMaterial({
-        color: 0x334155,
-        emissive: 0x000000,
-        emissiveIntensity: 0,
-        roughness: 0.25,
-        metalness: 0.85,
+      // 缽內三層疊放鎏金聖幣（亮起時綻放溫暖金光，熄滅時收起隱藏）
+      const coinStack = new THREE.Group();
+      const coinMat = new THREE.MeshStandardMaterial({
+        color: 0xfacc15,
+        emissive: 0xd97706,
+        emissiveIntensity: 0.65,
+        roughness: 0.2,
+        metalness: 0.88,
       });
-      const orb = new THREE.Mesh(orbGeo, orbMat);
-      orb.position.y = 0.62;
-      orb.castShadow = true;
-      g.add(orb);
+      for (let c = 0; c < 3; c += 1) {
+        const coin = new THREE.Mesh(coinGeo, coinMat);
+        coin.position.set((c === 1 ? 0.03 : -0.02), 0.08 + c * 0.065, c === 2 ? -0.02 : 0.01);
+        coinStack.add(coin);
+      }
+      coinStack.visible = false;
+      g.add(coinStack);
 
       const haloMat = new THREE.MeshBasicMaterial({
-        color: 0xfacc15,
+        color: 0xfde047,
         transparent: true,
         opacity: 0,
         side: THREE.DoubleSide,
@@ -397,12 +410,38 @@ export class Arena3D {
       });
       const halo = new THREE.Mesh(haloGeo, haloMat);
       halo.rotation.x = -Math.PI / 2;
-      halo.position.y = 0.15;
+      halo.position.y = 0.07;
       g.add(halo);
 
       this.scene.add(g);
-      this.interestOrbs.push({ mesh: orb, mat: orbMat, halo, haloMat, lit: false });
+      this.interestOrbs.push({ mesh: coinStack, mat: coinMat, halo, haloMat, lit: false });
     }
+
+    // 神域小靈獸專屬圓形石雕聖壇底座（位於 (-5.8, -0.13, 4.3)）
+    const stand = new THREE.Group();
+    stand.position.set(-5.8, -0.12, 4.3);
+    const standBase = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.96, 0.14, 24), bowlStoneMat);
+    standBase.receiveShadow = true;
+    stand.add(standBase);
+    const standInlay = new THREE.Mesh(
+      new THREE.CircleGeometry(0.72, 24),
+      new THREE.MeshStandardMaterial({ color: 0x3b372e, roughness: 0.72, metalness: 0.18 })
+    );
+    standInlay.rotation.x = -Math.PI / 2;
+    standInlay.position.y = 0.075;
+    stand.add(standInlay);
+    const standRimOuter = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.038, 8, 28), this.trimMat);
+    standRimOuter.rotation.x = Math.PI / 2;
+    standRimOuter.position.y = 0.072;
+    stand.add(standRimOuter);
+    const standRimInner = new THREE.Mesh(
+      new THREE.RingGeometry(0.42, 0.48, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false })
+    );
+    standRimInner.rotation.x = -Math.PI / 2;
+    standRimInner.position.y = 0.08;
+    stand.add(standRimInner);
+    this.scene.add(stand);
   }
 
   setInterestCount(count = 0) {
@@ -411,17 +450,8 @@ export class Arena3D {
       const o = this.interestOrbs[i];
       const isLit = i < litCount;
       o.lit = isLit;
-      if (isLit) {
-        o.mat.color.setHex(0xfde047);
-        o.mat.emissive.setHex(0xd97706);
-        o.mat.emissiveIntensity = 0.72;
-        o.haloMat.opacity = 0.75;
-      } else {
-        o.mat.color.setHex(0x334155);
-        o.mat.emissive.setHex(0x000000);
-        o.mat.emissiveIntensity = 0;
-        o.haloMat.opacity = 0;
-      }
+      o.mesh.visible = isLit;
+      o.haloMat.opacity = isLit ? 0.65 : 0;
     }
   }
 
@@ -933,12 +963,14 @@ export class Arena3D {
       c.group.position.z = Math.sin(c.angle) * c.radius;
     }
 
-    // 利息晶球漂浮與旋轉
+    // 利息聖幣缽內鎏金幣微光自轉
     for (let i = 0; i < this.interestOrbs.length; i += 1) {
       const o = this.interestOrbs[i];
-      o.mesh.rotation.y += dt * (o.lit ? 2.4 : 0.4);
-      o.mesh.position.y = 0.78 + (o.lit ? Math.sin(time * 3.5 + i) * 0.08 : 0);
-      if (o.halo && o.lit) o.halo.rotation.z += dt * 1.4;
+      if (o.lit) {
+        o.mesh.rotation.y += dt * 1.6;
+        o.mesh.position.y = 0.02 + Math.sin(time * 2.8 + i) * 0.025;
+        if (o.halo) o.halo.rotation.z += dt * 1.1;
+      }
     }
 
     // 開戰時 100% 隱藏六角細線與中線，完整呈現手繪大理石星盤舞台；布陣選取時輕微浮現己方細框

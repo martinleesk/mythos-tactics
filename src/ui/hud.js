@@ -107,6 +107,7 @@ export class HudController {
       });
     }
     this.elSynergy = document.getElementById('synergy-list');
+    this.elSynergyTooltip = document.getElementById('synergy-tooltip');
     this.elBlessings = document.getElementById('blessing-list');
     this.elAltars = document.getElementById('altar-list');
     this.elBench = document.getElementById('bench-slots');
@@ -514,6 +515,8 @@ export class HudController {
       ai_japanese: 'amaterasu',
       ai_vanguard: 'nezha',
       ai_oracle: 'nine_tailed_fox',
+      ai_sea: 'poseidon',
+      ai_shadow: 'anubis',
     };
 
     standings.forEach((p, idx) => {
@@ -698,28 +701,62 @@ export class HudController {
       this.elBattleBtnMini.disabled = !isPrep || state.board.length === 0;
     }
 
-    // 《金鏟鏟》式六角羈絆徽章欄（銅／金／炫彩段位＋原創神系職階向量圖騰）
+    // Photo 9：《金鏟鏟》多段位專屬神力六角羈絆（2/3/4 或 2/4/6/8，懸停即睇各段專屬神力）
     const entries = [
-      ...Object.entries(synergies.pantheons).map(([key, s]) => ({ ...s, key })),
-      ...Object.entries(synergies.roles).map(([key, s]) => ({ ...s, key })),
+      ...Object.entries(synergies.pantheons).map(([key, s]) => ({
+        ...s,
+        key,
+        def: PANTHEON_SYNERGIES[key],
+      })),
+      ...Object.entries(synergies.roles).map(([key, s]) => ({
+        ...s,
+        key,
+        def: ROLE_SYNERGIES[key],
+      })),
     ].filter((s) => s.count > 0).sort((a, b) => b.tierIndex - a.tierIndex || b.count - a.count);
 
-    this.elSynergy.innerHTML = entries.length === 0
-      ? ''
-      : entries.map((s) => {
-          const tierCls = s.count >= 4 ? 'tier-gold' : s.activeTier ? 'tier-bronze' : 'tier-inactive';
-          const nextReq = s.count >= 2 ? 4 : 2;
-          return `
-            <div class="syn-hex-row ${tierCls}" title="${s.name}（${s.count}/${nextReq}）">
-              <span class="syn-hex-emblem">${iconSvg(s.key, 'syn-ico')}</span>
-              <span class="syn-hex-count">${s.count}</span>
-              <span class="syn-hex-meta">
-                <strong>${s.name}</strong>
-                <small>${s.count} / ${nextReq}</small>
-              </span>
-            </div>
-          `;
-        }).join('');
+    this.elSynergy.innerHTML = '';
+    for (const s of entries) {
+      const tiers = s.def?.tiers ?? [];
+      const maxCount = tiers[tiers.length - 1]?.count ?? 4;
+      const tierCls = s.tierIndex >= 3
+        ? 'tier-prismatic'
+        : s.tierIndex === 2
+          ? 'tier-gold'
+          : s.activeTier
+            ? 'tier-bronze'
+            : 'tier-inactive';
+      const ladderText = tiers
+        .map((t) => `<i class="${s.count >= t.count ? 'lit' : ''}">${t.count}</i>`)
+        .join('<span class="syn-slash">/</span>');
+
+      const row = document.createElement('div');
+      row.className = `syn-hex-row ${tierCls}`;
+      row.innerHTML = `
+        <span class="syn-hex-emblem">${iconSvg(s.key, 'syn-ico')}</span>
+        <span class="syn-hex-count">${s.count}</span>
+        <span class="syn-hex-meta">
+          <strong>${s.name}</strong>
+          <small class="syn-ladder">${ladderText} <em class="syn-max">(${s.count}/${maxCount})</em></small>
+        </span>
+      `;
+      const showTip = () => {
+        if (!this.elSynergyTooltip) return;
+        const tierRows = tiers
+          .map((t) => `<div class="syn-tip-tier ${s.count >= t.count ? 'active' : ''}"><strong>(${t.count})</strong> ${t.desc ?? ''}</div>`)
+          .join('');
+        this.elSynergyTooltip.innerHTML = `
+          <div class="syn-tip-head">${s.name} · <span>${s.def?.powerSummary ?? '專屬神力'}</span></div>
+          ${tierRows}
+        `;
+        this.elSynergyTooltip.classList.remove('hidden');
+      };
+      const hideTip = () => this.elSynergyTooltip?.classList.add('hidden');
+      row.addEventListener('mouseenter', showTip);
+      row.addEventListener('mouseleave', hideTip);
+      row.addEventListener('click', showTip);
+      this.elSynergy.appendChild(row);
+    }
 
     // 已選神諭賜福
     this.elBlessings.innerHTML = state.blessings.length === 0
@@ -780,10 +817,6 @@ export class HudController {
         <div class="shop-card-art">
           <img src="./assets/portraits/${hero.id}.jpg" alt="${hero.name}" loading="eager" />
           ${upBadge}
-          <div class="shop-card-traits">
-            <span>${iconSvg(hero.pantheon, 'ui-ico-xs')}${pName}</span>
-            <span>${iconSvg(hero.role, 'ui-ico-xs')}${rName}</span>
-          </div>
         </div>
         <div class="shop-card-footer cost-bar-${hero.cost}">
           <span class="shop-card-name">${offer.purchased ? '已招募' : hero.name}</span>
@@ -898,17 +931,39 @@ export class HudController {
     const pName = PANTHEON_SYNERGIES[hero.pantheon]?.name ?? hero.pantheon;
     const rName = ROLE_SYNERGIES[hero.role]?.name ?? hero.role;
     const starMult = star === 1 ? 1 : star === 2 ? 1.8 : 3.2;
-    const itemBadges = (items ?? []).map((id) => {
-      const it = getItemById(id);
-      return it ? `<span class="insp-item" title="${it.name}：${it.desc ?? ''}">${it.icon} ${it.name}</span>` : '';
+    const starRoman = star === 1 ? 'I' : star === 2 ? 'II' : 'III';
+
+    // 每名英雄上限 3 件高級武器／裝備（2 基礎神材自動合成 1 高級神器）
+    const slotHtml = [0, 1, 2].map((slotIdx) => {
+      const id = items?.[slotIdx];
+      const it = id ? getItemById(id) : null;
+      return it
+        ? `<span class="insp-slot filled" title="${it.name}：${it.desc ?? ''}">${it.icon}<small>${it.name}</small></span>`
+        : '<span class="insp-slot empty">空槽</span>';
     }).join('');
+
+    // 按英雄職階推薦 3 件最適合嘅高級神話武器／裝備
+    const roleRelicRecs = {
+      guardian: ['aegis_of_dawn', 'jade_lotus_robe', 'solar_aegis'],
+      vanguard: ['ruyi_blade', 'mjolnir_edge', 'tyr_spear'],
+      oracle: ['thunder_scepter', 'amaterasu_mirror', 'celestial_crown'],
+      marksman: ['apollo_bow', 'ruyi_blade', 'thunder_scepter'],
+    };
+    const recIds = roleRelicRecs[hero.role] ?? RELICS.slice(0, 3).map((r) => r.id);
+    const recList = recIds
+      .map((id) => RELIC_MAP[id])
+      .filter(Boolean);
+    const fallbackRecs = recList.length >= 3 ? recList : RELICS.slice(0, 3);
+    const recHtml = fallbackRecs
+      .map((r) => `<span class="insp-rec-chip" title="${r.desc}">${r.icon} ${r.name}</span>`)
+      .join('');
 
     this.elHeroInspector.innerHTML = `
       <div class="insp-head">
         <img class="insp-avatar cost-${hero.cost}" src="./assets/portraits/${hero.id}.jpg" alt="${hero.name}" />
         <div class="insp-title-col">
-          <strong>${hero.name} ${'★'.repeat(star)}</strong>
-          <small>${side === 'enemy' ? '敵方 · ' : ''}${pName} · ${rName} · ${hero.cost}✦</small>
+          <strong>${hero.name} <em class="insp-star">${starRoman}</em></strong>
+          <small>${side === 'enemy' ? '敵方 · ' : ''}${pName} · ${rName}</small>
         </div>
         <button id="insp-close-btn" class="insp-close" type="button">✕</button>
       </div>
@@ -919,10 +974,13 @@ export class HudController {
         <span>${iconSvg('range', 'ui-ico-xs')}${hero.range}格</span>
         <span>${iconSvg('mana', 'ui-ico-xs ico-mana')}${hero.startMana}/${hero.maxMana}</span>
       </div>
-      ${itemBadges ? `<div class="insp-items">${itemBadges}</div>` : ''}
+      <div class="insp-section-label">已裝備（上限 3 高級裝備 · 2 基礎自動合成）</div>
+      <div class="insp-slots-row">${slotHtml}</div>
+      <div class="insp-section-label">推薦神話武器／裝備</div>
+      <div class="insp-rec-row">${recHtml}</div>
       <div class="insp-skill">
         <div class="insp-skill-name">${iconSvg('blessing', 'ui-ico-xs ico-gold')}${hero.skill.name}</div>
-        <div class="insp-skill-desc">${hero.skill.description ?? '釋放專屬神話大招。'}</div>
+        <div class="insp-skill-desc">${hero.skill.desc ?? hero.skill.description ?? '釋放專屬神話大招。'}</div>
       </div>
     `;
     this.elHeroInspector.classList.remove('hidden');
