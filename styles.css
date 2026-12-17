@@ -3436,3 +3436,297 @@ body {
   color: #1c1204 !important;
   border-color: #fef3c7 !important;
 }
+
+
+/* =====================================================================
+   精修對標第 7 張真《金鏟鏟》實機：統一繁體字體、放大左右圖示＋頭像排名、重做 TFT 橫式商店
+   ===================================================================== */
+
+/* 1. 封面字體統一為 100% 繁體覆蓋嘅高雅典雅神殿襯線體（Noto Serif TC + Cinzel），絕不出現異體斷字 */
+.lobby-title,
+.lobby-mode-card.primary strong,
+.lobby-mode-card.secondary strong {
+  font-family: 'Noto Serif TC', 'Cinzel', Georgia, serif !important;
+  font-weight: 900 !important;
+}
+
+.lobby-title {
+  font-size: clamp(50px, 8vw, 80px) !important;
+  letter-spacing: 0.2em !important;
+}
+
+.lobby-mode-card.primary strong,
+.lobby-mode-card.secondary strong {
+  font-size: 21px !important;
+  letter-spacing: 0.14em !important;
+}
+
+/* 2. 左側羈絆徽章與操作鈕放大，清晰易讀易點 */
+.side-panel {
+  max-width: 224px !important;
+  gap: 10px !important;
+}
+
+.syn-hex-emblem {
+  width: 40px !important;
+  height: 44px !important;
+}
+
+.syn-hex-emblem .syn-ico {
+  width: 19px !important;
+  height: 19px !important;
+}
+
+.syn-hex-count {
+  min-width: 24px !important;
+  height: 24px !important;
+  font-size: 13px !important;
+}
+
+.syn-hex-meta strong {
+  font-size: 14px !important;
+}
+
+.syn-hex-meta small {
+  font-size: 12px !important;
+}
+
+.quick-item-chip {
+  padding: 7px 12px !important;
+  font-size: 13px !important;
+  border-radius: 6px !important;
+}
+
+.tactical-toggle-btn {
+  padding: 7px 14px !important;
+  font-size: 13px !important;
+}
+
+.tactical-toggle-btn .ui-ico {
+  width: 17px !important;
+  height: 17px !important;
+}
+
+/* 3. 右側 8 人錦標賽排名：放大＋每位玩家配圓形神祇頭像與血量環（對標第 7 張實機圖） */
+.tournament-box {
+  background: none !important;
+  border: none !important;
+  padding: 0 !important;
+}
+
+.tournament-standings {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.standing-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+  padding: 4px 6px 4px 12px !important;
+  background: linear-gradient(90deg, rgba(12, 16, 28, 0.35) 0%, rgba(12, 16, 28, 0.86) 100%) !important;
+  border: 1px solid rgba(232, 196, 104, 0.32) !important;
+  border-radius: 26px !important;
+  min-width: 198px;
+}
+
+.standing-row.is-human {
+  border-color: #facc15 !important;
+  background: linear-gradient(90deg, rgba(72, 52, 12, 0.45) 0%, rgba(44, 32, 10, 0.92) 100%) !important;
+}
+
+.standing-row.is-opponent {
+  border-color: #fb7185 !important;
+}
+
+.st-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.st-name {
+  color: #f1f5f9;
+  display: inline-flex;
+  align-items: center;
+  max-width: 102px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-hp {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 15px;
+  font-weight: 900;
+  color: #fde68a;
+  min-width: 28px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-avatar-wrap {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  padding: 2.5px;
+  background: conic-gradient(#4ade80 var(--hp, 100%), rgba(30, 41, 59, 0.85) 0);
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+}
+
+.standing-row.is-human .st-avatar-wrap {
+  background: conic-gradient(#facc15 var(--hp, 100%), rgba(30, 41, 59, 0.85) 0);
+}
+
+.st-avatar {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 20%;
+  display: block;
+}
+
+.st-rank {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #0f172a;
+  border: 1px solid #e8c468;
+  color: #fce29a;
+  font-size: 10px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 4. 商店重做為第 7 張《金鏟鏟 / TFT》標準橫幅寬卡格式（5 張橫向立繪卡＋左下羈絆＋底部純費級色條） */
+.shop-meta-bar {
+  max-width: 960px !important;
+  padding: 5px 14px !important;
+  border-radius: 10px 10px 0 0 !important;
+  background: rgba(12, 16, 26, 0.92) !important;
+}
+
+.shop-row {
+  max-width: 960px !important;
+  padding: 8px 10px !important;
+  gap: 8px !important;
+  border-radius: 0 0 10px 10px !important;
+  align-items: stretch !important;
+}
+
+.action-col {
+  width: 122px !important;
+  gap: 6px !important;
+}
+
+.action-btn {
+  height: 54px !important;
+  font-size: 13px !important;
+}
+
+.shop-cards {
+  gap: 8px !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+}
+
+.shop-card {
+  height: 116px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 0 !important;
+  border-radius: 6px !important;
+}
+
+.shop-card-art {
+  flex: 1 !important;
+  position: relative !important;
+  overflow: hidden !important;
+  min-height: 0 !important;
+}
+
+.shop-card-art img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center 18% !important;
+}
+
+.shop-card-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 35%, rgba(8, 12, 22, 0.86) 100%);
+  pointer-events: none;
+}
+
+.shop-card-traits {
+  position: absolute;
+  left: 6px;
+  bottom: 5px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+
+.shop-card-traits span {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #f8fafc;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.96);
+  line-height: 1.15;
+}
+
+.shop-card-footer {
+  height: 28px !important;
+  padding: 0 8px !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-shrink: 0;
+}
+
+.shop-card-footer.cost-bar-1 { background: linear-gradient(90deg, #334155, #1e293b); }
+.shop-card-footer.cost-bar-2 { background: linear-gradient(90deg, #065f46, #064e3b); }
+.shop-card-footer.cost-bar-3 { background: linear-gradient(90deg, #075985, #0c4a6e); }
+.shop-card-footer.cost-bar-4 { background: linear-gradient(90deg, #6b21a8, #4c1d95); }
+.shop-card-footer.cost-bar-5 { background: linear-gradient(90deg, #a16207, #713f12); }
+
+.shop-card-name {
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  color: #ffffff !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shop-card-price {
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 900;
+  color: #fde047;
+  font-variant-numeric: tabular-nums;
+}
+
+.battle-btn {
+  width: 96px !important;
+  min-width: 96px !important;
+}

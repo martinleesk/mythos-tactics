@@ -506,6 +506,16 @@ export class HudController {
     this.elSpectateResetBtn.classList.toggle('hidden', !spectatingId);
     this.elTournamentStandings.innerHTML = '';
 
+    const AI_AVATAR_MAP = {
+      ai_eastern: 'sun_wukong',
+      ai_greek: 'zeus',
+      ai_norse: 'thor',
+      ai_egyptian: 'ra',
+      ai_japanese: 'amaterasu',
+      ai_vanguard: 'nezha',
+      ai_oracle: 'nine_tailed_fox',
+    };
+
     standings.forEach((p, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -515,8 +525,19 @@ export class HudController {
       if (p.id === spectatingId) classes.push('is-spectating');
       if (!p.alive) classes.push('eliminated');
       btn.className = classes.join(' ');
-      const tag = p.id === opponentId && p.alive ? ' ⚔' : '';
-      btn.innerHTML = `<span>#${idx + 1} ${p.name}${tag}</span><span>❤ ${p.hp}</span>`;
+      const avatarId = p.isHuman ? 'athena' : (AI_AVATAR_MAP[p.id] ?? 'sun_wukong');
+      const hpPct = Math.max(0, Math.min(100, p.hp));
+      const swordIcon = p.id === opponentId && p.alive ? iconSvg('swords', 'ui-ico-xs ico-gold') : '';
+      btn.innerHTML = `
+        <span class="st-info">
+          <span class="st-name">${swordIcon}${p.name}</span>
+          <span class="st-hp">${p.hp}</span>
+        </span>
+        <span class="st-avatar-wrap" style="--hp:${hpPct}%">
+          <img class="st-avatar" src="./assets/portraits/${avatarId}.jpg" alt="${p.name}" />
+          <span class="st-rank">${idx + 1}</span>
+        </span>
+      `;
       if (!p.isHuman && p.alive) {
         btn.title = '點擊預覽／觀戰該 AI 陣容';
         btn.addEventListener('click', () => this.cb.onSpectate(p.id));
@@ -743,12 +764,14 @@ export class HudController {
         <div class="shop-card-art">
           <img src="./assets/portraits/${hero.id}.jpg" alt="${hero.name}" loading="eager" />
           ${upBadge}
-          <span class="shop-card-cost-pill">${iconSvg('coin', 'ui-ico-xs')}${offer.cost}</span>
-          <span class="shop-card-tags-pill">${pName} · ${rName}</span>
+          <div class="shop-card-traits">
+            <span>${iconSvg(hero.pantheon, 'ui-ico-xs')}${pName}</span>
+            <span>${iconSvg(hero.role, 'ui-ico-xs')}${rName}</span>
+          </div>
         </div>
-        <div class="shop-card-footer">
+        <div class="shop-card-footer cost-bar-${hero.cost}">
           <span class="shop-card-name">${offer.purchased ? '已招募' : hero.name}</span>
-          <span class="shop-card-skill">${hero.skill.name}</span>
+          <span class="shop-card-price">${iconSvg('coin', 'ui-ico-xs')}${offer.cost}</span>
         </div>
       `;
       card.addEventListener('click', () => this.cb.onBuyShop(idx));

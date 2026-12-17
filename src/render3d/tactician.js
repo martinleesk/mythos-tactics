@@ -58,6 +58,7 @@ export class Tactician3D {
     const cfg = getTacticianById(id);
     const root = new THREE.Group();
     root.position.copy(prevPos);
+    root.scale.setScalar(0.74);
 
     // 柔和腳底接觸陰影
     const shadow = new THREE.Mesh(
