@@ -783,18 +783,18 @@ export class Arena3D {
   _applyFixedCamera(w, h) {
     const aspect = w / Math.max(1, h);
     if (aspect < 1.0) {
-      // 手機直向：自動拉高拉遠，確保 6 列六角棋盤完整入鏡、不裁切
-      const distScale = Math.min(1.9, Math.max(1.15, 0.92 / Math.max(0.42, aspect)));
-      this._baseCamPos.set(0, 12.8 * distScale, 9.6 * distScale);
-      this._baseTarget.set(0, -0.3, 1.05);
+      // 手機直向：拉高拉遠並將焦點南移，令 6×6 棋盤＋8 個備戰位完整企喺商店上方，絕唔會被擋
+      const distScale = Math.min(1.95, Math.max(1.22, 0.96 / Math.max(0.42, aspect)));
+      this._baseCamPos.set(0, 13.4 * distScale, 10.6 * distScale);
+      this._baseTarget.set(0, -0.3, 2.05);
     } else if (h <= 520) {
-      // 手機橫向矮螢幕：拉遠並略微上移棋盤焦點，避免被底部備戰席遮擋
-      this._baseCamPos.set(0, 14.2, 11.4);
-      this._baseTarget.set(0, -0.2, 1.35);
+      // 手機橫向矮螢幕：焦點南移，為底部商店留出專屬淨空帶
+      this._baseCamPos.set(0, 14.8, 12.8);
+      this._baseTarget.set(0, -0.2, 2.35);
     } else {
-      // 桌面／寬螢幕：拉近鋪滿全個手繪神殿庭院，同真《金鏟鏟之戰》實機視角對齊
-      this._baseCamPos.set(0, 11.2, 8.9);
-      this._baseTarget.set(0, -0.15, 0.65);
+      // 桌面／寬螢幕：焦點南移至 z=1.85，令南側 8 座 3D 備戰位完整露喺商店上方（同真《金鏟鏟 / TFT》一樣零遮擋！）
+      this._baseCamPos.set(0, 12.6, 11.1);
+      this._baseTarget.set(0, -0.15, 1.85);
     }
     this.camera.position.copy(this._baseCamPos);
     this.camera.lookAt(this._baseTarget);
