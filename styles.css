@@ -1824,3 +1824,127 @@ body.in-lobby #floating-layer {
   font-weight: 900;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
 }
+
+/* === Sprint 3：真 3D 360° 英雄圖鑑賞析舞台 ＋ 神域段位排位系統 === */
+.lobby-rank-card {
+  margin: 10px auto 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 14px;
+  background: rgba(10, 16, 30, 0.84);
+  border: 1px solid rgba(250, 204, 21, 0.5);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  text-align: left;
+}
+
+.rank-icon {
+  font-size: 26px;
+}
+
+.rank-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 170px;
+}
+
+.rank-title-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+
+.rank-lp {
+  color: #fde68a;
+  font-weight: 800;
+  font-size: 12px;
+}
+
+.rank-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.rank-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.rank-next {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.gallery-3d-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gallery-3d-stage {
+  width: 100%;
+  height: 220px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.22) 0%, rgba(11, 18, 36, 0.94) 80%);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  overflow: hidden;
+}
+
+.gallery-3d-hint {
+  text-align: center;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.gallery-anim-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.gallery-anim-btn {
+  padding: 6px 4px;
+  border-radius: 8px;
+  border: 1px solid rgba(245, 196, 81, 0.45);
+  background: rgba(15, 23, 42, 0.92);
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gallery-anim-btn:hover {
+  border-color: #fde047;
+  background: rgba(250, 204, 21, 0.16);
+}
+
+.summary-rank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(250, 204, 21, 0.48);
+  font-size: 13px;
+}
+
+.summary-lp-delta.pos { color: #4ade80; font-weight: 900; }
+.summary-lp-delta.neg { color: #f87171; font-weight: 900; }
+.rank-promo-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f59e0b, #fde047);
+  color: #1c1003;
+  font-size: 11px;
+  font-weight: 900;
+}

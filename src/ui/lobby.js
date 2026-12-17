@@ -5,6 +5,8 @@
 import { HEROES, getHeroById } from '../data/heroes.js';
 import { PANTHEON_SYNERGIES, ROLE_SYNERGIES } from '../data/synergies.js';
 import { TACTICIANS } from '../data/tacticians.js';
+import { applyRankDelta, calculateRankDelta, getRankInfo } from '../engine/ranked.js';
+import { HeroViewer3D } from '../render3d/heroViewer3d.js';
 
 const SPOTLIGHT_IDS = ['sun_wukong', 'nezha', 'nine_tailed_fox', 'zeus', 'athena', 'thor', 'orochi'];
 
@@ -17,16 +19,39 @@ export class LobbyController {
     this.lobbyEl = document.getElementById('lobby-screen');
     this.spotlightEl = document.getElementById('lobby-spotlight');
     this.tacticianBar = document.getElementById('lobby-tactician-bar');
+    this.rankCardEl = document.getElementById('lobby-rank-card');
     this.selectedTacticianId = localStorage.getItem('mythos_tactician') || 'jade_dragon';
+    this.rankLp = Number(localStorage.getItem('mythos_tactics_rank_lp') || 0) || 0;
     this.galleryModal = document.getElementById('gallery-modal');
     this.galleryTabs = document.getElementById('gallery-tabs');
     this.galleryGrid = document.getElementById('gallery-grid');
     this.galleryDetail = document.getElementById('gallery-detail');
     this.endgameSummary = document.getElementById('endgame-summary');
+    this.heroViewer3d = null;
 
     this._renderSpotlight();
     this._renderTacticianPicker();
+    this._renderRankCard();
     this._bindEvents();
+  }
+
+  _renderRankCard() {
+    if (!this.rankCardEl) return;
+    const info = getRankInfo(this.rankLp);
+    const nextText = info.tier.nextLp === null
+      ? '已登頂最高段位'
+      : `距下一段位尚差 ${info.lpToNext} LP`;
+    this.rankCardEl.innerHTML = `
+      <span class="rank-icon">${info.tier.icon}</span>
+      <div class="rank-meta">
+        <div class="rank-title-line">
+          <strong style="color:${info.tier.color}">${info.tier.name}</strong>
+          <span class="rank-lp">${info.lp} LP</span>
+        </div>
+        <div class="rank-bar"><div class="rank-bar-fill" style="width:${info.progressPct}%;background:${info.tier.color}"></div></div>
+        <small class="rank-next">${nextText}</small>
+      </div>
+    `;
   }
 
   _renderTacticianPicker() {
@@ -77,6 +102,7 @@ export class LobbyController {
     });
     document.getElementById('gallery-close-btn')?.addEventListener('click', () => {
       this.galleryModal?.classList.add('hidden');
+      this.heroViewer3d?.stop();
     });
   }
 
@@ -117,6 +143,7 @@ export class LobbyController {
     this._renderGalleryTabs();
     this._renderGalleryGrid();
     this._renderHeroDetail();
+    this.heroViewer3d?.start();
   }
 
   _renderGalleryTabs() {
@@ -173,9 +200,40 @@ export class LobbyController {
     if (!hero) return;
     const pName = PANTHEON_SYNERGIES[hero.pantheon]?.name ?? hero.pantheon;
     const rName = ROLE_SYNERGIES[hero.role]?.name ?? hero.role;
-    this.galleryDetail.innerHTML = `
+
+    // 保留 3D 舞台容器不被清空重覆建立 WebGLRenderer
+    let stageWrap = this.galleryDetail.querySelector('#gallery-3d-wrap');
+    let infoWrap = this.galleryDetail.querySelector('#gallery-info-wrap');
+    if (!stageWrap || !infoWrap) {
+      this.galleryDetail.innerHTML = `
+        <div id="gallery-3d-wrap" class="gallery-3d-wrap">
+          <div id="gallery-3d-stage" class="gallery-3d-stage" title="左右拖曳可 360° 旋轉欣賞 3D 英雄"></div>
+          <div class="gallery-3d-hint">👆 左右拖曳 360° 旋轉賞析真 3D 骨骼模型</div>
+          <div class="gallery-anim-row">
+            <button type="button" class="gallery-anim-btn" data-anim="idle">🧍 待機</button>
+            <button type="button" class="gallery-anim-btn" data-anim="run">🏃 跑步</button>
+            <button type="button" class="gallery-anim-btn" data-anim="attack">⚔ 普攻</button>
+            <button type="button" class="gallery-anim-btn" data-anim="cast">✨ 大招</button>
+          </div>
+        </div>
+        <div id="gallery-info-wrap"></div>
+      `;
+      stageWrap = this.galleryDetail.querySelector('#gallery-3d-wrap');
+      infoWrap = this.galleryDetail.querySelector('#gallery-info-wrap');
+      const stageEl = stageWrap.querySelector('#gallery-3d-stage');
+      this.heroViewer3d = new HeroViewer3D(stageEl);
+      stageWrap.querySelectorAll('.gallery-anim-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.heroViewer3d?.playAnim(btn.dataset.anim);
+        });
+      });
+    }
+
+    this.heroViewer3d?.showHero(hero);
+    this.heroViewer3d?.start();
+
+    infoWrap.innerHTML = `
       <div class="gallery-detail-top">
-        <img class="gallery-detail-img cost-${hero.cost}" src="./assets/portraits/${hero.id}.jpg" alt="${hero.name}" />
         <div class="gallery-detail-head">
           <h3>${hero.name} <span class="detail-cost">${hero.cost}✦</span></h3>
           <div class="detail-tags">
@@ -199,8 +257,27 @@ export class LobbyController {
     `;
   }
 
-  renderEndgameSummary({ board = [], combatSummary = [] } = {}) {
+  renderEndgameSummary({ board = [], combatSummary = [], mode = 'trial', victory = false, stage = 1, placement = null } = {}) {
     if (!this.endgameSummary) return;
+
+    const delta = calculateRankDelta({ mode, victory, stage, placement });
+    const rankRes = applyRankDelta(this.rankLp, delta);
+    this.rankLp = rankRes.after.lp;
+    try { localStorage.setItem('mythos_tactics_rank_lp', String(this.rankLp)); } catch {}
+    this._renderRankCard();
+
+    const deltaSign = rankRes.delta >= 0 ? `+${rankRes.delta}` : `${rankRes.delta}`;
+    const promoHtml = rankRes.promoted
+      ? `<span class="rank-promo-tag">🎉 晉升 ${rankRes.after.tier.icon} ${rankRes.after.tier.name}！</span>`
+      : '';
+    const rankHtml = `
+      <div class="summary-rank">
+        <span>${rankRes.after.tier.icon} <strong style="color:${rankRes.after.tier.color}">${rankRes.after.tier.name}</strong>（${rankRes.after.lp} LP）</span>
+        <span class="summary-lp-delta ${rankRes.delta >= 0 ? 'pos' : 'neg'}">${deltaSign} LP</span>
+        ${promoHtml}
+      </div>
+    `;
+
     const playerStats = combatSummary.filter((s) => s.side === 'player').sort((a, b) => (b.damageDealt || 0) - (a.damageDealt || 0));
     const mvp = playerStats[0] ?? null;
 
@@ -220,6 +297,7 @@ export class LobbyController {
       : '';
 
     this.endgameSummary.innerHTML = `
+      ${rankHtml}
       ${mvpHtml}
       <div class="summary-squad-label">最終出戰陣容（${board.length} 名神祇）</div>
       <div class="summary-squad">${squadHtml || '<span class="muted">尚未派出英雄</span>'}</div>

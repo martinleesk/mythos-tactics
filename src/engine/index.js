@@ -6,4 +6,5 @@ export * from './relics.js';
 export * from './combat.js';
 export * from './tournament.js';
 export * from './carousel.js';
+export * from './ranked.js';
 export * from './roomProtocol.js';
