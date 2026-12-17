@@ -4,6 +4,10 @@
  */
 
 import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import {
   createSkyGradientTexture,
   createStudioEnvTexture,
@@ -34,6 +38,7 @@ export const PANTHEON_THEMES = Object.freeze({
     trim: 0xf59e0b,
     stone: 0xf1ece1,
     cloud: 0xffffff,
+    skyTint: 0xffffff,
   },
   eastern: {
     name: '東方天庭雲宮',
@@ -51,6 +56,7 @@ export const PANTHEON_THEMES = Object.freeze({
     trim: 0xfacc15,
     stone: 0xf5efe2,
     cloud: 0xfff7e6,
+    skyTint: 0xdffbf4,
   },
   norse: {
     name: '阿斯嘉特極光',
@@ -68,6 +74,7 @@ export const PANTHEON_THEMES = Object.freeze({
     trim: 0x7dd3fc,
     stone: 0xe2e8f0,
     cloud: 0xeaf8ff,
+    skyTint: 0xcbeeff,
   },
   egyptian: {
     name: '太陽神殿金砂',
@@ -85,6 +92,7 @@ export const PANTHEON_THEMES = Object.freeze({
     trim: 0xfbbf24,
     stone: 0xf3dfba,
     cloud: 0xfff0d4,
+    skyTint: 0xffe2b3,
   },
   japanese: {
     name: '高天原櫻月',
@@ -102,6 +110,7 @@ export const PANTHEON_THEMES = Object.freeze({
     trim: 0xf472b6,
     stone: 0xf7ebf5,
     cloud: 0xffe8f3,
+    skyTint: 0xf4d6ff,
   },
 });
 
@@ -187,6 +196,10 @@ export class Arena3D {
 
     this.cinematicEnabled = true;
     this.cinematic = null;
+    this.lobbyCameraMode = false;
+    this.composer = null;
+    this.bloomPass = null;
+    this.skyPanoramaTex = null;
 
     this._buildSkyDome();
     this._buildLights();
@@ -196,9 +209,34 @@ export class Arena3D {
     this._buildHexGrid();
     this._buildFloatingClouds();
     this._buildDistantSanctuaryVista();
+    this._initPostProcessing(w, h);
 
     this._onResize = () => this.resize();
     window.addEventListener('resize', this._onResize);
+  }
+
+  _initPostProcessing(w, h) {
+    try {
+      const composer = new EffectComposer(this.renderer);
+      composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      composer.setSize(w, h);
+      composer.addPass(new RenderPass(this.scene, this.camera));
+      const bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.28, 0.55, 0.86);
+      composer.addPass(bloom);
+      composer.addPass(new OutputPass());
+      this.composer = composer;
+      this.bloomPass = bloom;
+    } catch {
+      this.composer = null;
+    }
+  }
+
+  setLobbyCameraMode(enabled) {
+    this.lobbyCameraMode = Boolean(enabled);
+    if (!this.lobbyCameraMode) {
+      this.camera.position.copy(this._baseCamPos);
+      this.camera.lookAt(this._baseTarget);
+    }
   }
 
   _updateEnvironment(theme) {
@@ -214,14 +252,25 @@ export class Arena3D {
 
   _buildSkyDome() {
     const theme = PANTHEON_THEMES[this.themeId];
-    const skyGeo = new THREE.SphereGeometry(75, 24, 16);
+    const skyGeo = new THREE.SphereGeometry(76, 36, 22);
     this.skyMat = new THREE.MeshBasicMaterial({
+      color: theme.skyTint ?? 0xffffff,
       map: createSkyGradientTexture(theme.skyTop, theme.skyMid, theme.skyBot),
       side: THREE.BackSide,
       fog: false,
     });
     this.skyDome = new THREE.Mesh(skyGeo, this.skyMat);
     this.scene.add(this.skyDome);
+
+    // 載入 2K 手繪神話雲海全景天幕（徹底取代低模幾何浮空島，打造 AAA 雲宮地平線）
+    const loader = new THREE.TextureLoader();
+    loader.load('./assets/arena/sky_panorama.jpg?v=1', (tex) => {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      this.skyPanoramaTex = tex;
+      this.skyMat.map = tex;
+      this.skyMat.needsUpdate = true;
+    });
   }
 
   _buildLights() {
@@ -497,104 +546,23 @@ export class Arena3D {
   }
 
   /**
-   * 手術 3：遠景浮空神殿層次景深（5 座霧氣透視浮空島剪影＋天穹星環＋柔光神聖光束）
-   * 全部位於遠距半徑 r=22..35，自動融入大氣霧效、絕不干擾或遮擋棋盤視野
+   * 階段 B：天穹星環與柔光神聖天光束（已徹底移除幾何圓錐浮空島，完整呈現手繪神話雲海全景天幕）
    */
   _buildDistantSanctuaryVista() {
     const theme = PANTHEON_THEMES[this.themeId];
     this.vistaGroup = new THREE.Group();
+    this.distantIslands = [];
 
-    this.vistaRockMat = new THREE.MeshStandardMaterial({
-      color: 0x334155,
-      roughness: 0.9,
-      metalness: 0.08,
-      flatShading: true,
-    });
-    this.vistaStoneMat = new THREE.MeshStandardMaterial({
-      color: theme.stone,
-      roughness: 0.65,
-      metalness: 0.12,
-    });
-    this.vistaGlowMat = new THREE.MeshBasicMaterial({
-      color: theme.trim,
-      transparent: true,
-      opacity: 0.55,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-
-    // 5 座分佈於北側與左右遠景天際線的浮空神殿島嶼（高矮錯落營造史詩縱深）
-    const islandSpecs = [
-      { x: -18.5, y: -1.4, z: -18.5, scale: 1.15, phase: 0.0, hasDome: true },
-      { x: -8.2,  y: 0.6,  z: -25.5, scale: 1.45, phase: 1.3, hasDome: true },
-      { x: 9.8,   y: 0.2,  z: -24.5, scale: 1.32, phase: 2.5, hasDome: false },
-      { x: 20.5,  y: -1.6, z: -16.8, scale: 1.08, phase: 3.7, hasDome: true },
-      { x: -25.0, y: -2.4, z: -4.5,  scale: 0.95, phase: 4.8, hasDome: false },
-    ];
-
-    for (const spec of islandSpecs) {
-      const g = new THREE.Group();
-      g.position.set(spec.x, spec.y, spec.z);
-      g.scale.setScalar(spec.scale);
-
-      // 浮空島尖錐底岩
-      const spire = new THREE.Mesh(new THREE.ConeGeometry(2.5, 5.2, 7), this.vistaRockMat);
-      spire.rotation.x = Math.PI;
-      spire.position.y = -2.6;
-      g.add(spire);
-
-      // 大理石神殿平台
-      const deck = new THREE.Mesh(new THREE.CylinderGeometry(2.75, 2.4, 0.55, 8), this.vistaStoneMat);
-      deck.position.y = 0.2;
-      g.add(deck);
-
-      // 遠景精簡圓頂神殿／拱門剪影（受霧效柔和淡化，高級剪影感）
-      if (spec.hasDome) {
-        const base = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.65, 1.35, 8), this.vistaStoneMat);
-        base.position.y = 1.1;
-        g.add(base);
-        const dome = new THREE.Mesh(
-          new THREE.SphereGeometry(1.42, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
-          this.vistaStoneMat
-        );
-        dome.position.y = 1.75;
-        g.add(dome);
-        const finial = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), this.vistaGlowMat);
-        finial.position.y = 3.45;
-        g.add(finial);
-      } else {
-        const arch = new THREE.Mesh(
-          new THREE.TorusGeometry(1.25, 0.22, 8, 16, Math.PI),
-          this.vistaStoneMat
-        );
-        arch.position.y = 1.55;
-        g.add(arch);
-        const portal = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.96, 16), this.vistaGlowMat);
-        portal.position.y = 1.55;
-        g.add(portal);
-      }
-
-      // 環繞島嶼的細金光環
-      const auraRing = new THREE.Mesh(new THREE.RingGeometry(2.95, 3.12, 24), this.vistaGlowMat);
-      auraRing.rotation.x = -Math.PI / 2;
-      auraRing.position.y = 0.28;
-      g.add(auraRing);
-
-      this.vistaGroup.add(g);
-      this.distantIslands.push({ group: g, baseY: spec.y, phase: spec.phase });
-    }
-
-    // 2 道天穹巨型星盤光環（遠掛北側高空，緩慢自轉）
+    // 2 道天穹巨型星盤光環（遠掛北側高空，緩慢自轉，配合 HDR Bloom 呈現柔和金輝）
     const ringConfigs = [
-      { rIn: 14.2, rOut: 14.48, y: 5.8, z: -26, tiltX: 0.35, tiltZ: 0.14, speed: 0.045 },
-      { rIn: 19.6, rOut: 19.84, y: 7.4, z: -31, tiltX: 0.28, tiltZ: -0.18, speed: -0.032 },
+      { rIn: 14.2, rOut: 14.44, y: 5.8, z: -26, tiltX: 0.35, tiltZ: 0.14, speed: 0.04 },
+      { rIn: 19.6, rOut: 19.8, y: 7.4, z: -31, tiltX: 0.28, tiltZ: -0.18, speed: -0.028 },
     ];
     for (const rc of ringConfigs) {
       const mat = new THREE.MeshBasicMaterial({
         color: theme.trim,
         transparent: true,
-        opacity: 0.26,
+        opacity: 0.24,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
         side: THREE.DoubleSide,
@@ -606,11 +574,11 @@ export class Arena3D {
       this.celestialRings.push({ mesh: ring, mat, speed: rc.speed });
     }
 
-    // 3 道斜射柔和神聖天光束（營造陽光雲宮透光氛圍）
+    // 3 道斜射柔和神聖天光束
     const beamConfigs = [
-      { x: -10, y: 8.5, z: -18, w: 3.4, h: 22, rotZ: -0.34, opacity: 0.065 },
-      { x: 2.5, y: 9.2, z: -21, w: 4.2, h: 24, rotZ: -0.32, opacity: 0.08 },
-      { x: 13.5, y: 8.0, z: -17, w: 3.0, h: 21, rotZ: -0.36, opacity: 0.055 },
+      { x: -10, y: 8.5, z: -18, w: 3.4, h: 22, rotZ: -0.34, opacity: 0.055 },
+      { x: 2.5, y: 9.2, z: -21, w: 4.2, h: 24, rotZ: -0.32, opacity: 0.07 },
+      { x: 13.5, y: 8.0, z: -17, w: 3.0, h: 21, rotZ: -0.36, opacity: 0.05 },
     ];
     for (const bc of beamConfigs) {
       const bMat = new THREE.MeshBasicMaterial({
@@ -640,8 +608,11 @@ export class Arena3D {
     if (!theme) return;
     this.themeId = themeId;
 
-    if (this.skyMat.map) this.skyMat.map.dispose();
-    this.skyMat.map = createSkyGradientTexture(theme.skyTop, theme.skyMid, theme.skyBot);
+    if (!this.skyPanoramaTex) {
+      if (this.skyMat.map) this.skyMat.map.dispose();
+      this.skyMat.map = createSkyGradientTexture(theme.skyTop, theme.skyMid, theme.skyBot);
+    }
+    this.skyMat.color.setHex(theme.skyTint ?? 0xffffff);
     this.skyMat.needsUpdate = true;
     this._updateEnvironment(theme);
 
@@ -909,7 +880,13 @@ export class Arena3D {
       this._shakeOffset.set(0, 0, 0);
     }
 
-    if (this.cinematic) {
+    if (this.lobbyCameraMode) {
+      // 主大廳 3D 實景英雄舞台：慢速優雅環繞運鏡
+      const orbitAngle = Math.sin(time * 0.16) * 0.62;
+      const r = 12.8;
+      this.camera.position.set(Math.sin(orbitAngle) * r, 6.4 + Math.sin(time * 0.3) * 0.4, Math.cos(orbitAngle) * r);
+      this.camera.lookAt(0, 0.6, -0.4);
+    } else if (this.cinematic) {
       this.cinematic.elapsed += dt;
       const p = Math.min(1, this.cinematic.elapsed / this.cinematic.duration);
       const weight = p < 0.35
@@ -1011,6 +988,10 @@ export class Arena3D {
       }
     }
 
+    if (this.skyDome) {
+      this.skyDome.rotation.y += dt * 0.006;
+    }
+
     for (let i = 0; i < this.altarVisuals.length; i += 1) {
       const v = this.altarVisuals[i];
       v.orb.rotation.y += dt * 1.6;
@@ -1018,7 +999,11 @@ export class Arena3D {
       v.ring.material.opacity = 0.68 + Math.sin(time * 3 + i) * 0.22;
     }
 
-    this.renderer.render(this.scene, this.camera);
+    if (this.composer) {
+      this.composer.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
   }
 
   resize() {
@@ -1027,6 +1012,10 @@ export class Arena3D {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
+    if (this.composer) {
+      this.composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      this.composer.setSize(w, h);
+    }
     this._applyFixedCamera(w, h);
   }
 }
