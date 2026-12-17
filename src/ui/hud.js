@@ -51,6 +51,9 @@ export class HudController {
     this.elCompDesc = document.getElementById('comp-advisor-desc');
     this.elQuickItemCard = document.getElementById('quick-item-card');
     this.elQuickItemTray = document.getElementById('quick-item-tray');
+    this.elQuickItemPreview = document.getElementById('quick-item-preview');
+    this.elBattleBanner = document.getElementById('battle-banner');
+    this.bannerTimer = null;
     this.elStageTimeline = document.getElementById('stage-timeline');
     this.elSettingsBtn = document.getElementById('settings-menu-btn');
     this.elSettingsPopover = document.getElementById('settings-popover');
@@ -261,6 +264,22 @@ export class HudController {
     clearTimeout(this.toastTimer);
     this.toastTimer = setTimeout(() => {
       this.elToast.classList.add('hidden');
+    }, durationMs);
+  }
+
+  /**
+   * 史詩過場橫幅（開戰、首領降臨、三合一升星、連勝勝利）
+   */
+  showBattleBanner(title, subtitle = '', variant = 'gold', durationMs = 1350) {
+    if (!this.elBattleBanner) return;
+    this.elBattleBanner.className = `battle-banner ${variant}`;
+    this.elBattleBanner.innerHTML = `
+      <div class="battle-banner-title">${title}</div>
+      ${subtitle ? `<div class="battle-banner-sub">${subtitle}</div>` : ''}
+    `;
+    clearTimeout(this.bannerTimer);
+    this.bannerTimer = setTimeout(() => {
+      this.elBattleBanner.classList.add('hidden');
     }, durationMs);
   }
 
@@ -559,6 +578,31 @@ export class HudController {
         btn.addEventListener('click', () => this.cb.onSelectQuickItem?.('relic', idx));
         this.elQuickItemTray.appendChild(btn);
       });
+
+      // 神材即時合成配方氣泡預覽
+      if (this.elQuickItemPreview) {
+        if (pendingEquip?.kind === 'material' && state.materials?.[pendingEquip.index]) {
+          const matId = state.materials[pendingEquip.index];
+          const mat = MATERIALS[matId];
+          const previews = [];
+          for (const u of state.board) {
+            const rawOnUnit = (u.items ?? []).find((id) => Boolean(MATERIALS[id]));
+            if (rawOnUnit) {
+              const relic = findRelicByMaterials(rawOnUnit, matId);
+              const hero = getHeroById(u.heroId);
+              if (relic && hero) {
+                previews.push(`點【${hero.name}】→ <strong>${relic.icon}${relic.name}</strong>（${relic.desc}）`);
+              }
+            }
+          }
+          this.elQuickItemPreview.innerHTML = previews.length > 0
+            ? previews.join('<br/>')
+            : `點任一己方英雄裝備 <strong>${mat.icon}${mat.name}</strong>（${mat.desc}）`;
+          this.elQuickItemPreview.classList.remove('hidden');
+        } else {
+          this.elQuickItemPreview.classList.add('hidden');
+        }
+      }
     }
 
     this.elBuyXpBtn.disabled = !isPrep || state.gold < 4;
