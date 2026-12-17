@@ -17,13 +17,51 @@
     }
   </script>
 </head>
-<body>
+<body class="in-lobby">
   <div id="canvas-container" aria-label="3D 神殿競技場"></div>
   <div id="floating-layer" aria-hidden="true"></div>
+
+  <!-- 商業手遊主大廳畫面（Home Lobby） -->
+  <section id="lobby-screen" class="lobby-screen" aria-label="主大廳">
+    <div class="lobby-backdrop"></div>
+    <div class="lobby-container">
+      <div class="lobby-header">
+        <div class="lobby-badge">3D 世界神話策略自走棋 · 全 16 神祇實裝</div>
+        <h1 class="lobby-title">諸神弈界</h1>
+        <p class="lobby-subtitle">MYTHOS TACTICS</p>
+      </div>
+
+      <div id="lobby-spotlight" class="lobby-spotlight" aria-label="神話英雄精選"></div>
+
+      <div class="lobby-modes">
+        <button id="lobby-play-trial" class="lobby-mode-card primary" type="button">
+          <span class="mode-icon">⚔</span>
+          <span class="mode-text">
+            <strong>諸神試煉</strong>
+            <small>10 關史詩首領挑戰 · 神諭賜福與神器鍛造</small>
+          </span>
+        </button>
+        <button id="lobby-play-tournament" class="lobby-mode-card secondary" type="button">
+          <span class="mode-icon">🏆</span>
+          <span class="mode-text">
+            <strong>8 人神域錦標賽</strong>
+            <small>8 位神話弈師 AI 淘汰賽 · 奪取最終冠軍</small>
+          </span>
+        </button>
+      </div>
+
+      <div class="lobby-nav-row">
+        <button id="lobby-gallery-btn" class="btn btn-secondary" type="button">🗿 16 神話英雄圖鑑賞析</button>
+        <button id="lobby-guide-btn" class="btn btn-secondary" type="button">📖 玩法與神系羈絆</button>
+        <button id="lobby-bgm-btn" class="btn btn-secondary" type="button">🎵 音樂開關</button>
+      </div>
+    </div>
+  </section>
 
   <!-- 頂部狀態列 -->
   <header class="top-bar">
     <div class="brand-group">
+      <button id="home-btn" class="icon-btn home-btn" type="button" title="返回主大廳">🏠</button>
       <span class="brand-title">諸神弈界</span>
       <span id="stage-badge" class="pill pill-stage">第 1 / 5 關</span>
       <span id="phase-badge" class="pill pill-phase">備戰布陣</span>
@@ -182,12 +220,29 @@
     </div>
   </div>
 
-  <!-- 勝負結算彈窗 -->
+  <!-- 16 神話英雄圖鑑賞析彈窗 -->
+  <div id="gallery-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gallery-title">
+    <div class="modal-card modal-wide gallery-card">
+      <div class="modal-header-row">
+        <h2 id="gallery-title" class="modal-title">🗿 諸神弈界 · 16 神話英雄圖鑑</h2>
+        <button id="gallery-close-btn" class="btn btn-ghost" type="button">關閉</button>
+      </div>
+      <div id="gallery-tabs" class="gallery-tabs"></div>
+      <div class="gallery-body">
+        <div id="gallery-grid" class="gallery-grid"></div>
+        <div id="gallery-detail" class="gallery-detail"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 勝負結算彈窗（完整戰績＋最終陣容＋MVP） -->
   <div id="endgame-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card">
+    <div class="modal-card modal-wide endgame-card">
       <h2 id="endgame-title" class="modal-title"></h2>
       <p id="endgame-desc" class="modal-desc"></p>
+      <div id="endgame-summary" class="endgame-summary"></div>
       <div class="modal-actions">
+        <button id="endgame-lobby-btn" class="btn btn-secondary" type="button">返回主大廳</button>
         <button id="restart-btn" class="btn btn-primary" type="button">再戰一局</button>
       </div>
     </div>

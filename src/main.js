@@ -41,6 +41,7 @@ import { createHeroMesh, disposeHeroMesh, setHeroHitFlash } from './render3d/her
 import { heroModelLoader } from './render3d/modelLoader.js';
 import { VfxManager } from './render3d/vfx.js';
 import { HudController } from './ui/hud.js';
+import { LobbyController } from './ui/lobby.js';
 import {
   loadCodex,
   recordBlessingChosen,
@@ -390,6 +391,7 @@ function finishCombatRound() {
       const isChamp = tRes.humanPlacement === 1;
       recordRunResult({ stage: state.round, cleared: isChamp });
       refreshUI();
+      lobby.renderEndgameSummary({ board: state.board, combatSummary: lastCombatSummary });
       hud.showEndgame({
         victory: isChamp,
         stage: `第 ${tRes.humanPlacement ?? '?'} 名（共 ${state.round} 回合）`,
@@ -405,6 +407,7 @@ function finishCombatRound() {
       phase = 'ended';
       recordRunResult({ stage: state.round, cleared: false });
       refreshUI();
+      lobby.renderEndgameSummary({ board: state.board, combatSummary: lastCombatSummary });
       hud.showEndgame({ victory: false, stage: state.round });
       return;
     }
@@ -413,6 +416,7 @@ function finishCombatRound() {
       phase = 'ended';
       recordRunResult({ stage: WAVES.length, cleared: true });
       refreshUI();
+      lobby.renderEndgameSummary({ board: state.board, combatSummary: lastCombatSummary });
       hud.showEndgame({ victory: true, stage: WAVES.length });
       return;
     }
@@ -1159,6 +1163,24 @@ function animate() {
   hud.syncFloatingBars(projected);
 }
 
+const lobby = new LobbyController({
+  onStartMode(mode) {
+    gameMode = mode;
+    startNewMatch();
+  },
+  onReturnLobby() {
+    selection = null;
+    phase = 'prep';
+    combatSession = null;
+    sfx.setBgmMode('prep');
+  },
+  onToggleBgm() {
+    const on = sfx.toggleBgm();
+    sfx.setBgmMode('prep');
+    hud.showToast(on ? '🎵 已開啟神話背景音樂' : '已關閉背景音樂', 1400);
+  },
+});
+
 startNewMatch();
-hud.maybeShowFirstTimeGuide();
+lobby.showLobby();
 animate();
