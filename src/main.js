@@ -28,6 +28,7 @@ import {
   getTournamentStandings,
   grantRandomMaterial,
   hexDistance,
+  mirrorBoardForPvP,
   moveBoardUnit,
   recallToBench,
   rerollShop,
@@ -47,6 +48,7 @@ import { createHeroMesh, disposeHeroMesh, setHeroHitFlash } from './render3d/her
 import { heroModelLoader } from './render3d/modelLoader.js';
 import { Tactician3D } from './render3d/tactician.js';
 import { VfxManager } from './render3d/vfx.js';
+import { RoomClient } from './net/roomClient.js';
 import { HudController } from './ui/hud.js';
 import { LobbyController } from './ui/lobby.js';
 import {
@@ -69,6 +71,33 @@ const carouselTimerEl = document.getElementById('carousel-timer');
 
 let carouselState = null; // { offers, remainingSec, claiming }
 let pendingEquip = null; // { kind: 'material' | 'relic', index: number }
+let pvpOpponentBoard = [];
+let pvpOpponentName = '聯機對手';
+
+const roomClient = new RoomClient({
+  onSnapshot(players) {
+    lobby.renderRoomPlayers(players);
+    const other = players.find((p) => p.senderId !== roomClient.senderId);
+    if (other) {
+      pvpOpponentName = other.name || '聯機對手';
+      if (Array.isArray(other.board) && other.board.length > 0) {
+        pvpOpponentBoard = other.board;
+      }
+    }
+  },
+  onBoardSync({ board }) {
+    if (Array.isArray(board) && board.length > 0) {
+      pvpOpponentBoard = board;
+      if (gameMode === 'pvp' && phase === 'prep') {
+        rebuildPrepVisuals();
+        hud.showToast(`🌐 已收到 ${pvpOpponentName} 的最新布陣！`, 1600);
+      }
+    }
+  },
+  onStatus(msg) {
+    lobby.setRoomStatus(msg);
+  },
+});
 
 let state = null;
 let gameMode = 'trial'; // 'trial' | 'tournament'
@@ -116,6 +145,17 @@ function clearUnitVisuals() {
 }
 
 function getCurrentWave() {
+  if (gameMode === 'pvp') {
+    const mirrored = pvpOpponentBoard.length > 0
+      ? mirrorBoardForPvP(pvpOpponentBoard)
+      : WAVES[Math.min(state.round - 1, WAVES.length - 1)].units;
+    return {
+      stage: state.round,
+      name: `🌐 聯機對戰 ${pvpOpponentName}`,
+      dropMaterial: state.round % 2 === 1,
+      units: mirrored,
+    };
+  }
   if (gameMode === 'tournament' && tournament) {
     const targetId = spectatingAiId ?? tournament.currentOpponentId;
     const ai = tournament.players.find((p) => p.id === targetId) ?? getTournamentOpponent(tournament);
@@ -444,6 +484,10 @@ function startNewMatch({ triggerCarousel = false } = {}) {
 
 function handleStartBattle() {
   if (phase !== 'prep' || state.board.length === 0) return;
+  if (gameMode === 'pvp' && roomClient.connected) {
+    roomClient.syncBoard(state.board);
+    roomClient.triggerRoundStart(state.round);
+  }
   selection = null;
   spectatingAiId = null;
   phase = 'combat';
@@ -1406,6 +1450,12 @@ const lobby = new LobbyController({
   onStartMode(mode) {
     gameMode = mode;
     startNewMatch({ triggerCarousel: true });
+  },
+  onConnectRoom(opts) {
+    return roomClient.connect(opts);
+  },
+  onRoomReady(ready) {
+    roomClient.setReady(ready);
   },
   onSelectTactician(tacticianId) {
     tactician.setTactician(tacticianId);

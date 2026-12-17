@@ -57,3 +57,16 @@ export function validateRoomMessage(msg) {
   }
   return { ok: true };
 }
+
+/**
+ * 將對手的己方陣容（row 3..5）鏡像翻轉至敵方半場（row 0..2），供雙人同步 PvP 戰鬥使用
+ */
+export function mirrorBoardForPvP(units = [], rows = 6, cols = 6) {
+  return units.map((u) => ({
+    heroId: u.heroId,
+    star: u.star ?? 1,
+    items: Array.isArray(u.items) ? [...u.items] : [],
+    row: Math.max(0, Math.min(rows - 1, rows - 1 - (u.row ?? 3))),
+    col: Math.max(0, Math.min(cols - 1, cols - 1 - (u.col ?? 0))),
+  }));
+}

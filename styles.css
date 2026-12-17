@@ -1948,3 +1948,59 @@ body.in-lobby #floating-layer {
   font-size: 11px;
   font-weight: 900;
 }
+
+/* === Sprint 4：真人即時聯機對戰房彈窗 === */
+.room-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.room-input {
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(245, 196, 81, 0.45);
+  background: rgba(10, 16, 30, 0.92);
+  color: #f8fafc;
+  font-size: 13px;
+}
+
+.room-btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.room-status {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #bae6fd;
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+
+.room-player-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.room-player-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  font-size: 13px;
+}
+
+.room-ready-tag.ready {
+  color: #4ade80;
+  font-weight: 800;
+}
