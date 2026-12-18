@@ -4,6 +4,7 @@
  */
 
 import { BLESSINGS, BLESSING_TRIGGER_STAGES, getBlessingById } from '../data/blessings.js';
+import { getCharmById } from '../data/charms.js';
 import { getTacticianById } from '../data/tacticians.js';
 import { getWorldEventById } from '../data/worldEvents.js';
 import { addXp } from './economy.js';
@@ -46,7 +47,7 @@ export function rerollSingleBlessing(currentChoices, slotIndex, ownedBlessingIds
   return { ok: true, replacement, choices: nextChoices };
 }
 
-export function aggregateBlessingModifiers(blessingIds = [], { tacticianId = null, worldEventId = null } = {}) {
+export function aggregateBlessingModifiers(blessingIds = [], { tacticianId = null, worldEventId = null, charmId = null } = {}) {
   const mods = {
     altarMultiplier: 1,
     freeRerollPerRound: 0,
@@ -109,6 +110,9 @@ export function aggregateBlessingModifiers(blessingIds = [], { tacticianId = nul
   }
   if (worldEventId) {
     applyEffectObj(getWorldEventById(worldEventId)?.effect);
+  }
+  if (charmId) {
+    applyEffectObj(getCharmById(charmId)?.effect);
   }
 
   return mods;

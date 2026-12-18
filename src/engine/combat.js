@@ -26,16 +26,16 @@ function buildCombatUnit(raw, side, index, synergies, altarByKey, blessingMods =
   const roleTier = synergies.roles[hero.role]?.activeTier ?? null;
   const altar = altarByKey.get(hexKey(raw.row, raw.col)) ?? null;
 
-  let maxHp = Math.round(hero.maxHp * mult.hp * (raw.bossHpMult ?? 1));
-  let atk = Math.round(hero.atk * mult.atk * (raw.bossAtkMult ?? 1));
-  let armor = hero.armor;
-  let attackSpeed = hero.attackSpeed;
+  let maxHp = Math.round(hero.maxHp * mult.hp * (raw.bossHpMult ?? 1) * (raw.ascended ? 1.35 : 1));
+  let atk = Math.round(hero.atk * mult.atk * (raw.bossAtkMult ?? 1) * (raw.ascended ? 1.28 : 1));
+  let armor = hero.armor + (raw.ascended ? 15 : 0);
+  let attackSpeed = hero.attackSpeed * (raw.ascended ? 1.15 : 1);
   let dodge = 0;
   let critChance = 0.05;
   let damageReductionPct = 0;
   let armorPenPct = 0;
-  let shield = 0;
-  let mana = hero.startMana;
+  let shield = raw.ascended ? 200 : 0;
+  let mana = Math.min(hero.maxMana, hero.startMana + (raw.ascended ? 20 : 0));
   let skillPowerPct = 0;
   let manaPerSec = 0;
   let regenMaxHpPctPerSec = 0;
@@ -334,12 +334,13 @@ export function createCombatSession({
   playerBlessings = [],
   tacticianId = null,
   worldEventId = null,
+  activeCharmId = null,
   rng = Math.random,
 } = {}) {
   const playerSynergies = calculateSynergies(playerUnits);
   const enemySynergies = calculateSynergies(enemyUnits);
   const altarByKey = new Map(altars.map((a) => [hexKey(a.row, a.col), a]));
-  const blessingMods = aggregateBlessingModifiers(playerBlessings, { tacticianId, worldEventId });
+  const blessingMods = aggregateBlessingModifiers(playerBlessings, { tacticianId, worldEventId, charmId: activeCharmId });
 
   const pUnits = playerUnits.map((u, idx) =>
     buildCombatUnit(u, 'player', idx, playerSynergies, altarByKey, blessingMods)

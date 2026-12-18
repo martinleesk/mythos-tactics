@@ -13,7 +13,9 @@ import { WAVES } from './data/waves.js';
 import {
   aggregateBlessingModifiers,
   applyBlessingToState,
+  ascendBoardUnit,
   buyFromShop,
+  buyShopCharm,
   buyXp,
   calculateInterest,
   calculateSynergies,
@@ -276,6 +278,7 @@ function spawnBench3DVisuals() {
       pantheon: hero.pantheon,
       star: unit.star,
       side: 'player',
+      ascended: Boolean(unit.ascended),
     });
     const pos = benchIndexToWorld(i);
     mesh.position.copy(pos);
@@ -312,6 +315,7 @@ function rebuildPrepVisuals() {
       pantheon: hero.pantheon,
       star: unit.star,
       side: 'player',
+      ascended: Boolean(unit.ascended),
     });
     const pos = hexToWorld(unit.row, unit.col);
     mesh.position.copy(pos);
@@ -449,6 +453,8 @@ function refreshUI() {
       side: 'player',
       instanceId: selection.unit.instanceId,
       removers: state.removers ?? 0,
+      ascended: Boolean(selection.unit.ascended),
+      canAscend: Boolean(state.ascensionAvailable),
     });
   } else if (phase !== 'prep') {
     hud.hideHeroInspector();
@@ -700,6 +706,7 @@ function handleStartBattle() {
     playerBlessings: state.blessings,
     tacticianId: tactician.tacticianId,
     worldEventId: activeWorldEvent?.id ?? null,
+    activeCharmId: state.activeCharmId ?? null,
   });
 
   rebuildCombatVisuals();
@@ -1056,7 +1063,40 @@ const hud = new HudController({
       side: 'player',
       instanceId: res.unit.instanceId,
       removers: state.removers ?? 0,
+      ascended: Boolean(res.unit.ascended),
+      canAscend: Boolean(state.ascensionAvailable),
     });
+  },
+
+  onBuyCharm() {
+    if (phase !== 'prep') return;
+    const res = buyShopCharm(state);
+    if (!res.ok) {
+      hud.showToast(res.reason === 'INSUFFICIENT_GOLD' ? '聖幣不足，無法購買戰術秘卷' : '本回合已使用秘卷', 1500);
+      return;
+    }
+    for (let i = 0; i < (res.grantMaterialCount ?? 0); i += 1) {
+      grantRandomMaterial(state);
+    }
+    sfx.playStarUp();
+    hud.showToast(`📜 已啟動戰術秘卷【${res.charm.name}】：${res.charm.desc}`, 2400);
+    refreshUI();
+  },
+
+  onAscendUnit(instanceId) {
+    if (phase !== 'prep') return;
+    const res = ascendBoardUnit(state, instanceId);
+    if (!res.ok) {
+      hud.showToast('本局神格飛升機會已使用', 1500);
+      return;
+    }
+    const hero = getHeroById(res.unit.heroId);
+    sfx.playStarUp();
+    arena.triggerShake(0.38, 0.36);
+    vfx.spawnStarUp(hexToWorld(res.unit.row, res.unit.col), 3);
+    hud.showBattleBanner('🌟 神格飛升！', `${hero?.name ?? '英雄'} 進階為創世神形態（全屬性大幅暴漲）`, 'combat');
+    rebuildPrepVisuals();
+    refreshUI();
   },
 
   onToggleSpeed() {
@@ -1354,6 +1394,8 @@ arena.bindDragAndTap({
       side: 'player',
       instanceId: selection.unit.instanceId,
       removers: state.removers ?? 0,
+      ascended: Boolean(selection.unit.ascended),
+      canAscend: Boolean(state.ascensionAvailable),
     });
   } else if (phase !== 'prep') {
     hud.hideHeroInspector();
@@ -1379,6 +1421,8 @@ arena.bindDragAndTap({
       side: 'player',
       instanceId: selection.unit.instanceId,
       removers: state.removers ?? 0,
+      ascended: Boolean(selection.unit.ascended),
+      canAscend: Boolean(state.ascensionAvailable),
     });
   } else if (phase !== 'prep') {
     hud.hideHeroInspector();
