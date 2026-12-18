@@ -864,6 +864,29 @@ export class HudController {
       this.elShop.appendChild(card);
     });
 
+    // 商店第 6 格：一次性戰術神諭秘卷（借鏡 TFT S12 Charms）
+    if (state.shopCharm) {
+      const ch = state.shopCharm;
+      const charmBtn = document.createElement('button');
+      charmBtn.type = 'button';
+      charmBtn.className = 'shop-card shop-charm-card';
+      charmBtn.disabled = !isPrep || state.gold < ch.cost;
+      charmBtn.title = `戰術秘卷【${ch.name}】：${ch.desc}`;
+      charmBtn.innerHTML = `
+        <div class="shop-charm-body">
+          <span class="shop-charm-tag">戰術秘卷</span>
+          <span class="shop-charm-ico">${ch.icon}</span>
+          <span class="shop-charm-desc">${ch.desc}</span>
+        </div>
+        <div class="shop-card-footer cost-bar-5">
+          <span class="shop-card-name">${ch.name}</span>
+          <span class="shop-card-price">${iconSvg('coin', 'ui-ico-xs')}${ch.cost}</span>
+        </div>
+      `;
+      charmBtn.addEventListener('click', () => this.cb.onBuyCharm?.());
+      this.elShop.appendChild(charmBtn);
+    }
+
     // 選取操作條
     if (isPrep && selection) {
       const hero = getHeroById(selection.unit.heroId);
@@ -961,7 +984,7 @@ export class HudController {
     setTimeout(() => el.remove(), variant === 'dmg' ? 680 : 980);
   }
 
-  showHeroInspector({ heroId, star = 1, items = [], side = 'player', instanceId = null, removers = 0 } = {}) {
+  showHeroInspector({ heroId, star = 1, items = [], side = 'player', instanceId = null, removers = 0, ascended = false, canAscend = false } = {}) {
     if (!this.elHeroInspector || !heroId) return;
     const hero = getHeroById(heroId);
     if (!hero) return;
@@ -999,6 +1022,13 @@ export class HudController {
     const unequipHtml = canUnequip
       ? `<button id="insp-unequip-btn" class="insp-unequip-btn" type="button" ${removers <= 0 ? 'disabled' : ''}>🔧 拆卸全部裝備（剩 ${removers} 個拆卸器）</button>`
       : '';
+    const ascendHtml = side === 'player' && Boolean(instanceId)
+      ? ascended
+        ? '<div class="insp-ascended-badge">🌟 已神格飛升（全屬性大幅強化）</div>'
+        : canAscend
+          ? '<button id="insp-ascend-btn" class="insp-ascend-btn" type="button">🌟 神格飛升（本局 1 次免費 · 進化創世神）</button>'
+          : ''
+      : '';
 
     this.elHeroInspector.innerHTML = `
       <div class="insp-head">
@@ -1019,6 +1049,7 @@ export class HudController {
       <div class="insp-section-label">已裝備（上限 3 高級裝備 · 2 基礎自動合成）</div>
       <div class="insp-slots-row">${slotHtml}</div>
       ${unequipHtml}
+      ${ascendHtml}
       <div class="insp-section-label">推薦神話武器／裝備</div>
       <div class="insp-rec-row">${recHtml}</div>
       <div class="insp-skill">
@@ -1032,6 +1063,9 @@ export class HudController {
     });
     this.elHeroInspector.querySelector('#insp-unequip-btn')?.addEventListener('click', () => {
       this.cb.onUnequipUnit?.(instanceId);
+    });
+    this.elHeroInspector.querySelector('#insp-ascend-btn')?.addEventListener('click', () => {
+      this.cb.onAscendUnit?.(instanceId);
     });
   }
 

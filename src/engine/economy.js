@@ -5,6 +5,7 @@
 
 import { HEROES, getHeroById } from '../data/heroes.js';
 import { getItemById } from '../data/relics.js';
+import { getCharmById, rollShopCharm } from '../data/charms.js';
 import { BOARD_COLS, BOARD_ROWS, isInsideBoard } from './hex.js';
 
 export const BENCH_CAPACITY = 8;
@@ -107,6 +108,10 @@ export function createInitialGameState({ rng = Math.random } = {}) {
     materials: [],
     relics: [],
     removers: 1,
+    ascensionAvailable: true,
+    ascendedInstanceId: null,
+    shopCharm: rollShopCharm(rng),
+    activeCharmId: null,
     pool,
     board: [],
     bench: Array(BENCH_CAPACITY).fill(null),
@@ -530,6 +535,8 @@ export function settleRoundEconomy(state, { won, rng = Math.random, freeRerollBo
   } else {
     state.shop = generateShopOffers(state.level, rng, state.pool ?? null);
   }
+  state.activeCharmId = null;
+  state.shopCharm = rollShopCharm(rng);
 
   return {
     baseIncome,
@@ -541,4 +548,52 @@ export function settleRoundEconomy(state, { won, rng = Math.random, freeRerollBo
     level: state.level,
     round: state.round,
   };
+}
+
+/**
+ * 購買本回合商店戰術神諭秘卷（每回合限購 1 次，支援即刻經濟／刷新／戰鬥強化）
+ */
+export function buyShopCharm(state, { rng = Math.random } = {}) {
+  const charm = state.shopCharm;
+  if (!charm || state.activeCharmId) {
+    return { ok: false, reason: 'CHARM_UNAVAILABLE' };
+  }
+  if (state.gold < charm.cost) {
+    return { ok: false, reason: 'INSUFFICIENT_GOLD' };
+  }
+  state.gold -= charm.cost;
+  state.activeCharmId = charm.id;
+  state.shopCharm = null;
+
+  const eff = charm.effect ?? {};
+  if (eff.instantFreeRerolls) {
+    state.freeRerolls = (state.freeRerolls ?? 0) + eff.instantFreeRerolls;
+  }
+  if (eff.instantXp) {
+    addXp(state, eff.instantXp);
+  }
+  return {
+    ok: true,
+    charm,
+    grantMaterialCount: eff.instantMaterial ?? 0,
+    gold: state.gold,
+  };
+}
+
+/**
+ * 神格飛升（Mythic Ascension）：每局 1 次免費將場上 1 名主力英雄進階為創世神形態
+ * 永久獲得：最大生命 +35%、攻擊 +28%、護甲 +15、攻速 +15%、開戰護盾 +200、開戰魔力 +20
+ */
+export function ascendBoardUnit(state, instanceId) {
+  if (!state.ascensionAvailable) {
+    return { ok: false, reason: 'ASCENSION_USED' };
+  }
+  const unit = state.board.find((u) => u.instanceId === instanceId);
+  if (!unit) {
+    return { ok: false, reason: 'UNIT_NOT_FOUND' };
+  }
+  unit.ascended = true;
+  state.ascensionAvailable = false;
+  state.ascendedInstanceId = unit.instanceId;
+  return { ok: true, unit };
 }

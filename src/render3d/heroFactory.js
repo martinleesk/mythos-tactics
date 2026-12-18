@@ -322,12 +322,64 @@ function decorateHeroIdentity({ heroId, headGroup, torsoGroup, leftArm, rightArm
       break;
     }
 
+    case 'pangu': {
+      // 盤古：巨型開天翡翠金斧＋背後翠金創世雲環
+      addMesh(headGroup, new THREE.ConeGeometry(0.06, 0.26, 6), metalMat, { x: -0.14, y: 0.24, rz: 0.3 });
+      addMesh(headGroup, new THREE.ConeGeometry(0.06, 0.26, 6), metalMat, { x: 0.14, y: 0.24, rz: -0.3 });
+      addMesh(orbitGroup, new THREE.TorusGeometry(0.54, 0.055, 8, 24), glowMat, { y: 1.12, z: -0.28 });
+      // 右手巨型雙刃開天神斧
+      addMesh(rightArm, new THREE.CylinderGeometry(0.045, 0.045, 1.48, 8), darkMat, { y: -0.05, z: 0.22, rx: 0.22 });
+      addMesh(rightArm, new THREE.BoxGeometry(0.56, 0.42, 0.07), glowMat, { y: 0.42, z: 0.32, rx: 0.22 });
+      addMesh(rightArm, new THREE.BoxGeometry(0.62, 0.12, 0.09), metalMat, { y: 0.42, z: 0.32, rx: 0.22 });
+      break;
+    }
+
+    case 'apollo': {
+      // 阿波羅：黃金月桂冠＋背後耀眼日輪＋黃金太陽長弓
+      addMesh(headGroup, new THREE.TorusGeometry(0.26, 0.04, 8, 20), metalMat, { y: 0.18, rx: Math.PI / 2 });
+      addMesh(orbitGroup, new THREE.TorusGeometry(0.5, 0.045, 8, 24), glowMat, { y: 1.18, z: -0.26 });
+      // 左手太陽長弓＋右手熾金光箭
+      addMesh(leftArm, new THREE.TorusGeometry(0.46, 0.042, 8, 18, Math.PI * 1.15), metalMat, {
+        y: -0.06, z: 0.26, ry: Math.PI / 2, rz: -Math.PI * 0.55,
+      });
+      addMesh(rightArm, new THREE.ConeGeometry(0.05, 0.78, 6), glowMat, { y: -0.08, z: 0.34, rx: Math.PI / 2 });
+      break;
+    }
+
+    case 'odin': {
+      // 奧丁：獨眼金飾＋雙影渡鴉肩翼＋雷霆神槍岡格尼爾
+      addMesh(headGroup, new THREE.TorusGeometry(0.27, 0.032, 8, 18), metalMat, { y: 0.14, rx: Math.PI / 2 });
+      for (const s of [-1, 1]) {
+        addMesh(orbitGroup, new THREE.ConeGeometry(0.11, 0.34, 5), darkMat, {
+          x: s * 0.52, y: 1.32, z: -0.18, rx: 0.35, rz: -s * 0.45,
+        });
+      }
+      addMesh(rightArm, new THREE.CylinderGeometry(0.038, 0.038, 1.62, 8), metalMat, { y: 0.05, z: 0.2, rx: 0.14 });
+      addMesh(rightArm, new THREE.ConeGeometry(0.11, 0.42, 4), glowMat, { y: 0.92, z: 0.32, rx: 0.14 });
+      break;
+    }
+
+    case 'osiris': {
+      // 歐西里斯：法老高冠＋背後翡翠安卡光環＋浮空雙魂刃
+      addMesh(headGroup, new THREE.CylinderGeometry(0.16, 0.22, 0.38, 8), darkMat, { y: 0.36 });
+      addMesh(headGroup, new THREE.TorusGeometry(0.22, 0.035, 8, 16), metalMat, { y: 0.22, rx: Math.PI / 2 });
+      addMesh(orbitGroup, new THREE.TorusGeometry(0.52, 0.04, 8, 24), glowMat, { y: 1.12, z: -0.26 });
+      for (const s of [-1, 1]) {
+        addMesh(orbitGroup, new THREE.ConeGeometry(0.055, 0.46, 4), glowMat, {
+          x: s * 0.56, y: 0.96, z: 0.16, rx: Math.PI / 2,
+        });
+      }
+      addMesh(rightArm, new THREE.CylinderGeometry(0.036, 0.036, 1.38, 8), metalMat, { y: 0.02, z: 0.22, rx: 0.18 });
+      addMesh(rightArm, new THREE.TorusGeometry(0.11, 0.026, 8, 14), glowMat, { y: 0.72, z: 0.34 });
+      break;
+    }
+
     default:
       break;
   }
 }
 
-export function createHeroMesh({ heroId, pantheon, star = 1, side = 'player', isBossUnit = false }) {
+export function createHeroMesh({ heroId, pantheon, star = 1, side = 'player', isBossUnit = false, ascended = false }) {
   const style = HERO_STYLE[heroId] ?? HERO_STYLE.zeus;
   const group = new THREE.Group();
 
@@ -464,7 +516,19 @@ export function createHeroMesh({ heroId, pantheon, star = 1, side = 'player', is
     }
   });
 
-  const scale = (STAR_SCALE[star] ?? 1.0) * (isBossUnit ? 1.42 : 1.0);
+  if (ascended) {
+    // 神格飛升創世金光環（永久尊榮識別）
+    const ascMat = new THREE.MeshBasicMaterial({
+      color: 0xfef08a,
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide,
+    });
+    addMesh(orbitGroup, new THREE.TorusGeometry(0.66, 0.048, 10, 28), ascMat, { y: 0.18, rx: Math.PI / 2 });
+    addMesh(orbitGroup, new THREE.TorusGeometry(0.38, 0.032, 8, 24), ascMat, { y: 1.66, rx: Math.PI / 2 });
+  }
+
+  const scale = (STAR_SCALE[star] ?? 1.0) * (isBossUnit ? 1.42 : 1.0) * (ascended ? 1.16 : 1.0);
   // 腳底柔和接觸陰影貼片（讓真 3D 英雄穩實企喺大理石棋盤上，層次大幅提升）
   const shadowMat = new THREE.MeshBasicMaterial({
     map: getContactShadowTexture(),
