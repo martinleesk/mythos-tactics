@@ -5159,3 +5159,23 @@ body {
   border-color: #fca5a5;
   color: #fef2f2;
 }
+
+/* 守護靈專屬天賦卡＋頂部世界奇觀法則徽章 */
+.hub-tac-perk {
+  margin-top: 4px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  color: #fef08a;
+  font-size: 11px;
+  font-weight: 700;
+  max-width: min(360px, 84vw);
+  line-height: 1.35;
+}
+.world-event-pill {
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.42), rgba(217, 119, 6, 0.28)) !important;
+  border-color: rgba(250, 204, 21, 0.65) !important;
+  color: #fef3c7 !important;
+  cursor: help;
+}

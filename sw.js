@@ -3,7 +3,7 @@
  * 策略：核心靜態資源預快取 + Network-First（確保版本即時更新，離線時自動回退快取）
  */
 
-const CACHE_NAME = 'mythos-tactics-v48';
+const CACHE_NAME = 'mythos-tactics-v49';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -31,6 +31,7 @@ const CORE_ASSETS = [
   './src/data/relics.js',
   './src/data/synergies.js',
   './src/data/winnerMoments.js',
+  './src/data/worldEvents.js',
   './src/data/waves.js',
   './src/engine/blessings.js',
   './src/engine/combat.js',

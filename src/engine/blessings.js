@@ -4,6 +4,8 @@
  */
 
 import { BLESSINGS, BLESSING_TRIGGER_STAGES, getBlessingById } from '../data/blessings.js';
+import { getTacticianById } from '../data/tacticians.js';
+import { getWorldEventById } from '../data/worldEvents.js';
 import { addXp } from './economy.js';
 import { grantRandomMaterial } from './relics.js';
 
@@ -44,10 +46,11 @@ export function rerollSingleBlessing(currentChoices, slotIndex, ownedBlessingIds
   return { ok: true, replacement, choices: nextChoices };
 }
 
-export function aggregateBlessingModifiers(blessingIds = []) {
+export function aggregateBlessingModifiers(blessingIds = [], { tacticianId = null, worldEventId = null } = {}) {
   const mods = {
     altarMultiplier: 1,
     freeRerollPerRound: 0,
+    goldPerRound: 0,
     interestCapBonus: 0,
     bonusBoardCap: 0,
     teamDodgeBonus: 0,
@@ -61,18 +64,18 @@ export function aggregateBlessingModifiers(blessingIds = []) {
     teamSkillPowerPct: 0,
     teamCritChance: 0,
     teamAtkPct: 0,
+    teamArmorPenPct: 0,
     teamDamageReductionPct: 0,
     highStarAtkPct: 0,
     highStarHpPct: 0,
     pantheonAtkBonus: {},
   };
 
-  for (const id of blessingIds) {
-    const b = getBlessingById(id);
-    if (!b?.effect) continue;
-    const e = b.effect;
+  const applyEffectObj = (e) => {
+    if (!e) return;
     if (e.altarMultiplier) mods.altarMultiplier *= e.altarMultiplier;
     if (e.freeRerollPerRound) mods.freeRerollPerRound += e.freeRerollPerRound;
+    if (e.goldPerRound) mods.goldPerRound += e.goldPerRound;
     if (e.interestCapBonus) mods.interestCapBonus += e.interestCapBonus;
     if (e.bonusBoardCap) mods.bonusBoardCap += e.bonusBoardCap;
     if (e.teamDodgeBonus) mods.teamDodgeBonus += e.teamDodgeBonus;
@@ -86,6 +89,7 @@ export function aggregateBlessingModifiers(blessingIds = []) {
     if (e.teamSkillPowerPct) mods.teamSkillPowerPct += e.teamSkillPowerPct;
     if (e.teamCritChance) mods.teamCritChance += e.teamCritChance;
     if (e.teamAtkPct) mods.teamAtkPct += e.teamAtkPct;
+    if (e.teamArmorPenPct) mods.teamArmorPenPct += e.teamArmorPenPct;
     if (e.teamDamageReductionPct) mods.teamDamageReductionPct += e.teamDamageReductionPct;
     if (e.highStarAtkPct) mods.highStarAtkPct += e.highStarAtkPct;
     if (e.highStarHpPct) mods.highStarHpPct += e.highStarHpPct;
@@ -94,6 +98,17 @@ export function aggregateBlessingModifiers(blessingIds = []) {
         mods.pantheonAtkBonus[p] = (mods.pantheonAtkBonus[p] ?? 0) + val;
       }
     }
+  };
+
+  for (const id of blessingIds) {
+    const b = getBlessingById(id);
+    applyEffectObj(b?.effect);
+  }
+  if (tacticianId) {
+    applyEffectObj(getTacticianById(tacticianId)?.perk);
+  }
+  if (worldEventId) {
+    applyEffectObj(getWorldEventById(worldEventId)?.effect);
   }
 
   return mods;

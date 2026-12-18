@@ -96,6 +96,7 @@ function buildCombatUnit(raw, side, index, synergies, altarByKey, blessingMods =
     if (blessingMods.teamAttackSpeedPct) attackSpeed *= 1 + blessingMods.teamAttackSpeedPct;
     if (blessingMods.teamDodgeBonus) dodge += blessingMods.teamDodgeBonus;
     if (blessingMods.teamCritChance) critChance += blessingMods.teamCritChance;
+    if (blessingMods.teamArmorPenPct) armorPenPct += blessingMods.teamArmorPenPct;
     if (blessingMods.teamDamageReductionPct) damageReductionPct += blessingMods.teamDamageReductionPct;
     if (blessingMods.teamManaPerSec) manaPerSec += blessingMods.teamManaPerSec;
     if (blessingMods.teamSkillPowerPct) skillPowerPct += blessingMods.teamSkillPowerPct;
@@ -331,12 +332,14 @@ export function createCombatSession({
   enemyUnits = [],
   altars = [],
   playerBlessings = [],
+  tacticianId = null,
+  worldEventId = null,
   rng = Math.random,
 } = {}) {
   const playerSynergies = calculateSynergies(playerUnits);
   const enemySynergies = calculateSynergies(enemyUnits);
   const altarByKey = new Map(altars.map((a) => [hexKey(a.row, a.col), a]));
-  const blessingMods = aggregateBlessingModifiers(playerBlessings);
+  const blessingMods = aggregateBlessingModifiers(playerBlessings, { tacticianId, worldEventId });
 
   const pUnits = playerUnits.map((u, idx) =>
     buildCombatUnit(u, 'player', idx, playerSynergies, altarByKey, blessingMods)

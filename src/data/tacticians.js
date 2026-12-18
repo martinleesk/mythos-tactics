@@ -1,6 +1,6 @@
 /**
  * 原創「神域守護靈／弈使（Spirit Guardian Tacticians）」設定表（8 位精選陣容）
- * 涵蓋高飽和日系動漫修長靈獸（5 位）、人形神使（2 位）與星象靈偶（1 位）
+ * 超越《金鏟鏟》純裝飾小小英雄：每位守護靈皆擁有專屬「神域天賦（perk）」，直接改變整局策略流派！
  * 向下兼容舊版 ID（jade_dragon / moon_rabbit / sun_griffin），避免舊玩家存檔失效
  */
 
@@ -15,6 +15,9 @@ export const TACTICIANS = Object.freeze([
     bellyColor: 0xb91c1c,
     accentColor: 0xf5c542,
     glowColor: 0xf97316,
+    perkName: '焚天戰意',
+    perkDesc: '全隊攻擊 +10%、暴擊 +8%，每回合額外 +1 聖幣',
+    perk: { teamAtkPct: 0.1, teamCritChance: 0.08, goldPerRound: 1 },
   },
   {
     id: 'sword_maiden',
@@ -26,6 +29,9 @@ export const TACTICIANS = Object.freeze([
     bellyColor: 0x3b5998,
     accentColor: 0x38bdf8,
     glowColor: 0x7dd3fc,
+    perkName: '星劍庇佑',
+    perkDesc: '開戰全隊獲得 160 護盾、技能威力 +12%',
+    perk: { teamStartShield: 160, teamSkillPowerPct: 0.12 },
   },
   {
     id: 'astral_spirit',
@@ -37,6 +43,9 @@ export const TACTICIANS = Object.freeze([
     bellyColor: 0x0f172a,
     accentColor: 0x2dd4bf,
     glowColor: 0x5eead4,
+    perkName: '星穹折躍',
+    perkDesc: '每回合自動獲得 1 次免費商店刷新（追 3★ 神器）',
+    perk: { freeRerollPerRound: 1 },
   },
   {
     id: 'moon_fox',
@@ -48,6 +57,9 @@ export const TACTICIANS = Object.freeze([
     bellyColor: 0x93c5fd,
     accentColor: 0xfde047,
     glowColor: 0x60a5fa,
+    perkName: '幻月靈步',
+    perkDesc: '全隊攻速 +12%、閃避 +10%',
+    perk: { teamAttackSpeedPct: 0.12, teamDodgeBonus: 0.1 },
   },
   {
     id: 'jade_kirin',
@@ -59,6 +71,9 @@ export const TACTICIANS = Object.freeze([
     bellyColor: 0xa7f3d0,
     accentColor: 0xf5c542,
     glowColor: 0x34d399,
+    perkName: '瑞獸降福',
+    perkDesc: '額外多刷 1 個神壇靈格，且全隊每秒回血 +1.5%',
+    perk: { extraAltarCount: 1, teamRegenPctPerSec: 0.015 },
   },
   {
     id: 'solar_wolf',
@@ -70,6 +85,9 @@ export const TACTICIANS = Object.freeze([
     bellyColor: 0x291717,
     accentColor: 0xfbbf24,
     glowColor: 0xf97316,
+    perkName: '烈日狂狩',
+    perkDesc: '全隊吸血 +12%、全隊破防 +15%',
+    perk: { teamLifestealPct: 0.12, teamArmorPenPct: 0.15 },
   },
   {
     id: 'thunder_tiger',
@@ -81,6 +99,9 @@ export const TACTICIANS = Object.freeze([
     bellyColor: 0x38bdf8,
     accentColor: 0xfacc15,
     glowColor: 0x38bdf8,
+    perkName: '奔雷先機',
+    perkDesc: '全隊開戰初始魔力 +20，搶先手開大',
+    perk: { teamStartMana: 20 },
   },
   {
     id: 'gold_pegasus',
@@ -92,6 +113,9 @@ export const TACTICIANS = Object.freeze([
     bellyColor: 0x60a5fa,
     accentColor: 0x38bdf8,
     glowColor: 0xfde68a,
+    perkName: '天馬行空',
+    perkDesc: '開局 +4 聖幣、利息上限升至 +7（極速上 9 流）',
+    perk: { startGoldBonus: 4, interestCapBonus: 2 },
   },
 ]);
 

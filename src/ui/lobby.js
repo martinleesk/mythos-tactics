@@ -246,6 +246,7 @@ export class LobbyController {
         <span class="hub-tac-role">當前出戰守護靈</span>
         <strong>${cur.name}</strong>
         <small>${cur.subtitle}</small>
+        <div class="hub-tac-perk">✦ 天賦【${cur.perkName ?? '神域庇佑'}】${cur.perkDesc ?? ''}</div>
       </div>
     `;
   }
