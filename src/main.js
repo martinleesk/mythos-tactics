@@ -1452,11 +1452,16 @@ arena.bindDragAndTap({
 // 主渲染迴圈
 const clock = new THREE.Clock();
 let totalTime = 0;
+let hitStopTimer = 0;
 
 function animate() {
   requestAnimationFrame(animate);
   const rawDt = Math.min(clock.getDelta(), 0.05);
-  const dt = phase === 'combat' ? rawDt * combatSpeed : rawDt;
+  if (hitStopTimer > 0) {
+    hitStopTimer = Math.max(0, hitStopTimer - rawDt);
+  }
+  const simScale = hitStopTimer > 0 ? 0.14 : 1;
+  const dt = phase === 'combat' ? rawDt * combatSpeed * simScale : rawDt;
   totalTime += rawDt;
 
   // 即時戰鬥邏輯步進與 3D 特效觸發
@@ -1516,6 +1521,9 @@ function animate() {
                 ev.crit ? 'crit' : 'dmg'
               );
             }
+            if (ev.crit) {
+              arena.triggerShake(0.11, 0.13);
+            }
           }
         } else if (ev.type === 'dodge') {
           const targetV = unitVisuals.get(ev.targetId);
@@ -1530,9 +1538,15 @@ function animate() {
         } else if (ev.type === 'cast') {
           const casterV = unitVisuals.get(ev.unitId);
           if (casterV) {
-            casterV.castTimer = 0.48;
+            const heroDef = getHeroById(ev.heroId);
+            const casterUnit = casterV.unitRef;
+            const isLegendaryCast = (heroDef?.cost ?? 1) >= 5 || (casterUnit?.star ?? 1) >= 3 || Boolean(casterUnit?.isBossUnit);
+            casterV.castTimer = isLegendaryCast ? 0.65 : 0.48;
             casterV.mesh.userData?.animCtrl?.play('cast', { forceRestart: true });
-            arena.triggerShake(0.28, 0.32);
+            arena.triggerShake(isLegendaryCast ? 0.52 : 0.28, isLegendaryCast ? 0.48 : 0.32);
+            if (isLegendaryCast) {
+              hitStopTimer = 0.085; // 5 費傳說主神／3★ 大招觸發 85ms 史詩打擊頓幀（Hit-Stop）
+            }
 
             const targetVisuals = (ev.targetIds ?? [])
               .map((id) => unitVisuals.get(id))
@@ -1563,8 +1577,6 @@ function animate() {
               pantheon: ev.pantheon,
             });
             sfx.playUltimate();
-            const heroDef = getHeroById(ev.heroId);
-            const casterUnit = casterV.unitRef;
             // 高費（>=3費）／2★+／首領大招觸發側面史詩立繪切入（Cut-in）
             if (casterUnit && (casterUnit.star >= 2 || casterUnit.isBossUnit || (heroDef?.cost ?? 1) >= 3)) {
               hud.showUltCutin({

@@ -328,7 +328,124 @@ export class VfxManager {
       this.spawnSparks(pos, { color, count: 22, speed: 4.8, duration: 0.75, size: 0.14 });
     }
 
-    // 3. 16 英雄專屬大招視覺演出
+    // 3. 20 英雄專屬大招視覺演出（含 4 位 5 費傳說主神全場 3D 史詩特效）
+    if (heroId === 'pangu') {
+      // 盤古【開天闢地神斧】：巨型翡翠金斧劈落＋裂地十字光溝＋翠金衝擊環
+      for (const pos of targets) {
+        const axeArc = new THREE.Mesh(
+          new THREE.TorusGeometry(2.1, 0.24, 10, 26, Math.PI * 0.85),
+          makeAddMat(0x34d399, 0.96)
+        );
+        axeArc.position.set(pos.x, 2.8, pos.z);
+        axeArc.rotation.y = Math.atan2(pos.x - casterPos.x, pos.z - casterPos.z);
+        this._register(axeArc, 0.72, (p) => {
+          axeArc.rotation.x = -0.8 + p * 2.2;
+          axeArc.position.y = 2.8 * (1 - Math.min(1, p * 1.9)) + 0.5;
+          axeArc.scale.setScalar(0.85 + p * 0.55);
+          axeArc.material.opacity = (1 - p) * 0.96;
+        });
+
+        for (const rotY of [0, Math.PI / 2]) {
+          const fissure = new THREE.Mesh(
+            new THREE.BoxGeometry(0.28, 0.08, 4.4),
+            makeAddMat(0xfacc15, 0.92)
+          );
+          fissure.position.set(pos.x, 0.12, pos.z);
+          fissure.rotation.y = rotY;
+          this._register(fissure, 0.95, (p) => {
+            fissure.scale.set(1 + p * 0.6, 1, 0.4 + Math.min(1, p * 2.2) * 0.9);
+            fissure.material.opacity = (1 - p) * 0.92;
+          });
+        }
+        this.spawnSparks(pos, { color: 0x34d399, count: 28, speed: 5.8, duration: 0.82, size: 0.16 });
+      }
+      return;
+    }
+
+    if (heroId === 'apollo') {
+      // 阿波羅【烈日貫星箭雨】：高空黃金日輪陣＋斜射貫星金箭雨
+      const sunDisk = new THREE.Mesh(
+        new THREE.RingGeometry(1.4, 2.4, 32),
+        makeAddMat(0xfbbf24, 0.92, { side: THREE.DoubleSide })
+      );
+      sunDisk.rotation.x = -Math.PI / 2;
+      sunDisk.position.set(casterPos.x, 4.6, casterPos.z);
+      this._register(sunDisk, 0.95, (p) => {
+        sunDisk.rotation.z += 0.12;
+        sunDisk.scale.setScalar(0.7 + p * 0.8);
+        sunDisk.material.opacity = (1 - p) * 0.92;
+      });
+
+      for (const pos of targets) {
+        for (let a = 0; a < 3; a += 1) {
+          const arrow = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.06, 0.14, 2.4, 8),
+            makeAddMat(0xfef08a, 0.96)
+          );
+          const ox = (a - 1) * 0.55;
+          const oz = ((a % 2) - 0.5) * 0.45;
+          arrow.position.set(pos.x + ox, 6.2 + a * 0.8, pos.z + oz);
+          arrow.rotation.z = 0.18;
+          this._register(arrow, 0.62, (p) => {
+            const drop = Math.min(1, p * 2.1);
+            arrow.position.y = (6.2 + a * 0.8) * (1 - drop) + 0.6;
+            arrow.material.opacity = (1 - p) * 0.96;
+          });
+        }
+        this.spawnSparks(pos, { color: 0xfbbf24, count: 24, speed: 5.4, duration: 0.78, size: 0.15 });
+      }
+      return;
+    }
+
+    if (heroId === 'odin') {
+      // 奧丁【永恆之槍 · 諸神裁決】：高空巨型湛藍雷槍貫穿＋雙層北歐雷環＋全場落雷
+      for (const pos of targets) {
+        const spear = new THREE.Mesh(
+          new THREE.ConeGeometry(0.32, 4.6, 6),
+          makeAddMat(0x60a5fa, 0.96)
+        );
+        spear.rotation.x = Math.PI;
+        spear.position.set(pos.x, 6.6, pos.z);
+        this._register(spear, 0.78, (p) => {
+          const slam = Math.min(1, p * 2.4);
+          spear.position.y = 6.6 * (1 - slam) + 2.0;
+          spear.material.opacity = (1 - p) * 0.96;
+        });
+
+        const runeRing = new THREE.Mesh(
+          new THREE.TorusGeometry(1.55, 0.1, 8, 24),
+          makeAddMat(0x93c5fd, 0.9)
+        );
+        runeRing.rotation.x = Math.PI / 2;
+        runeRing.position.set(pos.x, 0.35, pos.z);
+        this._register(runeRing, 0.88, (p) => {
+          runeRing.rotation.z -= 0.16;
+          runeRing.scale.setScalar(0.5 + p * 1.45);
+          runeRing.material.opacity = (1 - p) * 0.9;
+        });
+        this.spawnSparks(pos, { color: 0x60a5fa, count: 26, speed: 5.6, duration: 0.8, size: 0.15 });
+      }
+      return;
+    }
+
+    if (heroId === 'osiris') {
+      // 歐西里斯【冥域永恆聖箭】：法老翡翠金字塔結界＋浮空魂刃齊射
+      for (const pos of targets) {
+        const pyramid = new THREE.Mesh(
+          new THREE.ConeGeometry(1.45, 2.8, 4),
+          makeAddMat(0x2dd4bf, 0.58, { side: THREE.DoubleSide })
+        );
+        pyramid.position.set(pos.x, 1.4, pos.z);
+        this._register(pyramid, 0.9, (p) => {
+          pyramid.rotation.y += 0.1;
+          pyramid.scale.setScalar(0.55 + Math.sin(p * Math.PI) * 0.9);
+          pyramid.material.opacity = (1 - p) * 0.65;
+        });
+        this.spawnSparks(pos, { color: 0x2dd4bf, count: 24, speed: 5.0, duration: 0.78, size: 0.14 });
+      }
+      return;
+    }
+
     if (heroId === 'sun_wukong') {
       // 齊天巨型金箍棒天降重擊
       for (const pos of targets) {
