@@ -100,6 +100,30 @@ export const WINNER_MOMENTS = Object.freeze({
     accent: '#a855f7',
     glow: 'radial-gradient(circle at 50% 42%, rgba(168, 85, 247, 0.46), rgba(88, 28, 135, 0.32) 45%, rgba(8, 10, 18, 0.96) 80%)',
   },
+  pangu: {
+    title: '創世神尊 · 開天闢地',
+    quote: '「一斧分乾坤，萬象皆從我手定鼎神域！」',
+    accent: '#34d399',
+    glow: 'radial-gradient(circle at 50% 42%, rgba(52, 211, 153, 0.48), rgba(217, 119, 6, 0.28) 45%, rgba(8, 10, 18, 0.96) 80%)',
+  },
+  apollo: {
+    title: '太陽神弓 · 貫日榮光',
+    quote: '「金箭破雲而至，整座奧林匹斯皆為此勝高歌！」',
+    accent: '#fbbf24',
+    glow: 'radial-gradient(circle at 50% 42%, rgba(251, 191, 36, 0.48), rgba(185, 28, 28, 0.28) 45%, rgba(8, 10, 18, 0.96) 80%)',
+  },
+  odin: {
+    title: '眾神之父 · 永恆裁決',
+    quote: '「岡格尼爾既出，命運早於開局便已寫定！」',
+    accent: '#60a5fa',
+    glow: 'radial-gradient(circle at 50% 42%, rgba(96, 165, 250, 0.48), rgba(30, 58, 138, 0.34) 45%, rgba(8, 10, 18, 0.96) 80%)',
+  },
+  osiris: {
+    title: '冥界之主 · 永恆輪迴',
+    quote: '「生死皆歸吾掌，今日王者之名將銘刻永恆！」',
+    accent: '#2dd4bf',
+    glow: 'radial-gradient(circle at 50% 42%, rgba(45, 212, 191, 0.48), rgba(146, 64, 14, 0.28) 45%, rgba(8, 10, 18, 0.96) 80%)',
+  },
 });
 
 export function getWinnerMoment(heroId) {

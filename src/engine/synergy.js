@@ -4,6 +4,7 @@
  */
 
 import { getHeroById } from '../data/heroes.js';
+import { getItemById } from '../data/relics.js';
 import { PANTHEON_SYNERGIES, ROLE_SYNERGIES } from '../data/synergies.js';
 
 function resolveActiveTier(def, count) {
@@ -27,13 +28,28 @@ export function calculateSynergies(boardUnits) {
   const roleCounts = {};
 
   for (const unit of boardUnits) {
-    if (!unit?.heroId || uniqueHeroIds.has(unit.heroId)) continue;
+    if (!unit?.heroId) continue;
     const hero = getHeroById(unit.heroId);
     if (!hero) continue;
 
-    uniqueHeroIds.add(hero.id);
-    pantheonCounts[hero.pantheon] = (pantheonCounts[hero.pantheon] ?? 0) + 1;
-    roleCounts[hero.role] = (roleCounts[hero.role] ?? 0) + 1;
+    if (!uniqueHeroIds.has(hero.id)) {
+      uniqueHeroIds.add(hero.id);
+      pantheonCounts[hero.pantheon] = (pantheonCounts[hero.pantheon] ?? 0) + 1;
+      roleCounts[hero.role] = (roleCounts[hero.role] ?? 0) + 1;
+    }
+
+    // 轉職紋章（Emblem）：額外提供對應職階／神系共鳴 +1
+    const equipped = Array.isArray(unit.items) ? unit.items : [];
+    for (const itemId of equipped) {
+      const item = getItemById(itemId);
+      if (!item) continue;
+      if (item.grantRole) {
+        roleCounts[item.grantRole] = (roleCounts[item.grantRole] ?? 0) + 1;
+      }
+      if (item.grantPantheon) {
+        pantheonCounts[item.grantPantheon] = (pantheonCounts[item.grantPantheon] ?? 0) + 1;
+      }
+    }
   }
 
   const pantheons = {};

@@ -5082,3 +5082,13 @@ body {
   from { transform: scale(1); }
   to { transform: scale(1.1); }
 }
+
+/* 5 費傳說創世主神卡框（金彩傳說邊框） */
+.shop-card.cost-5 {
+  border-color: #facc15 !important;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.55), inset 0 0 14px rgba(254, 240, 138, 0.28) !important;
+}
+.shop-card.cost-5 .shop-cost {
+  background: linear-gradient(135deg, #fffbeb 0%, #facc15 48%, #d97706 100%) !important;
+  color: #1c1306 !important;
+}
