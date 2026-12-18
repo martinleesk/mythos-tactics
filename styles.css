@@ -5139,3 +5139,23 @@ body {
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+/* P3：共享有限牌庫剩餘張數徽章 */
+.shop-pool-pill {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(16, 13, 10, 0.78);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  color: #fde68a;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.shop-pool-pill.low {
+  background: rgba(153, 27, 27, 0.88);
+  border-color: #fca5a5;
+  color: #fef2f2;
+}
