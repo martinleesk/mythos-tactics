@@ -2,6 +2,8 @@
  * 神壇靈格（Altar Hex）資料表與對稱生成規則
  */
 
+import { BOARD_COLS, BOARD_ROWS } from '../engine/hex.js';
+
 export const ALTAR_TYPES = Object.freeze({
   anvil_of_thunder: {
     id: 'anvil_of_thunder',
@@ -32,10 +34,10 @@ export const ALTAR_TYPES = Object.freeze({
 export const ALTAR_TYPE_IDS = Object.freeze(Object.keys(ALTAR_TYPES));
 
 /**
- * 在 6×6 棋盤上於雙方半場對稱生成 2–3 個神壇靈格
- * 玩家半場：row 3..5；敵方半場：row 0..2（對稱點 (5 - row, 5 - col)）
+ * 在 8×7 標準棋盤上於雙方半場對稱生成 2–3 個神壇靈格
+ * 玩家半場：row 4..7；敵方半場：row 0..3（對稱點 (rows - 1 - row, cols - 1 - col)）
  */
-export function generateSymmetricAltars({ count = 2, rng = Math.random, rows = 6, cols = 6 } = {}) {
+export function generateSymmetricAltars({ count = 2, rng = Math.random, rows = BOARD_ROWS, cols = BOARD_COLS } = {}) {
   const clampedCount = Math.max(2, Math.min(3, count));
   const usedKeys = new Set();
   const altars = [];

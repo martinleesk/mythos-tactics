@@ -32,8 +32,8 @@ test('generateSymmetricAltars produces mirrored player/enemy altar pairs', () =>
   assert.equal(enemyAltars.length, 3);
 
   for (let i = 0; i < 3; i += 1) {
-    assert.equal(playerAltars[i].row + enemyAltars[i].row, 5);
-    assert.equal(playerAltars[i].col + enemyAltars[i].col, 5);
+    assert.equal(playerAltars[i].row + enemyAltars[i].row, 7);
+    assert.equal(playerAltars[i].col + enemyAltars[i].col, 6);
     assert.equal(playerAltars[i].typeId, enemyAltars[i].typeId);
   }
 });

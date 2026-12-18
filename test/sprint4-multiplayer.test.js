@@ -10,16 +10,16 @@ import {
   ROOM_MSG_TYPES,
 } from '../src/engine/roomProtocol.js';
 
-test('Sprint 4: mirrorBoardForPvP mirrors player units cleanly into enemy half (rows 0..2)', () => {
+test('Sprint 4: mirrorBoardForPvP mirrors player units cleanly into enemy half (8×7 rows 0..3)', () => {
   const playerBoard = [
-    { heroId: 'sun_wukong', star: 2, row: 3, col: 1, items: ['thunder_crystal'] },
-    { heroId: 'zeus', star: 1, row: 5, col: 4, items: [] },
+    { heroId: 'sun_wukong', star: 2, row: 4, col: 1, items: ['thunder_crystal'] },
+    { heroId: 'zeus', star: 1, row: 7, col: 5, items: [] },
   ];
   const mirrored = mirrorBoardForPvP(playerBoard);
   assert.equal(mirrored.length, 2);
   assert.deepEqual(
     { row: mirrored[0].row, col: mirrored[0].col, heroId: mirrored[0].heroId, star: mirrored[0].star },
-    { row: 2, col: 4, heroId: 'sun_wukong', star: 2 }
+    { row: 3, col: 5, heroId: 'sun_wukong', star: 2 }
   );
   assert.deepEqual(
     { row: mirrored[1].row, col: mirrored[1].col },

@@ -1,10 +1,10 @@
 /**
- * 6×6 六角格（odd-r offset）座標運算與 BFS 避障尋路
+ * 8×7 標準六角格（odd-r offset，對標金鏟鏟／TFT 尺寸：雙方各 4 排 × 7 列 = 28 格）座標運算與 BFS 避障尋路
  * 純邏輯模組：不依賴 DOM 或 Three.js
  */
 
-export const BOARD_ROWS = 6;
-export const BOARD_COLS = 6;
+export const BOARD_ROWS = 8;
+export const BOARD_COLS = 7;
 
 export function hexKey(row, col) {
   return `${row},${col}`;
