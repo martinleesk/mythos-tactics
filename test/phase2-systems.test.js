@@ -63,7 +63,7 @@ test('Oracle Blessing instant & economy effects apply cleanly', () => {
 });
 
 test('Relic Forge crafts mythological relics from 2 materials and equips onto heroes', () => {
-  assert.equal(RELICS.length, 10);
+  assert.equal(RELICS.length, 15);
   assert.equal(findRelicByMaterials('divine_iron', 'sacred_feather')?.id, 'golden_cudgel');
   assert.equal(findRelicByMaterials('sacred_feather', 'divine_iron')?.id, 'golden_cudgel');
   assert.equal(findRelicByMaterials('thunder_crystal', 'divine_iron')?.id, 'mjolnir_hammer');

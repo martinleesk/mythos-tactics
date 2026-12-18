@@ -31,6 +31,13 @@ export const MATERIALS = Object.freeze({
     desc: '攻速 +15%，閃避 +8%',
     stats: { attackSpeedPct: 0.15, dodgeBonus: 0.08 },
   },
+  mythic_seal: {
+    id: 'mythic_seal',
+    name: '神域金印',
+    icon: '🔱',
+    desc: '可與任意神材鍛造職階轉職紋章，或雙金印合成「諸神王冠（人口 +1）」',
+    stats: { flatHp: 120, flatAtk: 10 },
+  },
 });
 
 export const MATERIAL_IDS = Object.freeze(Object.keys(MATERIALS));
@@ -118,6 +125,52 @@ export const RELICS = Object.freeze([
     recipe: ['spirit_jade', 'sacred_feather'],
     desc: '最大生命 +300、閃避 +18%、吸血 +16%',
     stats: { flatHp: 300, dodgeBonus: 0.18, lifestealPct: 0.16 },
+  },
+  // === 轉職紋章與諸神王冠（解鎖 6/8、8/8 終極職階羈絆）===
+  {
+    id: 'emblem_guardian',
+    name: '神盾紋章',
+    icon: '🛡️',
+    recipe: ['mythic_seal', 'spirit_jade'],
+    grantRole: 'guardian',
+    desc: '裝備者額外獲得【神盾衛士】職階羈絆；最大生命 +280、護甲 +18',
+    stats: { flatHp: 280, flatArmor: 18 },
+  },
+  {
+    id: 'emblem_vanguard',
+    name: '破陣紋章',
+    icon: '⚔️',
+    recipe: ['mythic_seal', 'divine_iron'],
+    grantRole: 'vanguard',
+    desc: '裝備者額外獲得【破陣戰士】職階羈絆；攻擊 +35、破防 +18%',
+    stats: { flatAtk: 35, armorPenPct: 0.18 },
+  },
+  {
+    id: 'emblem_oracle',
+    name: '神諭紋章',
+    icon: '⚡',
+    recipe: ['mythic_seal', 'thunder_crystal'],
+    grantRole: 'oracle',
+    desc: '裝備者額外獲得【雷霆神諭】職階羈絆；開戰魔力 +25、技能威力 +25%',
+    stats: { startMana: 25, skillPowerPct: 0.25 },
+  },
+  {
+    id: 'emblem_marksman',
+    name: '神弓紋章',
+    icon: '🏹',
+    recipe: ['mythic_seal', 'sacred_feather'],
+    grantRole: 'marksman',
+    desc: '裝備者額外獲得【神弓獵手】職階羈絆；攻速 +28%、暴擊 +15%',
+    stats: { attackSpeedPct: 0.28, critChance: 0.15 },
+  },
+  {
+    id: 'pantheon_crown',
+    name: '諸神王冠',
+    icon: '👑',
+    recipe: ['mythic_seal', 'mythic_seal'],
+    teamSizeBonus: 1,
+    desc: '上場人數上限 +1；裝備者全屬性大幅強化（生命 +300、攻擊 +25、攻速 +15%）',
+    stats: { flatHp: 300, flatAtk: 25, attackSpeedPct: 0.15 },
   },
 ]);
 

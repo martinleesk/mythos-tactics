@@ -32,6 +32,12 @@ const HERO_STYLE = Object.freeze({
   susanoo:         { armor: 0x1e1b4b, cloth: 0x9f1239, metal: 0xe2e8f0, glow: 0x60a5fa, skin: 0xf0d2be, cape: 0x312e81 },
   tsukuyomi:       { armor: 0x312e81, cloth: 0x1e1b4b, metal: 0xe2e8f0, glow: 0xc084fc, skin: 0xf6e4dc, cape: 0x4c1d95 },
   orochi:          { armor: 0x1f1235, cloth: 0x581c87, metal: 0x94a3b8, glow: 0xc026d3, skin: 0x3b2854, cape: 0x4c1d95 },
+
+  // === 5 費傳說主神 ===
+  pangu:           { armor: 0x065f46, cloth: 0x10b981, metal: 0xfacc15, glow: 0x34d399, skin: 0xf0c9a8, cape: 0x047857 },
+  apollo:          { armor: 0xfef3c7, cloth: 0xb91c1c, metal: 0xfbbf24, glow: 0xfde047, skin: 0xf5cfa9, cape: 0xdc2626 },
+  odin:            { armor: 0x1e3a8a, cloth: 0x0f172a, metal: 0xf5c542, glow: 0x60a5fa, skin: 0xe6cbb8, cape: 0x1d4ed8 },
+  osiris:          { armor: 0x115e59, cloth: 0x0f172a, metal: 0xf5c542, glow: 0x2dd4bf, skin: 0xd99b66, cape: 0x0d9488 },
 });
 
 const STAR_SCALE = Object.freeze({ 1: 0.78, 2: 0.90, 3: 1.04 });

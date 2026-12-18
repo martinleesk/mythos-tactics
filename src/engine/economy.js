@@ -4,6 +4,7 @@
  */
 
 import { HEROES, getHeroById } from '../data/heroes.js';
+import { getItemById } from '../data/relics.js';
 import { BOARD_COLS, BOARD_ROWS, isInsideBoard } from './hex.js';
 
 export const BENCH_CAPACITY = 8;
@@ -11,7 +12,7 @@ export const SHOP_SLOTS = 5;
 export const ROLL_COST = 2;
 export const BUY_XP_COST = 4;
 export const BUY_XP_AMOUNT = 4;
-export const MAX_LEVEL = 8;
+export const MAX_LEVEL = 9;
 
 export const LEVEL_XP_REQUIREMENTS = Object.freeze({
   1: 2,
@@ -21,25 +22,27 @@ export const LEVEL_XP_REQUIREMENTS = Object.freeze({
   5: 20,
   6: 36,
   7: 56,
-  8: Infinity,
+  8: 76,
+  9: Infinity,
 });
 
 /**
- * 各等級對應 1–4 費英雄商店出現機率
+ * 各等級對應 1–5 費英雄商店出現機率（含 7/8/9 級 5 費傳說主神機率）
  */
 export const SHOP_ODDS_BY_LEVEL = Object.freeze({
-  1: { 1: 1.0,  2: 0.0,  3: 0.0,  4: 0.0 },
-  2: { 1: 0.75, 2: 0.25, 3: 0.0,  4: 0.0 },
-  3: { 1: 0.55, 2: 0.35, 3: 0.10, 4: 0.0 },
-  4: { 1: 0.40, 2: 0.35, 3: 0.20, 4: 0.05 },
-  5: { 1: 0.30, 2: 0.35, 3: 0.25, 4: 0.10 },
-  6: { 1: 0.20, 2: 0.32, 3: 0.33, 4: 0.15 },
-  7: { 1: 0.15, 2: 0.25, 3: 0.35, 4: 0.25 },
-  8: { 1: 0.10, 2: 0.20, 3: 0.35, 4: 0.35 },
+  1: { 1: 1.0,  2: 0.0,  3: 0.0,  4: 0.0,  5: 0.0  },
+  2: { 1: 0.75, 2: 0.25, 3: 0.0,  4: 0.0,  5: 0.0  },
+  3: { 1: 0.55, 2: 0.35, 3: 0.10, 4: 0.0,  5: 0.0  },
+  4: { 1: 0.40, 2: 0.35, 3: 0.20, 4: 0.05, 5: 0.0  },
+  5: { 1: 0.30, 2: 0.35, 3: 0.25, 4: 0.10, 5: 0.0  },
+  6: { 1: 0.20, 2: 0.32, 3: 0.33, 4: 0.15, 5: 0.0  },
+  7: { 1: 0.14, 2: 0.24, 3: 0.34, 4: 0.25, 5: 0.03 },
+  8: { 1: 0.10, 2: 0.18, 3: 0.32, 4: 0.32, 5: 0.08 },
+  9: { 1: 0.06, 2: 0.14, 3: 0.28, 4: 0.34, 5: 0.18 },
 });
 
 const HEROES_BY_COST = Object.freeze(
-  [1, 2, 3, 4].reduce((acc, cost) => {
+  [1, 2, 3, 4, 5].reduce((acc, cost) => {
     acc[cost] = HEROES.filter((h) => h.cost === cost);
     return acc;
   }, {})
@@ -83,14 +86,32 @@ export function calculateStreakBonus(streak) {
   return 0;
 }
 
+/**
+ * 計算有效上場人口上限（等級 + 賜福加成 + 諸神王冠裝備／倉庫加成）
+ */
+export function getEffectiveBoardCap(state) {
+  let crownBonus = 0;
+  for (const unit of state.board ?? []) {
+    for (const itemId of unit.items ?? []) {
+      const item = getItemById(itemId);
+      if (item?.teamSizeBonus) crownBonus += item.teamSizeBonus;
+    }
+  }
+  for (const relicId of state.relics ?? []) {
+    const item = getItemById(relicId);
+    if (item?.teamSizeBonus) crownBonus += item.teamSizeBonus;
+  }
+  return state.level + (state.bonusBoardCap ?? 0) + crownBonus;
+}
+
 export function pickCostForLevel(level, rng = Math.random) {
   const clamped = Math.max(1, Math.min(MAX_LEVEL, level));
   const odds = SHOP_ODDS_BY_LEVEL[clamped];
   const roll = rng();
   let cumulative = 0;
 
-  for (const cost of [1, 2, 3, 4]) {
-    cumulative += odds[cost];
+  for (const cost of [1, 2, 3, 4, 5]) {
+    cumulative += odds[cost] ?? 0;
     if (roll < cumulative) return cost;
   }
   return 1;
@@ -325,7 +346,7 @@ export function deployFromBench(state, benchIndex, row, col) {
     return { ok: true, swapped: true };
   }
 
-  if (state.board.length >= state.level + (state.bonusBoardCap ?? 0)) {
+  if (state.board.length >= getEffectiveBoardCap(state)) {
     return { ok: false, reason: 'BOARD_CAP_REACHED' };
   }
 
