@@ -4892,7 +4892,7 @@ body {
 .lobby-backdrop.cover-bg {
   background:
     linear-gradient(180deg, rgba(18, 14, 10, 0.12) 0%, rgba(18, 14, 10, 0.04) 45%, rgba(12, 10, 8, 0.48) 100%),
-    url('./assets/arena/cover_heroes.jpg?v=3') center / cover no-repeat !important;
+    url('./assets/arena/cover_heroes.jpg?v=4') center / cover no-repeat !important;
 }
 
 /* 主大廳中央展示當前出戰小靈 */

@@ -22,11 +22,12 @@ function disposeGroup(group) {
   });
 }
 
-function createCartoonEyes(parent, y, z, eyeSpacing = 0.145, scale = 1.0) {
+function createCartoonEyes(parent, y, z, eyeSpacing = 0.145, scale = 1.0, browColor = 0x1e293b) {
   const scleraMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.0 });
   const pupilMat = new THREE.MeshStandardMaterial({ color: 0x161c2c, roughness: 0.1, metalness: 0.15 });
   const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const blushMat = new THREE.MeshBasicMaterial({ color: 0xff8da8, transparent: true, opacity: 0.62 });
+  const blushMat = new THREE.MeshBasicMaterial({ color: 0xff8da8, transparent: true, opacity: 0.56 });
+  const browMat = new THREE.MeshStandardMaterial({ color: browColor, roughness: 0.45, metalness: 0.1 });
 
   for (const s of [-1, 1]) {
     const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.088 * scale, 14, 12), scleraMat);
@@ -47,7 +48,14 @@ function createCartoonEyes(parent, y, z, eyeSpacing = 0.145, scale = 1.0) {
     hiSmall.position.set(s * (eyeSpacing + 0.018), y - 0.022 * scale, z + 0.055 * scale);
     parent.add(hiSmall);
 
-    const blush = new THREE.Mesh(new THREE.SphereGeometry(0.064 * scale, 10, 8), blushMat);
+    // 帥氣自信斜挑眉（QQ 大眼＋型格神態關鍵）
+    const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.018 * scale, 0.09 * scale, 6, 8), browMat);
+    brow.position.set(s * (eyeSpacing + 0.005), y + 0.095 * scale, z + 0.032 * scale);
+    brow.rotation.z = s * 0.34;
+    brow.rotation.y = s * 0.22;
+    parent.add(brow);
+
+    const blush = new THREE.Mesh(new THREE.SphereGeometry(0.062 * scale, 10, 8), blushMat);
     blush.position.set(s * (eyeSpacing + 0.09), y - 0.085 * scale, z - 0.02);
     blush.scale.set(1.25, 0.62, 0.42);
     parent.add(blush);
@@ -188,22 +196,45 @@ export class Tactician3D {
     belly.scale.set(0.94, 0.92, 0.72);
     group.add(belly);
 
-    // 圓潤小腳與短短雙手
+    // 圓潤小腳與帥氣武道起手雙手（左手前推聚氣、右手收腰蓄勢）
     for (const s of [-1, 1]) {
       const foot = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), bodyMat);
       foot.scale.set(0.95, 0.68, 1.26);
-      foot.position.set(s * 0.21, 0.11, 0.08);
+      foot.position.set(s * 0.22, 0.11, s < 0 ? 0.14 : 0.02);
       group.add(foot);
       if (s < 0) this.footLeft = foot;
       else this.footRight = foot;
 
-      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.082, 0.14, 8, 10), bodyMat);
-      arm.position.set(s * 0.36, 0.52, 0.16);
-      arm.rotation.set(0.45, 0, s * 0.68);
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.082, 0.16, 8, 10), bodyMat);
+      if (s < 0) {
+        arm.position.set(-0.34, 0.58, 0.28);
+        arm.rotation.set(1.15, 0.15, -0.35);
+      } else {
+        arm.position.set(0.38, 0.48, 0.06);
+        arm.rotation.set(0.25, -0.2, 0.78);
+      }
       group.add(arm);
       if (s < 0) this.armLeft = arm;
       else this.armRight = arm;
     }
+
+    // 前掌凝聚翠金元氣球＋雙能量環（帥氣武道姿勢亮點）
+    const chiOrbMat = new THREE.MeshStandardMaterial({
+      color: 0x6ee7b7,
+      emissive: 0x10b981,
+      emissiveIntensity: 0.9,
+      roughness: 0.15,
+    });
+    const chiGroup = new THREE.Group();
+    chiGroup.position.set(-0.38, 0.62, 0.5);
+    const chiCore = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 12), chiOrbMat);
+    const chiRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.17, 0.018, 8, 20),
+      new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.9 })
+    );
+    chiRing.rotation.x = Math.PI / 3;
+    chiGroup.add(chiCore, chiRing);
+    group.add(chiGroup);
 
     // 超萌大圓頭＋微突小龍吻＋微笑
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 22, 18), bodyMat);
@@ -411,14 +442,19 @@ export class Tactician3D {
       else this.armRight = arm;
     }
 
-    // 可愛木柄金頭騎士長槍（綁喺右手旁）
+    // 帥氣斜指前方嘅黃金騎士長槍＋日炎槍尖光效
     const lanceGroup = new THREE.Group();
-    lanceGroup.position.set(0.46, 0.66, 0.2);
-    lanceGroup.rotation.z = -0.14;
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.032, 0.96, 10), woodMat);
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.26, 8), goldMat);
-    tip.position.y = 0.58;
-    lanceGroup.add(shaft, tip);
+    lanceGroup.position.set(0.46, 0.6, 0.28);
+    lanceGroup.rotation.set(0.72, 0.1, -0.2);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.032, 1.04, 10), woodMat);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.28, 8), goldMat);
+    tip.position.y = 0.62;
+    const tipGlow = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.11, 0),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.72 })
+    );
+    tipGlow.position.y = 0.72;
+    lanceGroup.add(shaft, tip, tipGlow);
     group.add(lanceGroup);
 
     // 圓滾頭＋開放式黃金聖騎士頭盔＋日輪冠
