@@ -32,6 +32,7 @@ import {
   moveBoardUnit,
   recallToBench,
   rerollShop,
+  rerollSingleBlessing,
   resolveTournamentRound,
   rollBlessingChoices,
   sellUnit,
@@ -41,6 +42,7 @@ import {
   stepCombatTick,
   TICK_SEC,
   toggleShopLock,
+  unequipAllItemsFromUnit,
 } from './engine/index.js';
 import { Arena3D, benchIndexToWorld, BOARD_COLS, BOARD_ROWS, hexToWorld } from './render3d/arena.js';
 import { lerpAngle } from './render3d/animController.js';
@@ -169,6 +171,25 @@ function getCurrentWave() {
       name: ai ? `對戰 ${ai.name}` : '錦標賽',
       dropMaterial: tournament.round % 2 === 1,
       units: ai?.board ?? [],
+    };
+  }
+  if (spectatingAiId && gameMode === 'trial') {
+    const scoutMap = {
+      ai_eastern: [{ heroId: 'sun_wukong', row: 1, col: 2, star: 2 }, { heroId: 'nezha', row: 2, col: 1, star: 1 }, { heroId: 'pangu', row: 2, col: 4, star: 1 }],
+      ai_greek: [{ heroId: 'athena', row: 2, col: 2, star: 2 }, { heroId: 'zeus', row: 0, col: 4, star: 1 }, { heroId: 'apollo', row: 0, col: 1, star: 1 }],
+      ai_norse: [{ heroId: 'thor', row: 2, col: 2, star: 2 }, { heroId: 'valkyrie', row: 2, col: 4, star: 1 }, { heroId: 'odin', row: 0, col: 3, star: 1 }],
+      ai_egyptian: [{ heroId: 'anubis', row: 2, col: 2, star: 2 }, { heroId: 'horus', row: 0, col: 1, star: 1 }, { heroId: 'osiris', row: 0, col: 4, star: 1 }],
+      ai_japanese: [{ heroId: 'orochi', row: 2, col: 2, star: 2 }, { heroId: 'susanoo', row: 2, col: 3, star: 1 }, { heroId: 'amaterasu', row: 0, col: 2, star: 1 }],
+      ai_vanguard: [{ heroId: 'nezha', row: 2, col: 1, star: 2 }, { heroId: 'sun_wukong', row: 2, col: 3, star: 2 }, { heroId: 'thor', row: 2, col: 4, star: 1 }],
+      ai_oracle: [{ heroId: 'nine_tailed_fox', row: 0, col: 1, star: 2 }, { heroId: 'zeus', row: 0, col: 3, star: 1 }, { heroId: 'ra', row: 0, col: 5, star: 1 }],
+      ai_sea: [{ heroId: 'poseidon', row: 2, col: 2, star: 2 }, { heroId: 'athena', row: 2, col: 4, star: 2 }, { heroId: 'tsukuyomi', row: 0, col: 2, star: 1 }],
+      ai_shadow: [{ heroId: 'loki', row: 1, col: 1, star: 2 }, { heroId: 'anubis', row: 2, col: 3, star: 2 }, { heroId: 'tsukuyomi', row: 0, col: 4, star: 1 }],
+    };
+    return {
+      stage: state.round,
+      name: '👁 偵察對手陣容',
+      dropMaterial: false,
+      units: scoutMap[spectatingAiId] ?? WAVES[Math.min(state.round - 1, WAVES.length - 1)].units,
     };
   }
   const idx = Math.min(state.round - 1, WAVES.length - 1);
@@ -385,6 +406,8 @@ function refreshUI() {
       star: selection.unit.star,
       items: selection.unit.items ?? [],
       side: 'player',
+      instanceId: selection.unit.instanceId,
+      removers: state.removers ?? 0,
     });
   } else if (phase !== 'prep') {
     hud.hideHeroInspector();
@@ -527,15 +550,28 @@ function maybeTriggerOracleBlessing() {
   const choices = rollBlessingChoices(state.blessings);
   if (choices.length === 0) return;
 
-  hud.showBlessingModal(choices, (blessingId) => {
-    const res = applyBlessingToState(state, blessingId);
-    if (res.ok) {
-      sfx.playStarUp();
-      recordBlessingChosen(blessingId);
-      hud.showToast(`✨ 獲得神諭賜福：${res.blessing.name}！`, 2600);
-      refreshUI();
+  hud.showBlessingModal(
+    choices,
+    (blessingId) => {
+      const res = applyBlessingToState(state, blessingId);
+      if (res.ok) {
+        sfx.playStarUp();
+        recordBlessingChosen(blessingId);
+        hud.showToast(`✨ 獲得神諭賜福：${res.blessing.name}！`, 2600);
+        refreshUI();
+      }
+    },
+    (currentChoices, slotIdx) => {
+      const res = rerollSingleBlessing(currentChoices, slotIdx, state.blessings);
+      if (!res.ok) {
+        hud.showToast('目前無更多可替換賜福', 1400);
+        return null;
+      }
+      sfx.playReroll();
+      hud.showToast(`↻ 已免費刷新為：${res.replacement.name}`, 1600);
+      return res.choices;
     }
-  });
+  );
 }
 
 function startNewMatch({ triggerCarousel = false } = {}) {
@@ -904,14 +940,38 @@ const hud = new HudController({
   },
 
   onSpectate(aiId) {
-    if (phase !== 'prep' || gameMode !== 'tournament') return;
+    if (phase !== 'prep') return;
     spectatingAiId = aiId;
     rebuildPrepVisuals();
     refreshUI();
     if (aiId) {
-      const target = tournament.players.find((p) => p.id === aiId);
-      if (target) hud.showToast(`👁 正在預覽 ${target.name} 陣容`, 1400);
+      const target = tournament?.players?.find((p) => p.id === aiId);
+      const label = target?.name ?? '對手弈師';
+      hud.showToast(`👁 偵察模式：${label}（點擊自己頭像返回）`, 1800);
+    } else {
+      hud.showToast('已返回自己棋盤', 1200);
     }
+  },
+
+  onUnequipUnit(instanceId) {
+    if (phase !== 'prep') return;
+    const res = unequipAllItemsFromUnit(state, instanceId);
+    if (!res.ok) {
+      hud.showToast(res.reason === 'NO_REMOVER' ? '裝備拆卸器已用完' : '此英雄無可拆卸裝備', 1600);
+      return;
+    }
+    sfx.playPlace();
+    hud.showToast(`🔧 已無損拆下 ${res.removedCount} 件裝備（剩餘拆卸器：${res.removersLeft}）`, 2200);
+    rebuildPrepVisuals();
+    refreshUI();
+    hud.showHeroInspector({
+      heroId: res.unit.heroId,
+      star: res.unit.star,
+      items: res.unit.items ?? [],
+      side: 'player',
+      instanceId: res.unit.instanceId,
+      removers: state.removers ?? 0,
+    });
   },
 
   onToggleSpeed() {
@@ -1207,6 +1267,8 @@ arena.bindDragAndTap({
       star: selection.unit.star,
       items: selection.unit.items ?? [],
       side: 'player',
+      instanceId: selection.unit.instanceId,
+      removers: state.removers ?? 0,
     });
   } else if (phase !== 'prep') {
     hud.hideHeroInspector();
@@ -1230,6 +1292,8 @@ arena.bindDragAndTap({
       star: selection.unit.star,
       items: selection.unit.items ?? [],
       side: 'player',
+      instanceId: selection.unit.instanceId,
+      removers: state.removers ?? 0,
     });
   } else if (phase !== 'prep') {
     hud.hideHeroInspector();
@@ -1320,7 +1384,10 @@ function animate() {
       const tickEvents = stepCombatTick(combatSession);
 
       for (const ev of tickEvents) {
-        if (ev.type === 'attack') {
+        if (ev.type === 'overtime') {
+          sfx.playStarUp();
+          hud.showBattleBanner('🔥 狂暴加時賽！', '30 秒已到 · 全場攻速翻倍 · 回魔與傷害激增', 'combat');
+        } else if (ev.type === 'attack') {
           const fromV = unitVisuals.get(ev.attackerId);
           const toV = unitVisuals.get(ev.targetId);
           if (fromV && toV) {

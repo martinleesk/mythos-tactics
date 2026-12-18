@@ -104,3 +104,37 @@ export function equipMaterialToUnit(state, materialIndex, instanceId) {
   unit.items.push(incomingMatId);
   return { ok: true, forged: false, material: MATERIALS[incomingMatId], unit };
 }
+
+/**
+ * 裝備拆卸器（Magnetic Remover）：消耗 1 個拆卸器，無損拆下英雄身上全部裝備並退回倉庫
+ */
+export function unequipAllItemsFromUnit(state, instanceId) {
+  const removers = state.removers ?? 0;
+  if (removers <= 0) {
+    return { ok: false, reason: 'NO_REMOVER' };
+  }
+  const unit = findOwnedUnit(state, instanceId);
+  if (!unit) {
+    return { ok: false, reason: 'UNIT_NOT_FOUND' };
+  }
+  if (!Array.isArray(unit.items) || unit.items.length === 0) {
+    return { ok: false, reason: 'NO_ITEMS' };
+  }
+  if (!Array.isArray(state.materials)) state.materials = [];
+  if (!Array.isArray(state.relics)) state.relics = [];
+
+  const removed = [...unit.items];
+  for (const itemId of removed) {
+    if (MATERIALS[itemId]) state.materials.push(itemId);
+    else if (RELIC_MAP[itemId]) state.relics.push(itemId);
+  }
+  unit.items = [];
+  state.removers = removers - 1;
+
+  return {
+    ok: true,
+    removedCount: removed.length,
+    removersLeft: state.removers,
+    unit,
+  };
+}

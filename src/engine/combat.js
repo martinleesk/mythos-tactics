@@ -10,6 +10,7 @@ import { calculateSynergies } from './synergy.js';
 import { findNextStep, hexDistance, hexKey } from './hex.js';
 
 export const TICK_SEC = 0.1;
+export const OVERTIME_START_SEC = 30;
 export const MAX_COMBAT_SECONDS = 45;
 const MOVE_COOLDOWN_SEC = 0.45;
 
@@ -367,6 +368,7 @@ export function createCombatSession({
     elapsed: 0,
     tickCount: 0,
     maxTicks: Math.round(MAX_COMBAT_SECONDS / TICK_SEC),
+    overtimeTriggered: false,
     finished: false,
     rng,
   };
@@ -388,6 +390,22 @@ export function stepCombatTick(session) {
   session.tickCount += 1;
   session.elapsed = session.tickCount * TICK_SEC;
   const tickEvents = [];
+
+  // 30 秒狂暴加時賽（對標金鏟鏟 URF Overtime：攻速翻倍、回魔暴增、傷害 +35%）
+  if (!session.overtimeTriggered && session.elapsed >= OVERTIME_START_SEC) {
+    session.overtimeTriggered = true;
+    for (const u of session.allUnits) {
+      if (!u.alive) continue;
+      u.attackSpeed *= 2.0;
+      u.manaPerSec += 12;
+      u.skillPowerPct += 0.35;
+      u.atk = Math.round(u.atk * 1.35);
+    }
+    tickEvents.push({
+      time: Number(session.elapsed.toFixed(2)),
+      type: 'overtime',
+    });
+  }
 
   for (const unit of session.allUnits) {
     if (!unit.alive) continue;

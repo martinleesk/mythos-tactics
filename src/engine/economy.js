@@ -66,6 +66,7 @@ export function createInitialGameState({ rng = Math.random } = {}) {
     triggeredBlessingStages: [],
     materials: [],
     relics: [],
+    removers: 1,
     board: [],
     bench: Array(BENCH_CAPACITY).fill(null),
     shop: [],

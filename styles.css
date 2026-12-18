@@ -5092,3 +5092,50 @@ body {
   background: linear-gradient(135deg, #fffbeb 0%, #facc15 48%, #d97706 100%) !important;
   color: #1c1306 !important;
 }
+
+/* P1：神諭賜福單格免費刷新按鈕 + 裝備拆卸器按鈕 */
+.blessing-slot-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+}
+.blessing-reroll-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  background: rgba(28, 22, 14, 0.88);
+  color: #fde68a;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+.blessing-reroll-btn:hover:not(:disabled) {
+  background: rgba(217, 119, 6, 0.32);
+  transform: translateY(-1px);
+}
+.blessing-reroll-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.insp-unequip-btn {
+  width: 100%;
+  margin: 4px 0 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(250, 204, 21, 0.52);
+  background: linear-gradient(180deg, rgba(64, 45, 22, 0.92), rgba(38, 26, 14, 0.95));
+  color: #fef3c7;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.insp-unequip-btn:hover:not(:disabled) {
+  border-color: #facc15;
+  background: linear-gradient(180deg, rgba(96, 66, 28, 0.96), rgba(56, 38, 18, 0.98));
+}
+.insp-unequip-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
