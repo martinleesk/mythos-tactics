@@ -1,18 +1,158 @@
 /**
- * 《諸神弈界 Mythos Tactics》多人即時聯機房間伺服器（Cloudflare Workers + Durable Objects）
- * 支援 6 碼房號 WebSocket 連線（/room/:code）、即時玩家名單同步、準備狀態與棋盤陣容同步
- * 部署指令：cd workers/multiplayer && npx wrangler deploy
+ * 《諸神弈界 Mythos Tactics》雲端聯機與全球非同步幽靈天梯伺服器（Cloudflare Workers + Durable Objects SQLite）
+ * - 即時 6 碼房號 WebSocket 聯機：/room/:code
+ * - 全球非同步真人幽靈天梯（Async Ghost PvP）：
+ *   - POST /ghost/submit  提交玩家當關陣容快照（存入 SQLite，每關保留最新 50 筆）
+ *   - GET  /ghost/match?stage=N&exclude=NAME  秒配全球真實玩家同關幽靈陣容
+ *   - GET  /ghost/stats   查詢全球幽靈庫存總數
  */
+
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+};
+
+function jsonResponse(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
+  });
+}
 
 export class MythosRoomDO {
   constructor(state) {
     this.state = state;
     this.players = new Map(); // senderId -> { senderId, name, ready, board }
+    this._sqlReady = false;
+  }
+
+  _ensureGhostTable() {
+    if (this._sqlReady || !this.state.storage?.sql) return;
+    this.state.storage.sql.exec(`
+      CREATE TABLE IF NOT EXISTS ghost_snapshots (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        stage INTEGER NOT NULL,
+        player_name TEXT NOT NULL,
+        tactician_id TEXT NOT NULL,
+        board_json TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_ghost_stage ON ghost_snapshots(stage, created_at DESC);
+    `);
+    this._sqlReady = true;
   }
 
   async fetch(request) {
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
+
+    const url = new URL(request.url);
+
+    // === 全球非同步真人幽靈天梯 REST API ===
+    if (url.pathname === '/ghost/submit' && request.method === 'POST') {
+      this._ensureGhostTable();
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return jsonResponse({ ok: false, reason: 'INVALID_JSON' }, 400);
+      }
+      const stage = Math.max(1, Math.min(20, Math.floor(Number(body?.stage) || 1)));
+      const playerName = String(body?.playerName || '無名弈師').trim().slice(0, 24) || '無名弈師';
+      const tacticianId = String(body?.tacticianId || 'flame_hero').slice(0, 32);
+      const rawBoard = Array.isArray(body?.board) ? body.board.slice(0, 10) : [];
+      const cleanBoard = rawBoard
+        .filter((u) => u && typeof u.heroId === 'string')
+        .map((u) => ({
+          heroId: u.heroId.slice(0, 32),
+          star: Math.max(1, Math.min(3, Math.floor(Number(u.star) || 1))),
+          row: Math.max(0, Math.min(5, Math.floor(Number(u.row) || 3))),
+          col: Math.max(0, Math.min(5, Math.floor(Number(u.col) || 0))),
+          items: Array.isArray(u.items) ? u.items.slice(0, 3).map((x) => String(x).slice(0, 32)) : [],
+        }));
+
+      if (cleanBoard.length === 0) {
+        return jsonResponse({ ok: false, reason: 'EMPTY_BOARD' }, 400);
+      }
+
+      const now = Date.now();
+      this.state.storage.sql.exec(
+        'INSERT INTO ghost_snapshots (stage, player_name, tactician_id, board_json, created_at) VALUES (?, ?, ?, ?, ?)',
+        stage,
+        playerName,
+        tacticianId,
+        JSON.stringify(cleanBoard),
+        now
+      );
+
+      // 每關只保留最新 50 筆快照，確保免費額度永久輕盈
+      this.state.storage.sql.exec(
+        `DELETE FROM ghost_snapshots
+         WHERE stage = ? AND id NOT IN (
+           SELECT id FROM ghost_snapshots WHERE stage = ? ORDER BY created_at DESC LIMIT 50
+         )`,
+        stage,
+        stage
+      );
+
+      const countRow = this.state.storage.sql
+        .exec('SELECT COUNT(*) AS cnt FROM ghost_snapshots WHERE stage = ?', stage)
+        .toArray()[0];
+      return jsonResponse({ ok: true, stage, poolSize: Number(countRow?.cnt || 1) });
+    }
+
+    if (url.pathname === '/ghost/match' && request.method === 'GET') {
+      this._ensureGhostTable();
+      const stage = Math.max(1, Math.min(20, Math.floor(Number(url.searchParams.get('stage')) || 1)));
+      const exclude = String(url.searchParams.get('exclude') || '').trim();
+
+      let rows = exclude
+        ? this.state.storage.sql
+            .exec(
+              'SELECT player_name, tactician_id, stage, board_json, created_at FROM ghost_snapshots WHERE stage = ? AND player_name != ? ORDER BY RANDOM() LIMIT 1',
+              stage,
+              exclude
+            )
+            .toArray()
+        : [];
+
+      if (rows.length === 0) {
+        rows = this.state.storage.sql
+          .exec(
+            'SELECT player_name, tactician_id, stage, board_json, created_at FROM ghost_snapshots WHERE stage = ? ORDER BY RANDOM() LIMIT 1',
+            stage
+          )
+          .toArray();
+      }
+
+      if (rows.length === 0) {
+        return jsonResponse({ ok: true, ghost: null });
+      }
+
+      const r = rows[0];
+      return jsonResponse({
+        ok: true,
+        ghost: {
+          playerName: r.player_name,
+          tacticianId: r.tactician_id,
+          stage: r.stage,
+          board: JSON.parse(r.board_json),
+          createdAt: r.created_at,
+        },
+      });
+    }
+
+    if (url.pathname === '/ghost/stats' && request.method === 'GET') {
+      this._ensureGhostTable();
+      const totalRow = this.state.storage.sql.exec('SELECT COUNT(*) AS cnt FROM ghost_snapshots').toArray()[0];
+      return jsonResponse({ ok: true, totalSnapshots: Number(totalRow?.cnt || 0) });
+    }
+
+    // === 即時 6 碼房號 WebSocket 聯機 ===
     if (request.headers.get('Upgrade') !== 'websocket') {
-      return new Response('Mythos Tactics WebSocket Room Ready', { status: 200 });
+      return new Response('Mythos Tactics WebSocket Room Ready', { status: 200, headers: CORS_HEADERS });
     }
 
     const pair = new WebSocketPair();
@@ -86,10 +226,20 @@ export class MythosRoomDO {
 
 export default {
   async fetch(request, env) {
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/ghost/')) {
+      const globalId = env.MYTHOS_ROOMS.idFromName('GLOBAL_GHOST_LADDER');
+      return env.MYTHOS_ROOMS.get(globalId).fetch(request);
+    }
     const match = url.pathname.match(/^\/room\/([A-HJ-NP-Z2-9]{6})$/i);
     if (!match) {
-      return new Response('Mythos Tactics Multiplayer Worker — connect via /room/<6-CHAR-CODE>', { status: 200 });
+      return new Response(
+        'Mythos Tactics Multiplayer & Async Ghost PvP Worker Ready',
+        { status: 200, headers: CORS_HEADERS }
+      );
     }
     const roomCode = match[1].toUpperCase();
     const id = env.MYTHOS_ROOMS.idFromName(roomCode);
