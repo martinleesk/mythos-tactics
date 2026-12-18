@@ -8,7 +8,13 @@ import { getHeroById } from './data/heroes.js';
 import { getTacticianById } from './data/tacticians.js';
 import { rollWorldEvent } from './data/worldEvents.js';
 import { generateSymmetricAltars } from './data/altars.js';
-import { fetchGhostOpponent, submitGhostSnapshot } from './net/ghostClient.js';
+import {
+  createSeededRng,
+  fetchGhostOpponent,
+  getDailyChallengeKey,
+  submitGhostSnapshot,
+  submitLeaderboardRun,
+} from './net/ghostClient.js';
 import { WAVES } from './data/waves.js';
 import {
   aggregateBlessingModifiers,
@@ -621,15 +627,33 @@ function maybeTriggerOracleBlessing() {
   );
 }
 
+function reportRunToLeaderboard({ victory, stage }) {
+  const payload = {
+    playerName: getActivePlayerName(),
+    tacticianId: tactician.tacticianId,
+    mode: gameMode,
+    stage,
+    victory,
+    hpLeft: state.playerHp ?? 0,
+    board: state.board,
+  };
+  submitLeaderboardRun({ ...payload, boardKey: 'global' });
+  if (gameMode === 'daily') {
+    submitLeaderboardRun({ ...payload, boardKey: getDailyChallengeKey() });
+  }
+}
+
 function startNewMatch({ triggerCarousel = false } = {}) {
   vfx.clearAll();
   closeCarouselUI();
-  state = createInitialGameState();
+  const dailySeedKey = gameMode === 'daily' ? getDailyChallengeKey() : null;
+  const matchRng = dailySeedKey ? createSeededRng(`mythos-daily-${dailySeedKey}`) : Math.random;
+  state = createInitialGameState({ rng: matchRng });
   state.level = 2; // 首關直接支援 2 名英雄上場，加速爽感
   state.triggeredCarouselStages = [];
 
   // 隨機降臨本局「世界奇觀法則（Mythic World Event）」＋套用守護靈開局天賦
-  activeWorldEvent = rollWorldEvent();
+  activeWorldEvent = rollWorldEvent(matchRng);
   const guardian = getTacticianById(tactician.tacticianId);
   const gPerk = guardian?.perk ?? {};
   const wEff = activeWorldEvent?.effect ?? {};
@@ -650,9 +674,9 @@ function startNewMatch({ triggerCarousel = false } = {}) {
   }
 
   // 開局贈送 1 件基礎神材，方便玩家提早體驗神器鍛造
-  grantRandomMaterial(state);
+  grantRandomMaterial(state, { rng: matchRng });
   const altarCount = Math.max(2, wEff.altarCount ?? 2) + (gPerk.extraAltarCount ?? 0);
-  altars = generateSymmetricAltars({ count: Math.min(4, altarCount) });
+  altars = generateSymmetricAltars({ count: Math.min(4, altarCount), rng: matchRng });
   phase = 'prep';
   prepCountdown = PREP_DURATION_SEC;
   selection = null;
@@ -788,6 +812,7 @@ function finishCombatRound() {
       const isChamp = tRes.humanPlacement === 1;
       recordRunResult({ stage: state.round, cleared: isChamp });
       refreshUI();
+      reportRunToLeaderboard({ victory: isChamp, stage: state.round });
       if (isChamp) vfx.spawnVictoryFireworks(0xfacc15);
       lobby.renderEndgameSummary({
         board: state.board,
@@ -817,6 +842,7 @@ function finishCombatRound() {
     if (state.playerHp <= 0) {
       phase = 'ended';
       recordRunResult({ stage: state.round, cleared: false });
+      reportRunToLeaderboard({ victory: false, stage: state.round });
       refreshUI();
       lobby.renderEndgameSummary({
         board: state.board,
@@ -838,6 +864,7 @@ function finishCombatRound() {
     if (won && state.round >= WAVES.length) {
       phase = 'ended';
       recordRunResult({ stage: WAVES.length, cleared: true });
+      reportRunToLeaderboard({ victory: true, stage: WAVES.length });
       refreshUI();
       vfx.spawnVictoryFireworks(0xfacc15);
       lobby.renderEndgameSummary({
