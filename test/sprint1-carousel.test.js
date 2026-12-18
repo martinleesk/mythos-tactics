@@ -40,10 +40,11 @@ test('Sprint 1: claimCarouselOffer adds hero + material and triggers 3-of-a-kind
   assert.equal(r3.upgrades[0].newStar, 2);
 });
 
-test('Sprint 1: Spirit Guardian Tacticians roster has 3 unique original companions', () => {
-  assert.equal(TACTICIANS.length, 3);
+test('Sprint 1: Spirit Guardian Tacticians roster has 8 unique original companions', () => {
+  assert.equal(TACTICIANS.length, 8);
   const ids = new Set(TACTICIANS.map((t) => t.id));
-  assert.equal(ids.size, 3);
-  assert.equal(getTacticianById('moon_rabbit').name, '月宮玉兔');
-  assert.equal(getTacticianById('unknown').id, 'jade_dragon');
+  assert.equal(ids.size, 8);
+  assert.equal(getTacticianById('moon_fox').name, '幽月星狐');
+  assert.equal(getTacticianById('moon_rabbit').id, 'moon_fox');
+  assert.equal(getTacticianById('unknown').id, 'flame_hero');
 });

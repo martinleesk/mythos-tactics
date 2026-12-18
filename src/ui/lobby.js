@@ -4,7 +4,7 @@
 
 import { HEROES, getHeroById } from '../data/heroes.js';
 import { PANTHEON_SYNERGIES, ROLE_SYNERGIES } from '../data/synergies.js';
-import { TACTICIANS } from '../data/tacticians.js';
+import { TACTICIANS, getTacticianById } from '../data/tacticians.js';
 import { applyRankDelta, calculateRankDelta, getRankInfo } from '../engine/ranked.js';
 import { getWinnerMoment } from '../data/winnerMoments.js';
 import { createRoomCode } from '../engine/roomProtocol.js';
@@ -211,13 +211,16 @@ export class LobbyController {
   }
 
   _renderTacticianPicker() {
+    const activeTac = getTacticianById(this.selectedTacticianId);
+    this.selectedTacticianId = activeTac.id;
     if (this.tacticianBar) {
-      this.tacticianBar.innerHTML = '<span class="tactician-label">出戰小靈：</span>';
+      this.tacticianBar.innerHTML = '<span class="tactician-label">出戰守護靈（8 選 1）：</span><div class="tactician-grid"></div>';
+      const grid = this.tacticianBar.querySelector('.tactician-grid');
       for (const t of TACTICIANS) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `tactician-pill${this.selectedTacticianId === t.id ? ' active' : ''}`;
-        btn.innerHTML = `<img class="tac-mini-ico" src="./assets/tacticians/${t.id}.jpg?v=3" alt="${t.name}" /><span>${t.name}</span>`;
+        btn.innerHTML = `<img class="tac-mini-ico" src="./assets/tacticians/${t.id}.jpg?v=4" alt="${t.name}" /><span>${t.name}</span>`;
         btn.title = t.subtitle;
         btn.addEventListener('click', () => {
           this.selectedTacticianId = t.id;
@@ -225,7 +228,7 @@ export class LobbyController {
           this._renderTacticianPicker();
           this.handlers.onSelectTactician?.(t.id);
         });
-        this.tacticianBar.appendChild(btn);
+        grid.appendChild(btn);
       }
     }
     this._renderTacticianShowcase();
@@ -233,14 +236,14 @@ export class LobbyController {
 
   _renderTacticianShowcase() {
     if (!this.tacticianShowcaseEl) return;
-    const cur = TACTICIANS.find((t) => t.id === this.selectedTacticianId) ?? TACTICIANS[0];
+    const cur = getTacticianById(this.selectedTacticianId);
     if (!cur) return;
     this.tacticianShowcaseEl.innerHTML = `
       <div class="hub-tac-halo">
-        <img class="hub-tac-art" src="./assets/tacticians/${cur.id}.jpg?v=3" alt="${cur.name}" />
+        <img class="hub-tac-art" src="./assets/tacticians/${cur.id}.jpg?v=4" alt="${cur.name}" />
       </div>
       <div class="hub-tac-caption">
-        <span class="hub-tac-role">當前出戰小靈</span>
+        <span class="hub-tac-role">當前出戰守護靈</span>
         <strong>${cur.name}</strong>
         <small>${cur.subtitle}</small>
       </div>

@@ -4892,7 +4892,7 @@ body {
 .lobby-backdrop.cover-bg {
   background:
     linear-gradient(180deg, rgba(18, 14, 10, 0.12) 0%, rgba(18, 14, 10, 0.04) 45%, rgba(12, 10, 8, 0.48) 100%),
-    url('./assets/arena/cover_heroes.jpg?v=4') center / cover no-repeat !important;
+    url('./assets/arena/cover_heroes.jpg?v=5') center / cover no-repeat !important;
 }
 
 /* 主大廳中央展示當前出戰小靈 */
@@ -4957,13 +4957,38 @@ body {
 }
 
 .tac-mini-ico {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   object-fit: cover;
+  object-position: center 22%;
   vertical-align: middle;
-  margin-right: 4px;
-  border: 1px solid rgba(250, 204, 21, 0.65);
+  margin-right: 5px;
+  border: 1px solid rgba(250, 204, 21, 0.72);
+  flex-shrink: 0;
+}
+
+.hub-tactician-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: min(520px, 56vw);
+}
+
+.tactician-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, auto));
+  gap: 7px;
+}
+
+@media (max-width: 900px) {
+  .hub-tactician-panel {
+    max-width: 92vw;
+  }
+  .tactician-grid {
+    grid-template-columns: repeat(2, minmax(0, auto));
+  }
 }
 
 @keyframes hubTacFloat {
