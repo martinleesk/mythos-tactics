@@ -5,6 +5,8 @@
 
 import * as THREE from 'three';
 import { getHeroById } from './data/heroes.js';
+import { getTacticianById } from './data/tacticians.js';
+import { rollWorldEvent } from './data/worldEvents.js';
 import { generateSymmetricAltars } from './data/altars.js';
 import { WAVES } from './data/waves.js';
 import {
@@ -116,7 +118,9 @@ let phase = 'prep'; // 'prep' | 'combat' | 'ended'
 let selection = null;
 let combatSession = null;
 let combatAccumulator = 0;
-let combatSpeed = 1; // 1x | 2x
+let combatSpeed = 1;
+let activeWorldEvent = null;
+const worldEventPillEl = document.getElementById('world-event-pill'); // 1x | 2x
 let lastCombatSummary = [];
 let deferredInstallPrompt = null;
 
@@ -580,9 +584,32 @@ function startNewMatch({ triggerCarousel = false } = {}) {
   state = createInitialGameState();
   state.level = 2; // 首關直接支援 2 名英雄上場，加速爽感
   state.triggeredCarouselStages = [];
+
+  // 隨機降臨本局「世界奇觀法則（Mythic World Event）」＋套用守護靈開局天賦
+  activeWorldEvent = rollWorldEvent();
+  const guardian = getTacticianById(tactician.tacticianId);
+  const gPerk = guardian?.perk ?? {};
+  const wEff = activeWorldEvent?.effect ?? {};
+
+  if (gPerk.startGoldBonus) state.gold += gPerk.startGoldBonus;
+  if (gPerk.interestCapBonus) state.interestCap = (state.interestCap ?? 5) + gPerk.interestCapBonus;
+  if (wEff.startGold) state.gold += wEff.startGold;
+  if (wEff.grantSeal) state.materials.push('mythic_seal');
+  if (wEff.bonusMaterials) {
+    for (let i = 0; i < wEff.bonusMaterials; i += 1) grantRandomMaterial(state);
+  }
+  if (wEff.bonusRemovers) state.removers = (state.removers ?? 1) + wEff.bonusRemovers;
+  if (wEff.startFreeRerolls) state.freeRerolls = (state.freeRerolls ?? 0) + wEff.startFreeRerolls;
+
+  if (worldEventPillEl && activeWorldEvent) {
+    worldEventPillEl.textContent = `${activeWorldEvent.icon} ${activeWorldEvent.name}`;
+    worldEventPillEl.title = `世界奇觀【${activeWorldEvent.name}】：${activeWorldEvent.desc}｜守護靈【${guardian.name}·${guardian.perkName}】：${guardian.perkDesc}`;
+  }
+
   // 開局贈送 1 件基礎神材，方便玩家提早體驗神器鍛造
   grantRandomMaterial(state);
-  altars = generateSymmetricAltars({ count: 2 });
+  const altarCount = Math.max(2, wEff.altarCount ?? 2) + (gPerk.extraAltarCount ?? 0);
+  altars = generateSymmetricAltars({ count: Math.min(4, altarCount) });
   phase = 'prep';
   prepCountdown = PREP_DURATION_SEC;
   selection = null;
@@ -601,9 +628,8 @@ function startNewMatch({ triggerCarousel = false } = {}) {
   refreshUI();
   hud.renderDpsMeter([]);
   hud.showToast(
-    gameMode === 'tournament'
-      ? '🏆 8 人 AI 錦標賽開打！點右側排名可預覽對手陣容，淘汰其餘 7 名對手奪冠'
-      : '歡迎來到《諸神弈界》10 關諸神試煉！招募英雄並站上神壇靈格開戰'
+    `${activeWorldEvent.icon} 世界奇觀【${activeWorldEvent.name}】降臨！${activeWorldEvent.desc}（守護靈天賦：${guardian.perkName}）`,
+    3600
   );
 }
 
@@ -624,6 +650,8 @@ function handleStartBattle() {
     enemyUnits: wave.units,
     altars,
     playerBlessings: state.blessings,
+    tacticianId: tactician.tacticianId,
+    worldEventId: activeWorldEvent?.id ?? null,
   });
 
   rebuildCombatVisuals();
@@ -786,7 +814,13 @@ function finishCombatRound() {
     pveBonusMsg = ` · 野怪賞金 +${clearedWave.bonusGold}`;
   }
 
-  const blessingMods = aggregateBlessingModifiers(state.blessings);
+  const blessingMods = aggregateBlessingModifiers(state.blessings, {
+    tacticianId: tactician.tacticianId,
+    worldEventId: activeWorldEvent?.id ?? null,
+  });
+  if (blessingMods.goldPerRound > 0) {
+    state.gold += blessingMods.goldPerRound;
+  }
   const income = settleRoundEconomy(state, {
     won,
     freeRerollBonus: blessingMods.freeRerollPerRound,
