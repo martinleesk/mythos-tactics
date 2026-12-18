@@ -845,10 +845,15 @@ export class HudController {
           : isRec
             ? `<span class="shop-card-rec-pill">${iconSvg('blessing', 'ui-ico-xs')}推薦</span>`
             : '';
+      const poolLeft = state.pool ? (state.pool[hero.id] ?? 0) : null;
+      const poolBadge = !offer.purchased && poolLeft !== null
+        ? `<span class="shop-pool-pill${poolLeft <= 3 ? ' low' : ''}" title="共享牌庫剩餘張數">餘${poolLeft}</span>`
+        : '';
       card.innerHTML = `
         <div class="shop-card-art">
           <img src="./assets/portraits/${hero.id}.jpg" alt="${hero.name}" loading="eager" />
           ${upBadge}
+          ${poolBadge}
         </div>
         <div class="shop-card-footer cost-bar-${hero.cost}">
           <span class="shop-card-name">${offer.purchased ? '已招募' : hero.name}</span>

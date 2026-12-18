@@ -48,7 +48,47 @@ const HEROES_BY_COST = Object.freeze(
   }, {})
 );
 
+export const POOL_COUNTS_BY_COST = Object.freeze({
+  1: 22,
+  2: 20,
+  3: 17,
+  4: 10,
+  5: 9,
+});
+
+export function createChampionPool() {
+  const pool = {};
+  for (const h of HEROES) {
+    pool[h.id] = POOL_COUNTS_BY_COST[h.cost] ?? 10;
+  }
+  return pool;
+}
+
+export function getRemainingPoolCount(pool, heroId) {
+  if (!pool) return 0;
+  return Math.max(0, pool[heroId] ?? 0);
+}
+
+export function takeFromPool(pool, heroId, count = 1) {
+  if (!pool || !heroId || count <= 0) return 0;
+  const cur = pool[heroId] ?? 0;
+  const taken = Math.min(cur, count);
+  pool[heroId] = cur - taken;
+  return taken;
+}
+
+export function returnToPool(pool, heroId, count = 1) {
+  if (!pool || !heroId || count <= 0) return 0;
+  const hero = getHeroById(heroId);
+  const cap = hero ? (POOL_COUNTS_BY_COST[hero.cost] ?? 22) : 22;
+  const cur = pool[heroId] ?? 0;
+  const next = Math.min(cap, cur + count);
+  pool[heroId] = next;
+  return next - cur;
+}
+
 export function createInitialGameState({ rng = Math.random } = {}) {
+  const pool = createChampionPool();
   const state = {
     gold: 10,
     level: 1,
@@ -67,12 +107,13 @@ export function createInitialGameState({ rng = Math.random } = {}) {
     materials: [],
     relics: [],
     removers: 1,
+    pool,
     board: [],
     bench: Array(BENCH_CAPACITY).fill(null),
     shop: [],
   };
 
-  state.shop = generateShopOffers(state.level, rng);
+  state.shop = generateShopOffers(state.level, rng, state.pool);
   return state;
 }
 
@@ -118,12 +159,34 @@ export function pickCostForLevel(level, rng = Math.random) {
   return 1;
 }
 
-export function generateShopOffers(level, rng = Math.random) {
+export function generateShopOffers(level, rng = Math.random, pool = null) {
   const offers = [];
   for (let i = 0; i < SHOP_SLOTS; i += 1) {
     const cost = pickCostForLevel(level, rng);
-    const pool = HEROES_BY_COST[cost];
-    const picked = pool[Math.floor(rng() * pool.length)];
+    const tierHeroes = HEROES_BY_COST[cost] ?? HEROES_BY_COST[1];
+    let picked = null;
+
+    if (pool) {
+      const avail = tierHeroes.filter((h) => (pool[h.id] ?? 0) > 0);
+      const candidates = avail.length > 0 ? avail : HEROES.filter((h) => (pool[h.id] ?? 0) > 0);
+      if (candidates.length > 0) {
+        const totalCopies = candidates.reduce((sum, h) => sum + (pool[h.id] ?? 0), 0);
+        let r = rng() * totalCopies;
+        for (const h of candidates) {
+          r -= pool[h.id] ?? 0;
+          if (r <= 0) {
+            picked = h;
+            break;
+          }
+        }
+        if (!picked) picked = candidates[candidates.length - 1];
+      }
+    }
+
+    if (!picked) {
+      picked = tierHeroes[Math.floor(rng() * tierHeroes.length)];
+    }
+
     offers.push({
       slot: i,
       heroId: picked.id,
@@ -174,7 +237,7 @@ export function rerollShop(state, { rng = Math.random, free = false } = {}) {
   } else {
     state.gold -= cost;
   }
-  state.shop = generateShopOffers(state.level, rng);
+  state.shop = generateShopOffers(state.level, rng, state.pool ?? null);
   return { ok: true, shop: state.shop, gold: state.gold, usedFreeReroll: useFreeToken };
 }
 
@@ -269,6 +332,7 @@ export function buyFromShop(state, slotIndex) {
 
   state.gold -= offer.cost;
   offer.purchased = true;
+  if (state.pool) takeFromPool(state.pool, offer.heroId, 1);
 
   const newUnit = {
     instanceId: state.nextInstanceId,
@@ -310,6 +374,7 @@ export function sellUnit(state, instanceId) {
     const [removed] = state.board.splice(boardIdx, 1);
     const refund = calculateSellValue(removed.heroId, removed.star);
     state.gold += refund;
+    if (state.pool) returnToPool(state.pool, removed.heroId, removed.star === 1 ? 1 : removed.star === 2 ? 3 : 9);
     return { ok: true, refund, gold: state.gold };
   }
 
@@ -319,6 +384,7 @@ export function sellUnit(state, instanceId) {
     state.bench[benchIdx] = null;
     const refund = calculateSellValue(removed.heroId, removed.star);
     state.gold += refund;
+    if (state.pool) returnToPool(state.pool, removed.heroId, removed.star === 1 ? 1 : removed.star === 2 ? 3 : 9);
     return { ok: true, refund, gold: state.gold };
   }
 
@@ -462,7 +528,7 @@ export function settleRoundEconomy(state, { won, rng = Math.random, freeRerollBo
     // 鎖定商店：本回合保留商店內容，過完一輪自動解鎖
     state.shopLocked = false;
   } else {
-    state.shop = generateShopOffers(state.level, rng);
+    state.shop = generateShopOffers(state.level, rng, state.pool ?? null);
   }
 
   return {

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Noto+Sans+TC:wght@500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=47" />
+  <link rel="stylesheet" href="./styles.css?v=48" />
   <script type="importmap">
     {
       "imports": {
@@ -365,7 +365,7 @@
       <div class="room-form-grid">
         <input id="room-name-input" class="room-input" type="text" maxlength="12" placeholder="你的弈師名稱（預設：神話弈師）" />
         <input id="room-code-input" class="room-input" type="text" maxlength="6" placeholder="輸入 6 碼房號加入（留空按建立）" />
-        <input id="room-server-input" class="room-input" type="text" placeholder="選填 Cloudflare Worker wss:// 網址（留空即用本機跨分頁聯機）" />
+        <input id="room-server-input" class="room-input" type="text" value="wss://mythos-tactics-multiplayer.martinleesk.workers.dev" placeholder="Cloudflare Worker wss:// 網址（留空即用本機跨分頁聯機）" />
       </div>
       <div class="room-btn-row">
         <button id="room-create-btn" class="btn btn-primary" type="button">✨ 建立 6 碼房間</button>
@@ -409,6 +409,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/main.js?v=47"></script>
+  <script type="module" src="./src/main.js?v=48"></script>
 </body>
 </html>
