@@ -255,19 +255,24 @@ export class LobbyController {
     this.selectedHubMode = 'trial';
     const tabTrial = document.getElementById('hub-mode-trial');
     const tabTourn = document.getElementById('hub-mode-tournament');
+    const tabGhost = document.getElementById('hub-mode-ghost');
     const modeDesc = document.getElementById('hub-mode-desc');
     const setHubMode = (m) => {
       this.selectedHubMode = m;
       tabTrial?.classList.toggle('active', m === 'trial');
       tabTourn?.classList.toggle('active', m === 'tournament');
+      tabGhost?.classList.toggle('active', m === 'ghost');
       if (modeDesc) {
         modeDesc.textContent = m === 'tournament'
           ? '10 位神話弈師即時淘汰賽 · 擊敗其餘 9 名對手奪冠'
-          : '1-3 回合野怪打寶 · 10 人神域對決與史詩首領挑戰';
+          : m === 'ghost'
+            ? '👻 全球非同步真人 PvP · 0 秒配對世界各地真實玩家同關陣容快照'
+            : '1-3 回合野怪打寶 · 10 人神域對決與史詩首領挑戰';
       }
     };
     tabTrial?.addEventListener('click', () => setHubMode('trial'));
     tabTourn?.addEventListener('click', () => setHubMode('tournament'));
+    tabGhost?.addEventListener('click', () => setHubMode('ghost'));
     document.getElementById('hub-start-play-btn')?.addEventListener('click', () => {
       this.hideLobby();
       this.handlers.onStartMode?.(this.selectedHubMode);

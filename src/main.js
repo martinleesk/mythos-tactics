@@ -8,6 +8,7 @@ import { getHeroById } from './data/heroes.js';
 import { getTacticianById } from './data/tacticians.js';
 import { rollWorldEvent } from './data/worldEvents.js';
 import { generateSymmetricAltars } from './data/altars.js';
+import { fetchGhostOpponent, submitGhostSnapshot } from './net/ghostClient.js';
 import { WAVES } from './data/waves.js';
 import {
   aggregateBlessingModifiers,
@@ -120,7 +121,35 @@ let combatSession = null;
 let combatAccumulator = 0;
 let combatSpeed = 1;
 let activeWorldEvent = null;
-const worldEventPillEl = document.getElementById('world-event-pill'); // 1x | 2x
+let activeGhostOpponent = null;
+const worldEventPillEl = document.getElementById('world-event-pill');
+
+function getActivePlayerName() {
+  try {
+    const raw = localStorage.getItem('mythos_auth_user');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.username) return parsed.username;
+    }
+  } catch {}
+  return '神話弈師';
+}
+
+async function refreshGhostOpponentForStage(stage) {
+  if (gameMode !== 'ghost') {
+    activeGhostOpponent = null;
+    return;
+  }
+  activeGhostOpponent = null;
+  const ghost = await fetchGhostOpponent({ stage, excludePlayer: getActivePlayerName() });
+  if (gameMode !== 'ghost' || state.round !== stage || phase !== 'prep') return;
+  if (ghost) {
+    activeGhostOpponent = ghost;
+    rebuildPrepVisuals();
+    refreshUI();
+    hud.showToast(`👻 已秒配全球真人幽靈對手：${ghost.playerName}（第 ${stage} 關）`, 2400);
+  }
+} // 1x | 2x
 let lastCombatSummary = [];
 let deferredInstallPrompt = null;
 
@@ -194,6 +223,14 @@ function getCurrentWave() {
       name: '👁 偵察對手陣容',
       dropMaterial: false,
       units: scoutMap[spectatingAiId] ?? WAVES[Math.min(state.round - 1, WAVES.length - 1)].units,
+    };
+  }
+  if (gameMode === 'ghost' && activeGhostOpponent?.mirroredUnits?.length > 0) {
+    return {
+      stage: state.round,
+      name: `👻 真人幽靈 · ${activeGhostOpponent.playerName}`,
+      dropMaterial: state.round % 2 === 1,
+      units: activeGhostOpponent.mirroredUnits,
     };
   }
   const idx = Math.min(state.round - 1, WAVES.length - 1);
@@ -627,6 +664,9 @@ function startNewMatch({ triggerCarousel = false } = {}) {
   rebuildPrepVisuals();
   refreshUI();
   hud.renderDpsMeter([]);
+  if (gameMode === 'ghost') {
+    refreshGhostOpponentForStage(state.round);
+  }
   hud.showToast(
     `${activeWorldEvent.icon} 世界奇觀【${activeWorldEvent.name}】降臨！${activeWorldEvent.desc}（守護靈天賦：${guardian.perkName}）`,
     3600
@@ -643,6 +683,14 @@ function handleStartBattle() {
   spectatingAiId = null;
   phase = 'combat';
   combatAccumulator = 0;
+
+  // 非同步上傳本關陣容快照至 Cloudflare SQLite 全球幽靈池（不阻塞開戰）
+  submitGhostSnapshot({
+    stage: state.round,
+    playerName: getActivePlayerName(),
+    tacticianId: tactician.tacticianId,
+    board: state.board,
+  });
 
   const wave = getCurrentWave();
   combatSession = createCombatSession({
@@ -841,6 +889,9 @@ function finishCombatRound() {
 
   rebuildPrepVisuals();
   refreshUI();
+  if (gameMode === 'ghost') {
+    refreshGhostOpponentForStage(state.round);
+  }
 
   if (won) {
     const streak = state.winStreak ?? 0;
