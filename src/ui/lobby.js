@@ -217,7 +217,7 @@ export class LobbyController {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `tactician-pill${this.selectedTacticianId === t.id ? ' active' : ''}`;
-        btn.innerHTML = `<img class="tac-mini-ico" src="./assets/tacticians/${t.id}.jpg?v=2" alt="${t.name}" /><span>${t.name}</span>`;
+        btn.innerHTML = `<img class="tac-mini-ico" src="./assets/tacticians/${t.id}.jpg?v=3" alt="${t.name}" /><span>${t.name}</span>`;
         btn.title = t.subtitle;
         btn.addEventListener('click', () => {
           this.selectedTacticianId = t.id;
@@ -237,7 +237,7 @@ export class LobbyController {
     if (!cur) return;
     this.tacticianShowcaseEl.innerHTML = `
       <div class="hub-tac-halo">
-        <img class="hub-tac-art" src="./assets/tacticians/${cur.id}.jpg?v=2" alt="${cur.name}" />
+        <img class="hub-tac-art" src="./assets/tacticians/${cur.id}.jpg?v=3" alt="${cur.name}" />
       </div>
       <div class="hub-tac-caption">
         <span class="hub-tac-role">當前出戰小靈</span>
