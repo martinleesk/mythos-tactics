@@ -5,6 +5,7 @@
 import { HEROES, getHeroById } from '../data/heroes.js';
 import { PANTHEON_SYNERGIES, ROLE_SYNERGIES } from '../data/synergies.js';
 import { TACTICIANS, getTacticianById } from '../data/tacticians.js';
+import { fetchLeaderboardTop, getDailyChallengeKey } from '../net/ghostClient.js';
 import { applyRankDelta, calculateRankDelta, getRankInfo } from '../engine/ranked.js';
 import { getWinnerMoment } from '../data/winnerMoments.js';
 import { createRoomCode } from '../engine/roomProtocol.js';
@@ -256,23 +257,73 @@ export class LobbyController {
     const tabTrial = document.getElementById('hub-mode-trial');
     const tabTourn = document.getElementById('hub-mode-tournament');
     const tabGhost = document.getElementById('hub-mode-ghost');
+    const tabDaily = document.getElementById('hub-mode-daily');
     const modeDesc = document.getElementById('hub-mode-desc');
     const setHubMode = (m) => {
       this.selectedHubMode = m;
       tabTrial?.classList.toggle('active', m === 'trial');
       tabTourn?.classList.toggle('active', m === 'tournament');
       tabGhost?.classList.toggle('active', m === 'ghost');
+      tabDaily?.classList.toggle('active', m === 'daily');
       if (modeDesc) {
         modeDesc.textContent = m === 'tournament'
           ? '10 位神話弈師即時淘汰賽 · 擊敗其餘 9 名對手奪冠'
           : m === 'ghost'
             ? '👻 全球非同步真人 PvP · 0 秒配對世界各地真實玩家同關陣容快照'
-            : '1-3 回合野怪打寶 · 10 人神域對決與史詩首領挑戰';
+            : m === 'daily'
+              ? `📅 今日同種子挑戰（${getDailyChallengeKey()}）· 全球相同奇觀與起手，衝擊每日榜首！`
+              : '1-3 回合野怪打寶 · 10 人神域對決與史詩首領挑戰';
       }
     };
     tabTrial?.addEventListener('click', () => setHubMode('trial'));
     tabTourn?.addEventListener('click', () => setHubMode('tournament'));
     tabGhost?.addEventListener('click', () => setHubMode('ghost'));
+    tabDaily?.addEventListener('click', () => setHubMode('daily'));
+
+    // 全球榮譽榜彈窗（支援全球總榜 / 今日每日挑戰切換與陣容偷看）
+    const lbModal = document.getElementById('leaderboard-modal');
+    const lbList = document.getElementById('lb-list');
+    const lbTabGlobal = document.getElementById('lb-tab-global');
+    const lbTabDaily = document.getElementById('lb-tab-daily');
+    const loadLeaderboard = async (boardKey) => {
+      if (!lbList) return;
+      lbTabGlobal?.classList.toggle('active', boardKey === 'global');
+      lbTabDaily?.classList.toggle('active', boardKey !== 'global');
+      lbList.innerHTML = '<div class="lb-empty">正在從 Cloudflare 雲端讀取全球 Top 20...</div>';
+      const entries = await fetchLeaderboardTop({ boardKey });
+      if (!entries.length) {
+        lbList.innerHTML = '<div class="lb-empty">目前未有上榜戰績——快開一局成為第一位登頂嘅神話王者！</div>';
+        return;
+      }
+      lbList.innerHTML = entries.map((e) => {
+        const tac = getTacticianById(e.tacticianId);
+        const compHtml = (e.board || []).map((u) => {
+          const h = getHeroById(u.heroId);
+          if (!h) return '';
+          return `<span class="lb-hero-chip${u.ascended ? ' ascended' : ''}" title="${h.name} ${'★'.repeat(u.star || 1)}"><img src="./assets/portraits/${h.id}.jpg" alt="${h.name}" /><em>${'★'.repeat(u.star || 1)}</em></span>`;
+        }).join('');
+        return `
+          <div class="lb-row${e.rank <= 3 ? ` top-${e.rank}` : ''}">
+            <span class="lb-rank">#${e.rank}</span>
+            <img class="lb-tac" src="./assets/tacticians/${tac.id}.jpg?v=4" alt="${tac.name}" title="${tac.name}" />
+            <div class="lb-meta">
+              <strong>${e.playerName} ${e.victory ? '<em class="lb-win-tag">通關</em>' : ''}</strong>
+              <small>第 ${e.stage} 關 · 剩餘血量 ${e.hpLeft} · ${e.score} 分</small>
+            </div>
+            <div class="lb-comp">${compHtml}</div>
+          </div>
+        `;
+      }).join('');
+    };
+    document.getElementById('lobby-leaderboard-btn')?.addEventListener('click', () => {
+      lbModal?.classList.remove('hidden');
+      loadLeaderboard('global');
+    });
+    document.getElementById('lb-close-btn')?.addEventListener('click', () => {
+      lbModal?.classList.add('hidden');
+    });
+    lbTabGlobal?.addEventListener('click', () => loadLeaderboard('global'));
+    lbTabDaily?.addEventListener('click', () => loadLeaderboard(getDailyChallengeKey()));
     document.getElementById('hub-start-play-btn')?.addEventListener('click', () => {
       this.hideLobby();
       this.handlers.onStartMode?.(this.selectedHubMode);
