@@ -10,7 +10,7 @@ import { RECOMMENDED_COMPS, getRecommendedCompById } from '../src/data/comps.js'
 test('Sprint 2: equipMaterialToUnit attaches raw material and auto-merges 2nd material into forged relic', () => {
   const state = createInitialGameState();
   state.bench[0] = { instanceId: 'u_test_1', heroId: 'sun_wukong', star: 1, items: [] };
-  deployFromBench(state, 0, 3, 2);
+  deployFromBench(state, 0, 4, 2);
   state.materials = ['thunder_crystal', 'divine_iron'];
 
   const r1 = equipMaterialToUnit(state, 0, 'u_test_1');

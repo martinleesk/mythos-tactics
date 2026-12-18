@@ -4,6 +4,7 @@
  */
 
 import { HEROES } from '../data/heroes.js';
+import { BOARD_COLS, BOARD_ROWS } from './hex.js';
 import { simulateCombat } from './combat.js';
 
 const AI_PROFILES = Object.freeze([
@@ -19,17 +20,19 @@ const AI_PROFILES = Object.freeze([
 ]);
 
 const ENEMY_HEX_SLOTS = Object.freeze([
-  { row: 2, col: 2 },
-  { row: 2, col: 3 },
-  { row: 2, col: 1 },
+  { row: 3, col: 3 },
+  { row: 3, col: 2 },
+  { row: 3, col: 4 },
   { row: 0, col: 2 },
-  { row: 0, col: 4 },
-  { row: 1, col: 3 },
-  { row: 2, col: 4 },
+  { row: 0, col: 5 },
+  { row: 2, col: 3 },
+  { row: 3, col: 1 },
+  { row: 3, col: 5 },
+  { row: 1, col: 1 },
 ]);
 
 function buildAiBoard(profile, round, rng = Math.random) {
-  const unitCount = Math.min(6, Math.max(2, Math.floor(round / 2) + 2));
+  const unitCount = Math.min(8, Math.max(2, Math.floor(round / 2) + 2));
   const maxCost = round <= 2 ? 2 : round <= 4 ? 3 : 4;
 
   const preferred = HEROES.filter(
@@ -160,7 +163,11 @@ export function resolveTournamentRound(
     const a = otherAis[i];
     const b = otherAis[i + 1];
     // 將 A 棋盤鏡像到玩家半場作為對戰雙方
-    const aUnits = a.board.map((u) => ({ ...u, row: 5 - u.row, col: 5 - u.col }));
+    const aUnits = a.board.map((u) => ({
+      ...u,
+      row: BOARD_ROWS - 1 - u.row,
+      col: BOARD_COLS - 1 - u.col,
+    }));
     const sim = simulateCombat({
       playerUnits: aUnits,
       enemyUnits: b.board,

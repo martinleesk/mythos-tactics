@@ -82,8 +82,8 @@ export class MythosRoomDO {
         .map((u) => ({
           heroId: u.heroId.slice(0, 32),
           star: Math.max(1, Math.min(3, Math.floor(Number(u.star) || 1))),
-          row: Math.max(0, Math.min(5, Math.floor(Number(u.row) || 3))),
-          col: Math.max(0, Math.min(5, Math.floor(Number(u.col) || 0))),
+          row: Math.max(0, Math.min(7, Math.floor(Number(u.row) || 4))),
+          col: Math.max(0, Math.min(6, Math.floor(Number(u.col) || 0))),
           items: Array.isArray(u.items) ? u.items.slice(0, 3).map((x) => String(x).slice(0, 32)) : [],
         }));
 

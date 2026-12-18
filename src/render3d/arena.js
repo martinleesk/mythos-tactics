@@ -1,9 +1,10 @@
 /**
- * 3D 立體浮空神殿競技場舞台（6×6 大理石符文六角陣＋北側神殿拱門階梯＋浮空雲海＋左側 5 顆 3D 利息晶球柱＋開戰棋格淡出）
+ * 3D 立體浮空神殿競技場舞台（8×7 標準《金鏟鏟》級大理石符文六角陣＋浮空雲海＋左側 5 顆 3D 利息聖幣缽＋開戰棋格淡出）
  * 效能紅線：renderer.setPixelRatio 上限鎖定為 2
  */
 
 import * as THREE from 'three';
+import { BOARD_COLS, BOARD_ROWS } from '../engine/hex.js';
 import {
   createSkyGradientTexture,
   createStudioEnvTexture,
@@ -12,10 +13,9 @@ import {
   getSanctuaryDeckTexture,
 } from './textures.js';
 
-export const HEX_RADIUS = 0.88;
-export const HEX_GAP = 0.08;
-export const BOARD_ROWS = 6;
-export const BOARD_COLS = 6;
+export { BOARD_ROWS, BOARD_COLS };
+export const HEX_RADIUS = 0.72;
+export const HEX_GAP = 0.06;
 
 export const PANTHEON_THEMES = Object.freeze({
   greek: {
@@ -130,7 +130,7 @@ export function hexToWorld(row, col) {
 
 export function benchIndexToWorld(index) {
   const x = (index - 3.5) * 1.15;
-  return new THREE.Vector3(x, 0.02, 5.45);
+  return new THREE.Vector3(x, 0.02, 5.85);
 }
 
 export class Arena3D {
@@ -337,7 +337,7 @@ export class Arena3D {
       opacity: 0.22,
       depthWrite: false,
     });
-    const battleDivider = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.012, 0.03), this.battleDividerMat);
+    const battleDivider = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.012, 0.03), this.battleDividerMat);
     battleDivider.position.set(0, -0.13, 0);
     group.add(battleDivider);
 
@@ -417,9 +417,9 @@ export class Arena3D {
       this.interestOrbs.push({ mesh: coinStack, mat: coinMat, halo, haloMat, lit: false });
     }
 
-    // 神域小靈獸專屬圓形石雕聖壇底座（位於 (-5.8, -0.13, 4.3)）
+    // 神域小靈獸專屬圓形石雕聖壇底座（位於 (-6.2, -0.12, 4.55)，與 8×7 棋盤左下角保持優雅間距）
     const stand = new THREE.Group();
-    stand.position.set(-5.8, -0.12, 4.3);
+    stand.position.set(-6.2, -0.12, 4.55);
     const standBase = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.96, 0.14, 24), bowlStoneMat);
     standBase.receiveShadow = true;
     stand.add(standBase);
@@ -486,7 +486,7 @@ export class Arena3D {
     for (let i = 0; i < 8; i += 1) {
       const x = (i - 3.5) * 1.15;
       const g = new THREE.Group();
-      g.position.set(x, -0.135, 5.45);
+      g.position.set(x, -0.135, 5.85);
 
       const recess = new THREE.Mesh(recessGeo, recessMat);
       recess.rotation.x = -Math.PI / 2;
@@ -877,18 +877,18 @@ export class Arena3D {
   _applyFixedCamera(w, h) {
     const aspect = w / Math.max(1, h);
     if (aspect < 1.0) {
-      // 手機直向：拉高拉遠並將焦點南移，令 6×6 棋盤＋8 個備戰位完整企喺商店上方，絕唔會被擋
-      const distScale = Math.min(1.95, Math.max(1.22, 0.96 / Math.max(0.42, aspect)));
-      this._baseCamPos.set(0, 13.4 * distScale, 10.6 * distScale);
-      this._baseTarget.set(0, -0.3, 2.05);
+      // 手機直向：拉高拉遠並將焦點南移，令 8×7 標準棋盤＋8 個備戰位完整企喺商店上方，絕唔會被擋
+      const distScale = Math.min(2.05, Math.max(1.28, 1.02 / Math.max(0.42, aspect)));
+      this._baseCamPos.set(0, 14.2 * distScale, 11.3 * distScale);
+      this._baseTarget.set(0, -0.3, 2.15);
     } else if (h <= 520) {
       // 手機橫向矮螢幕：焦點南移，為底部商店留出專屬淨空帶
-      this._baseCamPos.set(0, 14.8, 12.8);
-      this._baseTarget.set(0, -0.2, 2.35);
+      this._baseCamPos.set(0, 15.6, 13.5);
+      this._baseTarget.set(0, -0.2, 2.45);
     } else {
-      // 桌面／寬螢幕：焦點南移至 z=1.85，令南側 8 座 3D 備戰位完整露喺商店上方（同真《金鏟鏟 / TFT》一樣零遮擋！）
-      this._baseCamPos.set(0, 12.6, 11.1);
-      this._baseTarget.set(0, -0.15, 1.85);
+      // 桌面／寬螢幕：8×7 標準棋盤＋南側 8 座 3D 備戰位完整露喺商店上方（零遮擋）
+      this._baseCamPos.set(0, 13.4, 11.8);
+      this._baseTarget.set(0, -0.15, 1.95);
     }
     this.camera.position.copy(this._baseCamPos);
     this.camera.lookAt(this._baseTarget);

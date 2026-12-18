@@ -3,6 +3,8 @@
  * 純邏輯模組：禁止存取 DOM 或 Three.js
  */
 
+import { BOARD_COLS, BOARD_ROWS } from './hex.js';
+
 const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 排除易混淆字元 I/O/0/1
 
 export const ROOM_MSG_TYPES = Object.freeze({
@@ -59,14 +61,20 @@ export function validateRoomMessage(msg) {
 }
 
 /**
- * 將對手的己方陣容（row 3..5）鏡像翻轉至敵方半場（row 0..2），供雙人同步 PvP 戰鬥使用
+ * 將對手的己方陣容（row 4..7）鏡像翻轉至敵方半場（row 0..3），供雙人同步 / 幽靈 PvP 戰鬥使用
+ * 並兼容舊版 6×6 幽靈快照（確保鏡像後永不越界落入玩家半場）
  */
-export function mirrorBoardForPvP(units = [], rows = 6, cols = 6) {
-  return units.map((u) => ({
-    heroId: u.heroId,
-    star: u.star ?? 1,
-    items: Array.isArray(u.items) ? [...u.items] : [],
-    row: Math.max(0, Math.min(rows - 1, rows - 1 - (u.row ?? 3))),
-    col: Math.max(0, Math.min(cols - 1, cols - 1 - (u.col ?? 0))),
-  }));
+export function mirrorBoardForPvP(units = [], rows = BOARD_ROWS, cols = BOARD_COLS) {
+  const maxEnemyRow = Math.max(0, Math.floor(rows / 2) - 1);
+  return units.map((u) => {
+    const srcRow = u.row ?? Math.floor(rows / 2);
+    const mirroredRow = rows - 1 - srcRow;
+    return {
+      heroId: u.heroId,
+      star: u.star ?? 1,
+      items: Array.isArray(u.items) ? [...u.items] : [],
+      row: Math.max(0, Math.min(maxEnemyRow, mirroredRow)),
+      col: Math.max(0, Math.min(cols - 1, cols - 1 - (u.col ?? 0))),
+    };
+  });
 }

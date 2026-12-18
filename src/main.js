@@ -216,15 +216,15 @@ function getCurrentWave() {
   }
   if (spectatingAiId && gameMode === 'trial') {
     const scoutMap = {
-      ai_eastern: [{ heroId: 'sun_wukong', row: 1, col: 2, star: 2 }, { heroId: 'nezha', row: 2, col: 1, star: 1 }, { heroId: 'pangu', row: 2, col: 4, star: 1 }],
-      ai_greek: [{ heroId: 'athena', row: 2, col: 2, star: 2 }, { heroId: 'zeus', row: 0, col: 4, star: 1 }, { heroId: 'apollo', row: 0, col: 1, star: 1 }],
-      ai_norse: [{ heroId: 'thor', row: 2, col: 2, star: 2 }, { heroId: 'valkyrie', row: 2, col: 4, star: 1 }, { heroId: 'odin', row: 0, col: 3, star: 1 }],
-      ai_egyptian: [{ heroId: 'anubis', row: 2, col: 2, star: 2 }, { heroId: 'horus', row: 0, col: 1, star: 1 }, { heroId: 'osiris', row: 0, col: 4, star: 1 }],
-      ai_japanese: [{ heroId: 'orochi', row: 2, col: 2, star: 2 }, { heroId: 'susanoo', row: 2, col: 3, star: 1 }, { heroId: 'amaterasu', row: 0, col: 2, star: 1 }],
-      ai_vanguard: [{ heroId: 'nezha', row: 2, col: 1, star: 2 }, { heroId: 'sun_wukong', row: 2, col: 3, star: 2 }, { heroId: 'thor', row: 2, col: 4, star: 1 }],
+      ai_eastern: [{ heroId: 'sun_wukong', row: 2, col: 3, star: 2 }, { heroId: 'nezha', row: 3, col: 2, star: 1 }, { heroId: 'pangu', row: 3, col: 4, star: 1 }],
+      ai_greek: [{ heroId: 'athena', row: 3, col: 3, star: 2 }, { heroId: 'zeus', row: 0, col: 5, star: 1 }, { heroId: 'apollo', row: 0, col: 1, star: 1 }],
+      ai_norse: [{ heroId: 'thor', row: 3, col: 2, star: 2 }, { heroId: 'valkyrie', row: 3, col: 4, star: 1 }, { heroId: 'odin', row: 0, col: 3, star: 1 }],
+      ai_egyptian: [{ heroId: 'anubis', row: 3, col: 3, star: 2 }, { heroId: 'horus', row: 0, col: 1, star: 1 }, { heroId: 'osiris', row: 0, col: 5, star: 1 }],
+      ai_japanese: [{ heroId: 'orochi', row: 3, col: 2, star: 2 }, { heroId: 'susanoo', row: 3, col: 4, star: 1 }, { heroId: 'amaterasu', row: 0, col: 3, star: 1 }],
+      ai_vanguard: [{ heroId: 'nezha', row: 3, col: 1, star: 2 }, { heroId: 'sun_wukong', row: 3, col: 3, star: 2 }, { heroId: 'thor', row: 3, col: 5, star: 1 }],
       ai_oracle: [{ heroId: 'nine_tailed_fox', row: 0, col: 1, star: 2 }, { heroId: 'zeus', row: 0, col: 3, star: 1 }, { heroId: 'ra', row: 0, col: 5, star: 1 }],
-      ai_sea: [{ heroId: 'poseidon', row: 2, col: 2, star: 2 }, { heroId: 'athena', row: 2, col: 4, star: 2 }, { heroId: 'tsukuyomi', row: 0, col: 2, star: 1 }],
-      ai_shadow: [{ heroId: 'loki', row: 1, col: 1, star: 2 }, { heroId: 'anubis', row: 2, col: 3, star: 2 }, { heroId: 'tsukuyomi', row: 0, col: 4, star: 1 }],
+      ai_sea: [{ heroId: 'poseidon', row: 3, col: 2, star: 2 }, { heroId: 'athena', row: 3, col: 4, star: 2 }, { heroId: 'tsukuyomi', row: 0, col: 3, star: 1 }],
+      ai_shadow: [{ heroId: 'loki', row: 1, col: 1, star: 2 }, { heroId: 'anubis', row: 3, col: 3, star: 2 }, { heroId: 'tsukuyomi', row: 0, col: 5, star: 1 }],
     };
     return {
       stage: state.round,
@@ -1854,15 +1854,17 @@ function animate() {
       prepTimerEl.classList.remove('hidden');
       if (prepCountdown <= 0) {
         if (state.board.length === 0) {
+          const defaultRow = Math.floor(BOARD_ROWS / 2);
+          const defaultCol = Math.floor(BOARD_COLS / 2);
           const bIdx = state.bench.findIndex(Boolean);
           if (bIdx >= 0) {
-            deployFromBench(state, bIdx, 3, 2);
+            deployFromBench(state, bIdx, defaultRow, defaultCol);
           } else {
             const affordable = state.shop.findIndex((o) => !o.purchased && state.gold >= o.cost);
             if (affordable >= 0) {
               buyFromShop(state, affordable);
               const nbIdx = state.bench.findIndex(Boolean);
-              if (nbIdx >= 0) deployFromBench(state, nbIdx, 3, 2);
+              if (nbIdx >= 0) deployFromBench(state, nbIdx, defaultRow, defaultCol);
             }
           }
         }

@@ -51,7 +51,7 @@ test('Breakthrough B: ghostClient serializes board, fetches & mirrors opponent, 
   const opp = await fetchGhostOpponent({ stage: 3, excludePlayer: 'Martin' }, { fetchImpl: mockFetch });
   assert.equal(opp.playerName, 'HongKongEO');
   assert.equal(opp.mirroredUnits.length, 1);
-  assert.ok(opp.mirroredUnits[0].row < 3, 'Mirrored opponent unit must be in enemy rows 0..2');
+  assert.ok(opp.mirroredUnits[0].row < 4, 'Mirrored opponent unit must be in enemy rows 0..3');
 
   // Offline / network failure returns null cleanly without throwing
   const offline = await fetchGhostOpponent(
