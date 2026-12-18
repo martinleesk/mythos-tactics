@@ -337,25 +337,57 @@ export class HudController {
     this.elEndgameModal.classList.remove('hidden');
   }
 
-  showBlessingModal(choices, onPick) {
-    this.elBlessingChoices.innerHTML = '';
-    for (const b of choices) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `blessing-tablet tier-${b.tier}`;
-      btn.innerHTML = `
-        <div>
-          <div class="blessing-tablet-name">${b.name}</div>
-          <div class="blessing-tablet-desc">${b.desc}</div>
-        </div>
-        <div class="shop-card-skill">點擊接受賜福</div>
-      `;
-      btn.addEventListener('click', () => {
-        this.elBlessingModal.classList.add('hidden');
-        onPick(b.id);
+  showBlessingModal(choices, onPick, onRerollSlot = null) {
+    let activeChoices = [...choices];
+    const rerolledSlots = new Set();
+
+    const renderChoices = () => {
+      this.elBlessingChoices.innerHTML = '';
+      activeChoices.forEach((b, idx) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'blessing-slot-wrap';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `blessing-tablet tier-${b.tier}`;
+        btn.innerHTML = `
+          <div>
+            <div class="blessing-tablet-name">${b.name}</div>
+            <div class="blessing-tablet-desc">${b.desc}</div>
+          </div>
+          <div class="shop-card-skill">點擊接受賜福</div>
+        `;
+        btn.addEventListener('click', () => {
+          this.elBlessingModal.classList.add('hidden');
+          onPick(b.id);
+        });
+        wrap.appendChild(btn);
+
+        if (onRerollSlot) {
+          const rerollBtn = document.createElement('button');
+          rerollBtn.type = 'button';
+          rerollBtn.className = 'blessing-reroll-btn';
+          const used = rerolledSlots.has(idx);
+          rerollBtn.disabled = used;
+          rerollBtn.textContent = used ? '已刷新' : '↻ 免費刷新';
+          rerollBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (rerolledSlots.has(idx)) return;
+            const next = onRerollSlot(activeChoices, idx);
+            if (next) {
+              activeChoices = next;
+              rerolledSlots.add(idx);
+              renderChoices();
+            }
+          });
+          wrap.appendChild(rerollBtn);
+        }
+
+        this.elBlessingChoices.appendChild(wrap);
       });
-      this.elBlessingChoices.appendChild(btn);
-    }
+    };
+
+    renderChoices();
     this.elBlessingModal.classList.remove('hidden');
   }
 
@@ -924,7 +956,7 @@ export class HudController {
     setTimeout(() => el.remove(), variant === 'dmg' ? 680 : 980);
   }
 
-  showHeroInspector({ heroId, star = 1, items = [], side = 'player' } = {}) {
+  showHeroInspector({ heroId, star = 1, items = [], side = 'player', instanceId = null, removers = 0 } = {}) {
     if (!this.elHeroInspector || !heroId) return;
     const hero = getHeroById(heroId);
     if (!hero) return;
@@ -942,12 +974,12 @@ export class HudController {
         : '<span class="insp-slot empty">空槽</span>';
     }).join('');
 
-    // 按英雄職階推薦 3 件最適合嘅高級神話武器／裝備
+    // 按英雄職階推薦 3 件最適合嘅高級神話武器／裝備（對齊 RELIC_MAP 真實 ID）
     const roleRelicRecs = {
-      guardian: ['aegis_of_dawn', 'jade_lotus_robe', 'solar_aegis'],
-      vanguard: ['ruyi_blade', 'mjolnir_edge', 'tyr_spear'],
-      oracle: ['thunder_scepter', 'amaterasu_mirror', 'celestial_crown'],
-      marksman: ['apollo_bow', 'ruyi_blade', 'thunder_scepter'],
+      guardian: ['aegis_shield', 'immortal_chalice', 'phoenix_cloak'],
+      vanguard: ['golden_cudgel', 'titan_greatsword', 'mjolnir_hammer'],
+      oracle: ['solar_scepter', 'lotus_lamp', 'mjolnir_hammer'],
+      marksman: ['eye_of_horus', 'zephyr_wings', 'golden_cudgel'],
     };
     const recIds = roleRelicRecs[hero.role] ?? RELICS.slice(0, 3).map((r) => r.id);
     const recList = recIds
@@ -957,6 +989,11 @@ export class HudController {
     const recHtml = fallbackRecs
       .map((r) => `<span class="insp-rec-chip" title="${r.desc}">${r.icon} ${r.name}</span>`)
       .join('');
+
+    const canUnequip = side === 'player' && Boolean(instanceId) && items.length > 0;
+    const unequipHtml = canUnequip
+      ? `<button id="insp-unequip-btn" class="insp-unequip-btn" type="button" ${removers <= 0 ? 'disabled' : ''}>🔧 拆卸全部裝備（剩 ${removers} 個拆卸器）</button>`
+      : '';
 
     this.elHeroInspector.innerHTML = `
       <div class="insp-head">
@@ -976,6 +1013,7 @@ export class HudController {
       </div>
       <div class="insp-section-label">已裝備（上限 3 高級裝備 · 2 基礎自動合成）</div>
       <div class="insp-slots-row">${slotHtml}</div>
+      ${unequipHtml}
       <div class="insp-section-label">推薦神話武器／裝備</div>
       <div class="insp-rec-row">${recHtml}</div>
       <div class="insp-skill">
@@ -986,6 +1024,9 @@ export class HudController {
     this.elHeroInspector.classList.remove('hidden');
     this.elHeroInspector.querySelector('#insp-close-btn')?.addEventListener('click', () => {
       this.hideHeroInspector();
+    });
+    this.elHeroInspector.querySelector('#insp-unequip-btn')?.addEventListener('click', () => {
+      this.cb.onUnequipUnit?.(instanceId);
     });
   }
 

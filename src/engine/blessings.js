@@ -24,6 +24,26 @@ export function rollBlessingChoices(ownedBlessingIds = [], { count = 3, rng = Ma
   return picks;
 }
 
+/**
+ * 單格免費刷新神諭賜福（對標金鏟鏟海克斯單格 Reroll）
+ */
+export function rerollSingleBlessing(currentChoices, slotIndex, ownedBlessingIds = [], { rng = Math.random } = {}) {
+  if (!Array.isArray(currentChoices) || slotIndex < 0 || slotIndex >= currentChoices.length) {
+    return { ok: false, reason: 'INVALID_SLOT' };
+  }
+  const target = currentChoices[slotIndex];
+  const excluded = new Set([...ownedBlessingIds, ...currentChoices.map((c) => c.id)]);
+  const sameTier = BLESSINGS.filter((b) => !excluded.has(b.id) && b.tier === target?.tier);
+  const pool = sameTier.length > 0 ? sameTier : BLESSINGS.filter((b) => !excluded.has(b.id));
+  if (pool.length === 0) {
+    return { ok: false, reason: 'NO_CANDIDATE' };
+  }
+  const replacement = pool[Math.floor(rng() * pool.length)];
+  const nextChoices = [...currentChoices];
+  nextChoices[slotIndex] = replacement;
+  return { ok: true, replacement, choices: nextChoices };
+}
+
 export function aggregateBlessingModifiers(blessingIds = []) {
   const mods = {
     altarMultiplier: 1,
