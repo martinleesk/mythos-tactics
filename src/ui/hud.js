@@ -6,7 +6,7 @@ import { HEROES, getHeroById } from '../data/heroes.js';
 import { RECOMMENDED_COMPS, getRecommendedCompById } from '../data/comps.js';
 import { PANTHEON_SYNERGIES, ROLE_SYNERGIES } from '../data/synergies.js';
 import { getBlessingById } from '../data/blessings.js';
-import { findRelicByMaterials, getItemById, MATERIALS, RELICS, RELIC_MAP } from '../data/relics.js';
+import { ALL_RELICS, findRelicByMaterials, getItemById, MATERIALS, RELICS, RELIC_MAP } from '../data/relics.js';
 import {
   calculateInterest,
   calculateSellValue,
@@ -504,9 +504,9 @@ export class HudController {
         </div>
       </div>
       <div>
-        <h3 class="forge-subtitle">原創神話神器圖鑑（${codex.relics.length} / ${RELICS.length}）</h3>
+        <h3 class="forge-subtitle">原創神話神器圖鑑（${codex.relics.length} / ${ALL_RELICS.length}）</h3>
         <div class="codex-grid">
-          ${RELICS.map((r) => {
+          ${ALL_RELICS.map((r) => {
             const ok = codex.relics.includes(r.id);
             return `<div class="codex-tile ${ok ? 'unlocked' : ''}">${ok ? `${renderItemIcon(r.id)} ${r.name}` : '???'}</div>`;
           }).join('')}

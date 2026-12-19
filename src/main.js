@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { getHeroById } from './data/heroes.js';
+import { rollMythicArtifact } from './data/relics.js';
 import { getTacticianById } from './data/tacticians.js';
 import { rollWorldEvent } from './data/worldEvents.js';
 import { generateSymmetricAltars } from './data/altars.js';
@@ -205,11 +206,6 @@ function getCurrentWave() {
       units: mirrored,
     };
   }
-  if (result.babylonBonusGold > 0) {
-    state.gold += result.babylonBonusGold;
-    hud.showToast(`👑 古巴比倫天門寶庫：本局擊殺額外獲得 +${result.babylonBonusGold} 聖幣！`, 2400);
-  }
-
   if (gameMode === 'tournament' && tournament) {
     const targetId = spectatingAiId ?? tournament.currentOpponentId;
     const ai = tournament.players.find((p) => p.id === targetId) ?? getTournamentOpponent(tournament);
@@ -813,6 +809,17 @@ function finishCombatRound() {
       crit: true,
       heroId: 'orochi',
     });
+  }
+
+  if (won && (clearedWave?.isBoss || clearedWave?.stage === 3)) {
+    const art = rollMythicArtifact(matchRng ?? Math.random);
+    if (art) {
+      if (!Array.isArray(state.relics)) state.relics = [];
+      state.relics.push(art.id);
+      recordRelicForged(art.id);
+      sfx.playAscend();
+      hud.showToast(`🎁 首領／秘寶掉落高級聖遺物：【${art.name}】（${art.desc}）`, 3200);
+    }
   }
 
   if (result.babylonBonusGold > 0) {
