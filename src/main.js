@@ -1834,6 +1834,12 @@ function animate() {
 
     if (rightArm) rightArm.rotation.x = rightArmPitch;
     if (leftArm) leftArm.rotation.x = leftArmPitch;
+    const capePivot = v.mesh.userData?.capePivot;
+    if (capePivot) {
+      const windWave = Math.sin(totalTime * 3.8 + (v.mesh.userData.animPhase || 0)) * 0.08;
+      const actionBillow = v.castTimer > 0 ? 0.55 : v.lungeTimer > 0 ? 0.36 : moving ? 0.24 : 0;
+      capePivot.rotation.x = 0.08 + windWave + actionBillow;
+    }
 
     bodyRoot.position.set(jitterX, offsetY, offsetZ);
     bodyRoot.rotation.set(rotX, rotY, rotZ);
