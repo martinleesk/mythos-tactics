@@ -44,6 +44,30 @@ const HERO_STYLE = Object.freeze({
   ishtar:          { armor: 0x1e3a8a, cloth: 0x7e22ce, metal: 0xfbbf24, glow: 0xfde047, skin: 0xf7dfd0, cape: 0x1d4ed8 },
   marduk:          { armor: 0x1e40af, cloth: 0x0f172a, metal: 0xfacc15, glow: 0x38bdf8, skin: 0xe6c4a8, cape: 0xb45309 },
   gilgamesh:       { armor: 0xd97706, cloth: 0x1e3a8a, metal: 0xfacc15, glow: 0xfef08a, skin: 0xf4d2b4, cape: 0xb91c1c },
+  // === Milestone 2 (+23 英雄配色) ===
+  nuwa:            { armor: 0x10b981, cloth: 0xf8fafc, metal: 0xfacc15, glow: 0x34d399, skin: 0xfbe6d8, cape: 0x059669 },
+  fuxi:            { armor: 0x1d4ed8, cloth: 0xe0f2fe, metal: 0xfacc15, glow: 0x60a5fa, skin: 0xf0d2be, cape: 0x1e3a8a },
+  houyi:           { armor: 0xb45309, cloth: 0x991b1b, metal: 0xf59e0b, glow: 0xff6b35, skin: 0xebc5a6, cape: 0xdc2626 },
+  yangjian:        { armor: 0xcbd5e1, cloth: 0x1e3a8a, metal: 0xfacc15, glow: 0x38bdf8, skin: 0xf3d4be, cape: 0x1d4ed8 },
+  hera:            { armor: 0x6d28d9, cloth: 0xf8fafc, metal: 0xfacc15, glow: 0xc084fc, skin: 0xf7ded0, cape: 0x5b21b6 },
+  hades:           { armor: 0x18181b, cloth: 0x312e81, metal: 0x94a3b8, glow: 0xa855f7, skin: 0xe2d5d0, cape: 0x1e1b4b },
+  artemis:         { armor: 0xf1f5f9, cloth: 0x0f766e, metal: 0xe2e8f0, glow: 0x5eead4, skin: 0xf8e3d6, cape: 0x115e59 },
+  ares:            { armor: 0x7f1d1d, cloth: 0x1f2937, metal: 0xd97706, glow: 0xff4500, skin: 0xe6be9e, cape: 0x991b1b },
+  freya:           { armor: 0x059669, cloth: 0xfef3c7, metal: 0xfacc15, glow: 0x6ee7b7, skin: 0xf9e4d8, cape: 0x047857 },
+  heimdall:        { armor: 0xf8fafc, cloth: 0x1d4ed8, metal: 0xfacc15, glow: 0x38bdf8, skin: 0xf0ceb5, cape: 0xf59e0b },
+  tyr:             { armor: 0x334155, cloth: 0x1e3a8a, metal: 0xfbbf24, glow: 0x93c5fd, skin: 0xedc9ad, cape: 0x1e40af },
+  fenrir:          { armor: 0x1e293b, cloth: 0x0f172a, metal: 0x94a3b8, glow: 0x38bdf8, skin: 0xcbd5e1, cape: 0x334155 },
+  isis:            { armor: 0xfef3c7, cloth: 0x0d9488, metal: 0xfacc15, glow: 0x2dd4bf, skin: 0xe8bc98, cape: 0x0f766e },
+  set:             { armor: 0x7f1d1d, cloth: 0x18181b, metal: 0xf59e0b, glow: 0xf97316, skin: 0xd49b72, cape: 0x991b1b },
+  bastet:          { armor: 0x0f766e, cloth: 0x1e293b, metal: 0xfacc15, glow: 0xfde047, skin: 0xe6bc98, cape: 0x115e59 },
+  thoth:           { armor: 0xf8fafc, cloth: 0x312e81, metal: 0xfacc15, glow: 0x818cf8, skin: 0xdeb490, cape: 0x1e1b4b },
+  izanami:         { armor: 0x4c1d95, cloth: 0x881337, metal: 0xfacc15, glow: 0xc084fc, skin: 0xf6e2da, cape: 0x3b0764 },
+  kaguya:          { armor: 0xfce7f3, cloth: 0xfef08a, metal: 0xfacc15, glow: 0xfde047, skin: 0xfdeae2, cape: 0xf472b6 },
+  shuten:          { armor: 0x991b1b, cloth: 0x18181b, metal: 0xf59e0b, glow: 0xef4444, skin: 0xf0c2a2, cape: 0x7f1d1d },
+  tiamat:          { armor: 0x0e7490, cloth: 0x1e3a8a, metal: 0xfacc15, glow: 0x22d3ee, skin: 0xe4d6e8, cape: 0x155e75 },
+  shamash:         { armor: 0xfef3c7, cloth: 0x1d4ed8, metal: 0xfacc15, glow: 0xfde047, skin: 0xf0c9a6, cape: 0xd97706 },
+  nabu:            { armor: 0x1e40af, cloth: 0x78350f, metal: 0xfbbf24, glow: 0x60a5fa, skin: 0xefc9aa, cape: 0x1e3a8a },
+  ereshkigal:      { armor: 0x881337, cloth: 0x18181b, metal: 0xfacc15, glow: 0xfb7185, skin: 0xf8e0d4, cape: 0x4c0519 },
 });
 
 const STAR_SCALE = Object.freeze({ 1: 0.66, 2: 0.76, 3: 0.88 });
@@ -434,8 +458,14 @@ function decorateHeroIdentity({ heroId, headGroup, torsoGroup, leftArm, rightArm
       break;
     }
 
-    default:
+    default: {
+      // 擴充神話英雄通用精雕神冠與浮空神兵（確保 48–80 位英雄皆具備立體裝備輪廓）
+      addMesh(headGroup, new THREE.TorusGeometry(0.22, 0.026, 8, 16), metalMat, { y: 0.14, rx: Math.PI / 2 });
+      addMesh(orbitGroup, new THREE.TorusGeometry(0.46, 0.028, 8, 20), glowMat, { y: 1.08, z: -0.24 });
+      addMesh(rightArm, new THREE.CylinderGeometry(0.036, 0.036, 1.48, 8), metalMat, { y: 0.02, z: 0.2, rx: 0.2 });
+      addMesh(rightArm, new THREE.OctahedronGeometry(0.12, 0), glowMat, { y: 0.78, z: 0.34 });
       break;
+    }
   }
 }
 
