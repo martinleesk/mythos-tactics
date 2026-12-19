@@ -53,6 +53,16 @@ export const PANTHEON_SYNERGIES = Object.freeze({
       { count: 4, armorPenPct: 0.5, teamSkillPowerPct: 0.42, desc: '破甲 50%，全隊技能傷害 +42%' },
     ],
   },
+  babylon: {
+    id: 'babylon',
+    name: '古巴比倫天門',
+    powerSummary: '全隊金光增傷＋擊殺額外掉聖幣',
+    tiers: [
+      { count: 2, teamDamageBonusPct: 0.14, bonusGoldOnKill: 1, maxBonusGold: 2, desc: '全隊攻法傷害 +14%，擊殺敵人額外獲 +1 聖幣（每場上限 2）' },
+      { count: 3, teamDamageBonusPct: 0.24, bonusGoldOnKill: 1, maxBonusGold: 4, desc: '全隊攻法傷害 +24%，擊殺敵人額外獲 +1 聖幣（每場上限 4）' },
+      { count: 4, teamDamageBonusPct: 0.38, bonusGoldOnKill: 2, maxBonusGold: 6, desc: '王之寶庫：全隊攻法傷害 +38%，擊殺額外獲 +2 聖幣（每場上限 6）' },
+    ],
+  },
 });
 
 export const ROLE_SYNERGIES = Object.freeze({

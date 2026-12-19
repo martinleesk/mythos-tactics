@@ -38,6 +38,12 @@ const HERO_STYLE = Object.freeze({
   apollo:          { armor: 0xfef3c7, cloth: 0xb91c1c, metal: 0xfbbf24, glow: 0xfde047, skin: 0xf5cfa9, cape: 0xdc2626 },
   odin:            { armor: 0x1e3a8a, cloth: 0x0f172a, metal: 0xf5c542, glow: 0x60a5fa, skin: 0xe6cbb8, cape: 0x1d4ed8 },
   osiris:          { armor: 0x115e59, cloth: 0x0f172a, metal: 0xf5c542, glow: 0x2dd4bf, skin: 0xd99b66, cape: 0x0d9488 },
+  izanagi:         { armor: 0x1e3a8a, cloth: 0x991b1b, metal: 0xfacc15, glow: 0x2dd4bf, skin: 0xf6e6dc, cape: 0x312e81 },
+  // === 古巴比倫天門 ===
+  enkidu:          { armor: 0x1d4ed8, cloth: 0x065f46, metal: 0xfacc15, glow: 0x34d399, skin: 0xf0d2be, cape: 0x047857 },
+  ishtar:          { armor: 0x1e3a8a, cloth: 0x7e22ce, metal: 0xfbbf24, glow: 0xfde047, skin: 0xf7dfd0, cape: 0x1d4ed8 },
+  marduk:          { armor: 0x1e40af, cloth: 0x0f172a, metal: 0xfacc15, glow: 0x38bdf8, skin: 0xe6c4a8, cape: 0xb45309 },
+  gilgamesh:       { armor: 0xd97706, cloth: 0x1e3a8a, metal: 0xfacc15, glow: 0xfef08a, skin: 0xf4d2b4, cape: 0xb91c1c },
 });
 
 const STAR_SCALE = Object.freeze({ 1: 0.66, 2: 0.76, 3: 0.88 });
@@ -371,6 +377,60 @@ function decorateHeroIdentity({ heroId, headGroup, torsoGroup, leftArm, rightArm
       }
       addMesh(rightArm, new THREE.CylinderGeometry(0.036, 0.036, 1.38, 8), metalMat, { y: 0.02, z: 0.22, rx: 0.18 });
       addMesh(rightArm, new THREE.TorusGeometry(0.11, 0.026, 8, 14), glowMat, { y: 0.72, z: 0.34 });
+      break;
+    }
+
+    case 'izanagi': {
+      // 伊邪那岐：高天原創世玉冠＋背後碧玉勾玉光環＋天沼神矛
+      addMesh(headGroup, new THREE.TorusGeometry(0.24, 0.032, 8, 18), metalMat, { y: 0.14, rx: Math.PI / 2 });
+      addMesh(orbitGroup, new THREE.TorusGeometry(0.56, 0.042, 8, 24), glowMat, { y: 1.15, z: -0.25 });
+      addMesh(rightArm, new THREE.CylinderGeometry(0.036, 0.036, 1.72, 10), metalMat, { y: 0.08, z: 0.22, rx: 0.14 });
+      addMesh(rightArm, new THREE.OctahedronGeometry(0.15, 0), glowMat, { y: 0.96, z: 0.34 });
+      break;
+    }
+
+    case 'enkidu': {
+      // 恩奇都：雙臂纏繞黃金天之鎖＋青金石額環
+      addMesh(headGroup, new THREE.TorusGeometry(0.23, 0.024, 8, 16), metalMat, { y: 0.1, rx: Math.PI / 2 });
+      for (const arm of [leftArm, rightArm]) {
+        addMesh(arm, new THREE.TorusGeometry(0.13, 0.024, 8, 14), glowMat, { y: -0.22, rx: Math.PI / 2 });
+        addMesh(arm, new THREE.TorusGeometry(0.15, 0.02, 8, 14), metalMat, { y: -0.34, rx: Math.PI / 3 });
+      }
+      break;
+    }
+
+    case 'ishtar': {
+      // 伊什塔爾：八芒金星冠＋彎月天舟金弓
+      addMesh(headGroup, new THREE.TorusGeometry(0.22, 0.026, 8, 16), metalMat, { y: 0.15, rx: Math.PI / 2 });
+      addMesh(headGroup, new THREE.OctahedronGeometry(0.09, 0), glowMat, { y: 0.28, z: 0.14 });
+      addMesh(leftArm, new THREE.TorusGeometry(0.44, 0.038, 8, 18, Math.PI * 1.15), metalMat, {
+        y: -0.05, z: 0.26, ry: Math.PI / 2, rz: -Math.PI * 0.55,
+      });
+      addMesh(rightArm, new THREE.ConeGeometry(0.045, 0.72, 6), glowMat, { y: -0.08, z: 0.32, rx: Math.PI / 2 });
+      break;
+    }
+
+    case 'marduk': {
+      // 馬爾杜克：雙翼巴比倫金冠＋風暴創世雷杖
+      addMesh(headGroup, new THREE.CylinderGeometry(0.18, 0.22, 0.28, 8), metalMat, { y: 0.24 });
+      addMesh(rightArm, new THREE.CylinderGeometry(0.038, 0.038, 1.54, 10), metalMat, { y: 0.04, z: 0.2, rx: 0.18 });
+      addMesh(rightArm, new THREE.TorusGeometry(0.18, 0.032, 8, 16), glowMat, { y: 0.84, z: 0.34 });
+      addMesh(rightArm, new THREE.OctahedronGeometry(0.1, 0), glowMat, { y: 0.84, z: 0.34 });
+      break;
+    }
+
+    case 'gilgamesh': {
+      // 吉爾伽美什：烏魯克王冠＋背後 4 道浮空黃金天門神兵陣
+      addMesh(headGroup, new THREE.TorusGeometry(0.24, 0.034, 8, 18), metalMat, { y: 0.15, rx: Math.PI / 2 });
+      for (let w = -1.5; w <= 1.5; w += 1) {
+        addMesh(orbitGroup, new THREE.TorusGeometry(0.18, 0.025, 6, 14), glowMat, {
+          x: w * 0.34, y: 1.18 + (1.5 - Math.abs(w)) * 0.18, z: -0.32,
+        });
+        addMesh(orbitGroup, new THREE.ConeGeometry(0.048, 0.52, 4), metalMat, {
+          x: w * 0.34, y: 1.18 + (1.5 - Math.abs(w)) * 0.18, z: -0.2, rx: Math.PI / 2,
+        });
+      }
+      addMesh(rightArm, new THREE.CylinderGeometry(0.042, 0.042, 1.38, 8), glowMat, { y: -0.05, z: 0.24, rx: 0.24 });
       break;
     }
 
