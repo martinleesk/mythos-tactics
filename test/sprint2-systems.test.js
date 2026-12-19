@@ -29,8 +29,8 @@ test('Sprint 2: equipMaterialToUnit attaches raw material and auto-merges 2nd ma
   assert.equal(state.materials.length, 0);
 });
 
-test('Sprint 2: Comp Advisor has 4 original recommended comps with valid hero IDs', () => {
-  assert.equal(RECOMMENDED_COMPS.length, 4);
+test('Sprint 2: Comp Advisor has 5 original recommended comps with valid hero IDs', () => {
+  assert.equal(RECOMMENDED_COMPS.length, 5);
   for (const c of RECOMMENDED_COMPS) {
     assert.ok(c.heroIds.length >= 4);
     assert.equal(getRecommendedCompById(c.id)?.name, c.name);

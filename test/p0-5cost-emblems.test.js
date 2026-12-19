@@ -10,22 +10,22 @@ import {
   getShopOddsForLevel,
 } from '../src/engine/economy.js';
 
-test('P0: 20 heroes balance 5 pantheons (4 each) and 4 roles (5 each) with 5-cost gods', () => {
-  assert.equal(HEROES.length, 20);
+test('P0: 25 heroes span 6 pantheons (>=4 each) and 4 roles (>=6 each) with 6 5-cost gods', () => {
+  assert.equal(HEROES.length, 25);
   const byPantheon = {};
   const byRole = {};
   const fiveCosts = HEROES.filter((h) => h.cost === 5);
-  assert.equal(fiveCosts.length, 4);
+  assert.equal(fiveCosts.length, 6);
 
   for (const h of HEROES) {
     byPantheon[h.pantheon] = (byPantheon[h.pantheon] ?? 0) + 1;
     byRole[h.role] = (byRole[h.role] ?? 0) + 1;
   }
-  for (const p of ['eastern', 'greek', 'norse', 'egyptian', 'japanese']) {
-    assert.equal(byPantheon[p], 4, `Pantheon ${p} must have 4 heroes`);
+  for (const p of ['eastern', 'greek', 'norse', 'egyptian', 'japanese', 'babylon']) {
+    assert.ok(byPantheon[p] >= 4, `Pantheon ${p} must have >= 4 heroes`);
   }
   for (const r of ['guardian', 'vanguard', 'oracle', 'marksman']) {
-    assert.equal(byRole[r], 5, `Role ${r} must have 5 heroes`);
+    assert.ok(byRole[r] >= 6, `Role ${r} must have >= 6 heroes`);
   }
 });
 

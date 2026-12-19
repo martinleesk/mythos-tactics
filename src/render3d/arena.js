@@ -108,6 +108,24 @@ export const PANTHEON_THEMES = Object.freeze({
     cloud: 0xffe8f3,
     skyTint: 0xf4d6ff,
   },
+  babylon: {
+    name: '巴比倫天門',
+    skyTop: 0x172554,
+    skyMid: 0x1d4ed8,
+    skyBot: 0xfacc15,
+    fog: 0x2c4b8f,
+    ambient: 0xfef9c3,
+    key: 0xfff3c4,
+    rim: 0xfacc15,
+    deck: 0xd9c698,
+    deckTint: 0xfff3d4,
+    playerTile: 0x1d4ed8,
+    enemyTile: 0xb45309,
+    trim: 0xfacc15,
+    stone: 0xe7dcc3,
+    cloud: 0xfff4d6,
+    skyTint: 0xdce8ff,
+  },
 });
 
 export const ALTAR_COLORS = Object.freeze({

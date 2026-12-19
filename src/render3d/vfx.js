@@ -11,6 +11,7 @@ const PANTHEON_VFX_COLOR = Object.freeze({
   norse:    0x38bdf8,
   egyptian: 0xffb703,
   japanese: 0xf472b6,
+  babylon:  0xfacc15,
 });
 
 const HERO_ATTACK_COLOR = Object.freeze({
@@ -30,6 +31,15 @@ const HERO_ATTACK_COLOR = Object.freeze({
   susanoo: 0x38bdf8,
   tsukuyomi: 0xc084fc,
   orochi: 0xa855f7,
+  pangu: 0x34d399,
+  apollo: 0xfbbf24,
+  odin: 0x60a5fa,
+  osiris: 0x2dd4bf,
+  izanagi: 0x2dd4bf,
+  enkidu: 0x34d399,
+  ishtar: 0xfde047,
+  marduk: 0x38bdf8,
+  gilgamesh: 0xfacc15,
 });
 
 function disposeObject3D(obj) {
@@ -375,6 +385,105 @@ export class VfxManager {
     }
 
     // 3. 20 英雄專屬大招視覺演出（含 4 位 5 費傳說主神全場 3D 史詩特效）
+    if (heroId === 'gilgamesh') {
+      // 吉爾伽美什【天門寶庫 · 萬兵降臨】：高空黃金天門法陣＋密集黃金神兵暴雨貫穿＋裂地金波
+      const gate = new THREE.Mesh(
+        new THREE.RingGeometry(1.35, 2.35, 28),
+        makeAddMat(0xfacc15, 0.94, { side: THREE.DoubleSide })
+      );
+      gate.rotation.x = -Math.PI / 2;
+      gate.position.set(casterPos.x, 4.4, casterPos.z);
+      this._register(gate, 0.95, (p) => {
+        gate.rotation.z += 0.14;
+        gate.scale.setScalar(0.75 + p * 0.7);
+        gate.material.opacity = (1 - p) * 0.94;
+      });
+      for (const pos of targets) {
+        for (let b = 0; b < 4; b += 1) {
+          const sword = new THREE.Mesh(new THREE.ConeGeometry(0.11, 2.1, 4), makeAddMat(0xfef08a, 0.96));
+          sword.rotation.x = Math.PI;
+          const ox = (b - 1.5) * 0.42;
+          const oz = ((b % 2) - 0.5) * 0.4;
+          sword.position.set(pos.x + ox, 5.8 + b * 0.55, pos.z + oz);
+          this._register(sword, 0.58 + b * 0.05, (p) => {
+            const drop = Math.min(1, p * 2.3);
+            sword.position.y = (5.8 + b * 0.55) * (1 - drop) + 0.7;
+            sword.material.opacity = (1 - p) * 0.96;
+          });
+        }
+        this._spawnImpactShockwave(pos, 0xfacc15, { maxScale: 2.5, duration: 0.58 });
+        this.spawnSparks(pos, { color: 0xfacc15, count: 22, speed: 5.2, duration: 0.72, size: 0.14 });
+      }
+      return;
+    }
+
+    if (heroId === 'izanagi') {
+      // 伊邪那岐【天沼矛 · 創世淨化】：碧玉創世光柱＋雙層淨化聖環＋全場柔和波紋
+      for (const pos of targets) {
+        const spearBeam = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.32, 0.52, 5.2, 12, 1, true),
+          makeAddMat(0x2dd4bf, 0.9, { side: THREE.DoubleSide })
+        );
+        spearBeam.position.set(pos.x, 2.6, pos.z);
+        this._register(spearBeam, 0.78, (p) => {
+          spearBeam.rotation.y += 0.12;
+          spearBeam.scale.set(0.8 + p * 1.1, 1, 0.8 + p * 1.1);
+          spearBeam.material.opacity = (1 - p) * 0.9;
+        });
+        this._spawnImpactShockwave(pos, 0x2dd4bf, { maxScale: 2.6, duration: 0.65 });
+        this.spawnSparks(pos, { color: 0x99f6e4, count: 20, speed: 4.5, duration: 0.68, size: 0.13 });
+      }
+      return;
+    }
+
+    if (heroId === 'enkidu') {
+      // 恩奇都【天之鎖結界】：黃金鎖鏈雙環束縛＋翠金衝擊波
+      for (const pos of targets) {
+        for (const h of [0.55, 1.35]) {
+          const chain = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.075, 8, 20), makeAddMat(0x34d399, 0.92));
+          chain.rotation.x = Math.PI / 2;
+          chain.position.set(pos.x, h, pos.z);
+          this._register(chain, 0.64, (p) => {
+            chain.rotation.z += 0.2;
+            chain.scale.setScalar(1.25 - p * 0.45);
+            chain.material.opacity = (1 - p) * 0.92;
+          });
+        }
+        this._spawnImpactShockwave(pos, 0x34d399, { maxScale: 2.1, duration: 0.52 });
+        this.spawnSparks(pos, { color: 0xfacc15, count: 14, speed: 3.4, duration: 0.52 });
+      }
+      return;
+    }
+
+    if (heroId === 'ishtar') {
+      // 伊什塔爾【金星天舟連射】：星輝金箭齊射＋八芒金星衝擊波
+      for (const pos of targets) {
+        this._spawnArrowVolley(pos, 0xfde047);
+        this._spawnImpactShockwave(pos, 0xfbbf24, { maxScale: 2.2, duration: 0.54 });
+        this.spawnSparks(pos, { color: 0xfde047, count: 16, speed: 3.6, duration: 0.52 });
+      }
+      return;
+    }
+
+    if (heroId === 'marduk') {
+      // 馬爾杜克【風暴創世神咒】：蔚藍風暴龍捲＋分叉天雷＋地面電環
+      for (const pos of targets) {
+        this._spawnJaggedLightning(pos, 0x38bdf8);
+        const vortex = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.12, 8, 22), makeAddMat(0xfacc15, 0.88));
+        vortex.rotation.x = Math.PI / 2;
+        vortex.position.set(pos.x, 0.5, pos.z);
+        this._register(vortex, 0.66, (p) => {
+          vortex.rotation.z -= 0.26;
+          vortex.position.y = 0.4 + p * 1.9;
+          vortex.scale.setScalar(0.65 + p * 1.35);
+          vortex.material.opacity = (1 - p) * 0.88;
+        });
+        this._spawnImpactShockwave(pos, 0x38bdf8, { maxScale: 2.4, duration: 0.56 });
+        this.spawnSparks(pos, { color: 0x38bdf8, count: 18, speed: 4.0, duration: 0.56 });
+      }
+      return;
+    }
+
     if (heroId === 'pangu') {
       // 盤古【開天闢地神斧】：巨型翡翠金斧劈落＋裂地十字光溝＋翠金衝擊環
       for (const pos of targets) {

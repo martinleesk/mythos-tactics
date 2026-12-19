@@ -32,6 +32,13 @@ export const RECOMMENDED_COMPS = Object.freeze([
     summary: '索爾＋瓦爾基麗殘血狂戰，配雙神盾穩如泰山',
     heroIds: ['thor', 'valkyrie', 'loki', 'athena', 'nezha'],
   },
+  {
+    id: 'babylon_treasury',
+    name: '巴比倫王之寶庫',
+    icon: '👑',
+    summary: '古巴比倫天門擊殺爆金幣，滾經濟追 5 費吉爾伽美什主宰全場',
+    heroIds: ['enkidu', 'ishtar', 'marduk', 'gilgamesh', 'izanagi'],
+  },
 ]);
 
 export function getRecommendedCompById(id) {

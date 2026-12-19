@@ -70,6 +70,11 @@ function buildCombatUnit(raw, side, index, synergies, altarByKey, blessingMods =
       armorPenPct += japaneseTier.armorPenPct;
     }
   }
+  const babylonTier = synergies.pantheons.babylon?.activeTier ?? null;
+  if (babylonTier) {
+    atk = Math.round(atk * (1 + babylonTier.teamDamageBonusPct));
+    skillPowerPct += babylonTier.teamDamageBonusPct;
+  }
 
   // 神壇靈格開戰加成（支援「神壇倍增」賜福）
   const altarMult = side === 'player' && blessingMods ? blessingMods.altarMultiplier : 1;
@@ -397,6 +402,7 @@ export function createCombatSession({
     playerSynergies,
     enemySynergies,
     ascensionLinks,
+    babylonBonusGold: 0,
     initialSnapshots,
     events: [...initEvents],
     elapsed: 0,
@@ -597,11 +603,17 @@ export function getCombatResult(session) {
   }
 
   const playerDamageTaken = winner === 'enemy' ? 2 + remainingEnemies.length * 3 : 0;
+  const babylonTier = session.playerSynergies?.pantheons?.babylon?.activeTier ?? null;
+  const enemiesKilled = session.eUnits.filter((u) => !u.alive).length;
+  const babylonBonusGold = babylonTier
+    ? Math.min(babylonTier.maxBonusGold, enemiesKilled * babylonTier.bonusGoldOnKill)
+    : 0;
 
   return {
     winner,
     durationSec: Number(session.elapsed.toFixed(2)),
     playerDamageTaken,
+    babylonBonusGold,
     remainingPlayers: remainingPlayers.length,
     remainingEnemies: remainingEnemies.length,
     playerSynergies: session.playerSynergies,

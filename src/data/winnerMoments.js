@@ -124,6 +124,36 @@ export const WINNER_MOMENTS = Object.freeze({
     accent: '#2dd4bf',
     glow: 'radial-gradient(circle at 50% 42%, rgba(45, 212, 191, 0.48), rgba(146, 64, 14, 0.28) 45%, rgba(8, 10, 18, 0.96) 80%)',
   },
+  izanagi: {
+    title: '創世尊神 · 天沼開闢',
+    quote: '「天沼神矛所向，濁世澄明，高天原永耀蒼穹！」',
+    accent: '#2dd4bf',
+    glow: 'radial-gradient(circle at 50% 42%, rgba(45, 212, 191, 0.46), rgba(99, 102, 241, 0.3) 45%, rgba(8, 10, 18, 0.96) 80%)',
+  },
+  enkidu: {
+    title: '天之鎖 · 聖野守護者',
+    quote: '「大地與星鏈共鳴，這座神殿由我來守護到最後！」',
+    accent: '#34d399',
+    glow: 'radial-gradient(circle at 50% 42%, rgba(52, 211, 153, 0.44), rgba(30, 64, 175, 0.3) 45%, rgba(8, 10, 18, 0.96) 80%)',
+  },
+  ishtar: {
+    title: '金星女帝 · 天舟星矢',
+    quote: '「閃耀吧，金星之光！整片巴比倫夜空都為我傾倒！」',
+    accent: '#fbbf24',
+    glow: 'radial-gradient(circle at 50% 42%, rgba(251, 191, 36, 0.45), rgba(30, 58, 138, 0.34) 45%, rgba(8, 10, 18, 0.96) 80%)',
+  },
+  marduk: {
+    title: '巴比倫神王 · 風暴創世',
+    quote: '「五十神名加身，狂嵐與雷光皆遵我法旨！」',
+    accent: '#38bdf8',
+    glow: 'radial-gradient(circle at 50% 42%, rgba(56, 189, 248, 0.46), rgba(180, 83, 9, 0.3) 45%, rgba(8, 10, 18, 0.96) 80%)',
+  },
+  gilgamesh: {
+    title: '烏魯克英雄王 · 天門寶庫',
+    quote: '「普天之下萬千神兵皆為吾之財寶——這場勝利理所當然！」',
+    accent: '#facc15',
+    glow: 'radial-gradient(circle at 50% 42%, rgba(250, 204, 21, 0.52), rgba(29, 78, 216, 0.34) 45%, rgba(8, 10, 18, 0.96) 80%)',
+  },
 });
 
 export function getWinnerMoment(heroId) {

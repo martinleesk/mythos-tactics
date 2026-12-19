@@ -23,10 +23,10 @@ function makeSeededRng(seed = 777) {
 
 test('Takamagahara (Japanese) pantheon has 4 heroes and activates 2/4 synergy', () => {
   const jpHeroes = HEROES.filter((h) => h.pantheon === 'japanese');
-  assert.equal(jpHeroes.length, 4);
+  assert.ok(jpHeroes.length >= 4);
 
   const ids = jpHeroes.map((h) => h.id).sort();
-  assert.deepEqual(ids, ['amaterasu', 'orochi', 'susanoo', 'tsukuyomi']);
+  assert.deepEqual(ids, ['amaterasu', 'izanagi', 'orochi', 'susanoo', 'tsukuyomi']);
 
   const syn2 = calculateSynergies([{ heroId: 'orochi' }, { heroId: 'susanoo' }]);
   assert.equal(syn2.pantheons.japanese.tierIndex, 1);

@@ -73,6 +73,7 @@ import {
   recordRunResult,
 } from './ui/codex.js';
 import { sfx } from './audio/sfx.js';
+import { voice } from './audio/voice.js';
 
 const container = document.getElementById('canvas-container');
 const arena = new Arena3D(container);
@@ -204,6 +205,11 @@ function getCurrentWave() {
       units: mirrored,
     };
   }
+  if (result.babylonBonusGold > 0) {
+    state.gold += result.babylonBonusGold;
+    hud.showToast(`👑 古巴比倫天門寶庫：本局擊殺額外獲得 +${result.babylonBonusGold} 聖幣！`, 2400);
+  }
+
   if (gameMode === 'tournament' && tournament) {
     const targetId = spectatingAiId ?? tournament.currentOpponentId;
     const ai = tournament.players.find((p) => p.id === targetId) ?? getTournamentOpponent(tournament);
@@ -809,6 +815,11 @@ function finishCombatRound() {
     });
   }
 
+  if (result.babylonBonusGold > 0) {
+    state.gold += result.babylonBonusGold;
+    hud.showToast(`👑 古巴比倫天門寶庫：本局擊殺額外獲得 +${result.babylonBonusGold} 聖幣！`, 2400);
+  }
+
   if (gameMode === 'tournament' && tournament) {
     const tRes = resolveTournamentRound(tournament, {
       playerWon: won,
@@ -1003,7 +1014,9 @@ const hud = new HudController({
     if (phase !== 'prep') return;
     const res = rerollShop(state);
     if (res.ok) {
-      sfx.playPlace();
+      const hasLegendary = (state.shop ?? []).some((o) => !o.purchased && o.cost >= 5);
+      if (hasLegendary) sfx.playLegendaryRoll();
+      else sfx.playPlace();
       refreshUI();
     }
   },
@@ -1129,7 +1142,8 @@ const hud = new HudController({
       return;
     }
     const hero = getHeroById(res.unit.heroId);
-    sfx.playStarUp();
+    sfx.playAscend();
+    voice.speakHeroUlt(res.unit.heroId, { force: true });
     arena.triggerShake(0.38, 0.36);
     vfx.spawnStarUp(hexToWorld(res.unit.row, res.unit.col), 3);
     hud.showBattleBanner('🌟 神格飛升！', `${hero?.name ?? '英雄'} 進階為創世神形態（全屬性大幅暴漲）`, 'combat');
@@ -1604,6 +1618,7 @@ function animate() {
               );
             }
             if (ev.crit) {
+              sfx.playCrit();
               arena.triggerShake(0.11, 0.13);
             }
           }
@@ -1658,7 +1673,10 @@ function animate() {
               heroId: ev.heroId,
               pantheon: ev.pantheon,
             });
-            sfx.playUltimate();
+            sfx.playUltimate(ev.pantheon);
+            if (casterUnit?.side === 'player' || isLegendaryCast) {
+              voice.speakHeroUlt(ev.heroId, { force: isLegendaryCast });
+            }
             // 高費（>=3費）／2★+／首領大招觸發側面史詩立繪切入（Cut-in）
             if (casterUnit && (casterUnit.star >= 2 || casterUnit.isBossUnit || (heroDef?.cost ?? 1) >= 3)) {
               hud.showUltCutin({
@@ -1964,6 +1982,18 @@ const lobby = new LobbyController({
     hud.showToast(on ? '已開啟神話背景音樂' : '已關閉背景音樂', 1400);
   },
 });
+
+const voiceBtnEl = document.getElementById('voice-btn');
+if (voiceBtnEl) {
+  voiceBtnEl.textContent = voice.getLangLabel();
+  voiceBtnEl.addEventListener('click', () => {
+    const next = voice.cycleLang();
+    voiceBtnEl.textContent = voice.getLangLabel();
+    const label = next === 'zh' ? '繁體中文語音' : next === 'ja' ? '日系動漫語音' : '已關閉英雄語音';
+    hud.showToast(`🎙️ ${label}`, 1500);
+    if (next !== 'off') voice.speakHeroUlt('gilgamesh', { force: true });
+  });
+}
 
 startNewMatch();
 arena.setLobbyCameraMode(true);
