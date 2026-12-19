@@ -15,6 +15,7 @@ import {
   getUpgradeHint,
 } from '../engine/economy.js';
 import { iconSvg } from './icons.js';
+import { renderItemIcon } from './itemIcons.js';
 
 const STAGE_NODE_ICONS = Object.freeze({
   1: { icon: 'carousel', title: '第 1 關：開局選秀' },
@@ -406,7 +407,7 @@ export class HudController {
         btn.type = 'button';
         const isSel = this.selectedMaterialIndices.includes(idx);
         btn.className = `forge-item-btn ${isSel ? 'selected' : ''}`;
-        btn.innerHTML = `<strong>${mat.icon} ${mat.name}</strong><br><small>${mat.desc}</small>`;
+        btn.innerHTML = `<strong>${renderItemIcon(matId)} ${mat.name}</strong><br><small>${mat.desc}</small>`;
         btn.addEventListener('click', () => {
           if (isSel) {
             this.selectedMaterialIndices = this.selectedMaterialIndices.filter((i) => i !== idx);
@@ -427,7 +428,7 @@ export class HudController {
       if (preview) {
         this.elForgePreview.classList.remove('hidden');
         this.elForgePreview.innerHTML = `
-          <div><strong>${preview.icon} ${preview.name}</strong> — ${preview.desc}</div>
+          <div><strong>${renderItemIcon(preview.id)} ${preview.name}</strong> — ${preview.desc}</div>
           <button id="confirm-forge-btn" class="btn btn-primary" type="button">鍛造神器</button>
         `;
         document.getElementById('confirm-forge-btn').addEventListener('click', () => {
@@ -448,7 +449,7 @@ export class HudController {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `forge-item-btn ${this.selectedRelicIndex === idx ? 'selected' : ''}`;
-        btn.innerHTML = `<strong>${r.icon} ${r.name}</strong><br><small>${r.desc}</small>`;
+        btn.innerHTML = `<strong>${renderItemIcon(r.id)} ${r.name}</strong><br><small>${r.desc}</small>`;
         btn.addEventListener('click', () => {
           this.selectedRelicIndex = this.selectedRelicIndex === idx ? null : idx;
           this.renderForgeModal(state);
@@ -507,7 +508,7 @@ export class HudController {
         <div class="codex-grid">
           ${RELICS.map((r) => {
             const ok = codex.relics.includes(r.id);
-            return `<div class="codex-tile ${ok ? 'unlocked' : ''}">${ok ? `${r.icon} ${r.name}` : '???'}</div>`;
+            return `<div class="codex-tile ${ok ? 'unlocked' : ''}">${ok ? `${renderItemIcon(r.id)} ${r.name}` : '???'}</div>`;
           }).join('')}
         </div>
       </div>
@@ -621,7 +622,7 @@ export class HudController {
       }
     }
 
-    // 中央《金鏟鏟》階段進度軸（10 關向量圖騰節點）
+    // 中央神域階段進度軸（10 關向量圖騰節點）
     if (this.elStageTimeline) {
       const curStage = Math.min(state.round, totalStages);
       let html = '';
@@ -678,11 +679,11 @@ export class HudController {
             const relic = findRelicByMaterials(rawOnUnit, matId);
             const hero = getHeroById(u.heroId);
             if (relic && hero) {
-              recipes.push(`點【${hero.name}】→ <strong>${relic.icon} ${relic.name}</strong>（${relic.desc}）`);
+              recipes.push(`點【${hero.name}】→ <strong>${renderItemIcon(relic.id)} ${relic.name}</strong>（${relic.desc}）`);
             }
           }
         }
-        return `<strong>${mat.icon} ${mat.name}</strong> · ${mat.desc}${recipes.length ? `<br/>${recipes.join('<br/>')}` : ''}`;
+        return `<strong>${renderItemIcon(matId)} ${mat.name}</strong> · ${mat.desc}${recipes.length ? `<br/>${recipes.join('<br/>')}` : ''}`;
       };
 
       (state.materials ?? []).forEach((matId, idx) => {
@@ -693,7 +694,7 @@ export class HudController {
         const selected = pendingEquip?.kind === 'material' && pendingEquip.index === idx;
         btn.className = `quick-item-chip icon-only${selected ? ' selected' : ''}`;
         btn.setAttribute('aria-label', `${mat.name}：${mat.desc}`);
-        btn.innerHTML = `<span class="qi-ico">${mat.icon}</span>`;
+        btn.innerHTML = `<span class="qi-ico">${renderItemIcon(matId, 'relic-svg-ico qi-svg')}</span>`;
         btn.addEventListener('mouseenter', () => showPreviewHtml(buildMatPreview(matId)));
         btn.addEventListener('mouseleave', hidePreviewIfNotPending);
         btn.addEventListener('click', () => this.cb.onSelectQuickItem?.('material', idx));
@@ -707,8 +708,8 @@ export class HudController {
         const selected = pendingEquip?.kind === 'relic' && pendingEquip.index === idx;
         btn.className = `quick-item-chip icon-only relic${selected ? ' selected' : ''}`;
         btn.setAttribute('aria-label', `${relic.name}：${relic.desc}`);
-        btn.innerHTML = `<span class="qi-ico">${relic.icon}</span>`;
-        btn.addEventListener('mouseenter', () => showPreviewHtml(`<strong>${relic.icon} ${relic.name}</strong> · ${relic.desc}`));
+        btn.innerHTML = `<span class="qi-ico">${renderItemIcon(relicId, 'relic-svg-ico qi-svg')}</span>`;
+        btn.addEventListener('mouseenter', () => showPreviewHtml(`<strong>${renderItemIcon(relicId)} ${relic.name}</strong> · ${relic.desc}`));
         btn.addEventListener('mouseleave', hidePreviewIfNotPending);
         btn.addEventListener('click', () => this.cb.onSelectQuickItem?.('relic', idx));
         this.elQuickItemTray.appendChild(btn);
@@ -719,7 +720,7 @@ export class HudController {
           showPreviewHtml(buildMatPreview(state.materials[pendingEquip.index]));
         } else if (pendingEquip?.kind === 'relic' && state.relics?.[pendingEquip.index]) {
           const r = RELIC_MAP[state.relics[pendingEquip.index]];
-          if (r) showPreviewHtml(`<strong>${r.icon} ${r.name}</strong> · ${r.desc}`);
+          if (r) showPreviewHtml(`<strong>${renderItemIcon(r.id)} ${r.name}</strong> · ${r.desc}`);
         } else {
           this.elQuickItemPreview.classList.add('hidden');
         }
@@ -737,7 +738,7 @@ export class HudController {
       this.elBattleBtnMini.disabled = !isPrep || state.board.length === 0;
     }
 
-    // Photo 9：《金鏟鏟》多段位專屬神力六角羈絆（2/3/4 或 2/4/6/8，懸停即睇各段專屬神力）
+    // 多段位專屬神力六角羈絆（2/3/4 或 2/4/6/8，懸停即睇各段專屬神力）
     const entries = [
       ...Object.entries(synergies.pantheons).map(([key, s]) => ({
         ...s,
@@ -818,7 +819,7 @@ export class HudController {
       btn.className = `bench-slot ${unit ? '' : 'empty'} ${isSelected ? 'selected' : ''}`;
       if (unit) {
         const hero = getHeroById(unit.heroId);
-        const icons = (unit.items ?? []).map((id) => RELIC_MAP[id]?.icon ?? '').join('');
+        const icons = (unit.items ?? []).map((id) => renderItemIcon(id, 'relic-svg-ico relic-svg-xs')).join('');
         btn.innerHTML = `
           <img class="bench-avatar" src="./assets/portraits/${hero.id}.jpg" alt="${hero.name}" />
           <div class="bench-meta"><strong>${hero.name}${icons}</strong><span>${STAR_TEXT[unit.star] ?? '★'}</span></div>
@@ -868,7 +869,7 @@ export class HudController {
       this.elShop.appendChild(card);
     });
 
-    // 商店第 6 格：一次性戰術神諭秘卷（借鏡 TFT S12 Charms）
+    // 商店第 6 格：一次性戰術神諭秘卷（每回合限購 1 次）
     if (state.shopCharm) {
       const ch = state.shopCharm;
       const charmBtn = document.createElement('button');
@@ -945,7 +946,7 @@ export class HudController {
         itemsEl.innerHTML = itemList
           .map((id) => {
             const it = getItemById(id);
-            return it ? `<span class="ub-item">${it.icon}</span>` : '';
+            return it ? `<span class="ub-item">${renderItemIcon(id, 'relic-svg-ico relic-svg-xs')}</span>` : '';
           })
           .join('');
       }
@@ -959,7 +960,7 @@ export class HudController {
       hpEl.className = `bar-hp ${u.side === 'enemy' ? 'enemy' : ''}`;
       hpEl.style.width = `${Math.max(0, Math.min(100, (u.hp / u.maxHp) * 100))}%`;
 
-      // 每 250 HP 一格《金鏟鏟》刻度線
+      // 每 250 HP 一格分段刻度線
       const segPct = Math.max(8, Math.min(50, (250 / Math.max(250, u.maxHp)) * 100));
       el.querySelector('.bar-ticks').style.setProperty('--seg', `${segPct}%`);
 
@@ -1018,7 +1019,7 @@ export class HudController {
       const id = items?.[slotIdx];
       const it = id ? getItemById(id) : null;
       return it
-        ? `<span class="insp-slot filled" title="${it.name}：${it.desc ?? ''}">${it.icon}<small>${it.name}</small></span>`
+        ? `<span class="insp-slot filled" title="${it.name}：${it.desc ?? ''}">${renderItemIcon(id, 'relic-svg-ico')}<small>${it.name}</small></span>`
         : '<span class="insp-slot empty">空槽</span>';
     }).join('');
 
@@ -1035,7 +1036,7 @@ export class HudController {
       .filter(Boolean);
     const fallbackRecs = recList.length >= 3 ? recList : RELICS.slice(0, 3);
     const recHtml = fallbackRecs
-      .map((r) => `<span class="insp-rec-chip" title="${r.desc}">${r.icon} ${r.name}</span>`)
+      .map((r) => `<span class="insp-rec-chip" title="${r.desc}">${renderItemIcon(r.id, 'relic-svg-ico relic-svg-xs')} ${r.name}</span>`)
       .join('');
 
     const canUnequip = side === 'player' && Boolean(instanceId) && items.length > 0;

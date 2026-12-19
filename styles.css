@@ -1102,7 +1102,7 @@ body {
   color: #fff;
 }
 
-/* === 商業手遊級《金鏟鏟之戰》UI 美術升級層 === */
+/* === 商業手遊級神域 UI 美術升級層 === */
 .top-bar {
   background: linear-gradient(180deg, rgba(10, 16, 30, 0.82) 0%, rgba(10, 16, 30, 0.35) 70%, rgba(10, 16, 30, 0) 100%);
 }
@@ -1181,7 +1181,7 @@ body {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 10px rgba(0, 0, 0, 0.35);
 }
 
-/* 《金鏟鏟之戰》分段刻度立體浮動血條與藍條 */
+/* 分段刻度立體浮動血條與藍條 */
 .unit-bar {
   width: 78px;
   filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.8));
@@ -2005,7 +2005,7 @@ body.in-lobby #floating-layer {
   font-weight: 800;
 }
 
-/* === 手術 1：《金鏟鏟之戰》極簡 HUD 重構、階段進度軸、商店機率＋鎖店＋升星閃光＋英雄詳情浮卡 === */
+/* === 極簡 HUD 重構、階段進度軸、商店機率＋鎖店＋升星閃光＋英雄詳情浮卡 === */
 .side-panel {
   width: 158px;
 }
@@ -2173,7 +2173,7 @@ body.in-lobby #floating-layer {
   color: #fff;
 }
 
-/* 右側《金鏟鏟》風格英雄實時詳情浮卡 */
+/* 右側神域英雄實時詳情浮卡 */
 .hero-inspector {
   position: fixed;
   right: 12px;
@@ -2498,7 +2498,7 @@ body.in-lobby #floating-layer {
   height: 13px;
 }
 
-/* 左側《金鏟鏟》純淨六角羈絆徽章欄（釋放 85% 畫面空間） */
+/* 左側純淨六角羈絆徽章欄（釋放 85% 畫面空間） */
 .side-panel {
   width: auto;
   max-width: 186px;
@@ -2757,7 +2757,7 @@ body.in-lobby #floating-layer {
   border-radius: 4px;
 }
 
-/* 《金鏟鏟之戰》分段刻度頭頂血條（每 250 HP 一格刻度＋星級金屬徽章＋小裝備格） */
+/* 分段刻度頭頂血條（每 250 HP 一格刻度＋星級金屬徽章＋小裝備格） */
 .unit-bar {
   width: 92px;
   transform: translate(-50%, -100%);
@@ -2914,7 +2914,7 @@ body.in-lobby #floating-layer {
 
 
 /* =====================================================================
-   階段 C：超越《金鏟鏟》戰鬥演出（彈跳暴擊飄字 · 大招側面史詩立繪切入 Cut-in）
+   階段 C：史詩戰鬥演出（彈跳暴擊飄字 · 大招側面史詩立繪切入 Cut-in）
    ===================================================================== */
 
 .floating-callout.dmg {
@@ -3055,7 +3055,7 @@ body.in-lobby #floating-layer {
 
 
 /* =====================================================================
-   真《金鏟鏟之戰》無黑框浮動佈局（拆晒 AI HTML 方框 · 100% 滿屏立體戰場）
+   純淨無黑框浮動佈局（100% 滿屏立體神殿戰場）
    ===================================================================== */
 
 /* 頂部完全透明，僅保留中央精簡關卡軸與浮動金屬徽章 */
@@ -3192,7 +3192,7 @@ body.in-lobby #floating-layer {
   pointer-events: auto;
 }
 
-/* 左下《金鏟鏟》式圓形商店／展開按鈕 ＋ 右下圓形鎏金開戰徽章 */
+/* 左下圓形商店／展開按鈕 ＋ 右下圓形鎏金開戰徽章 */
 .shop-toggle-btn {
   width: 68px;
   height: 68px;
@@ -3439,7 +3439,7 @@ body {
 
 
 /* =====================================================================
-   精修對標第 7 張真《金鏟鏟》實機：統一繁體字體、放大左右圖示＋頭像排名、重做 TFT 橫式商店
+   精修實機佈局：統一繁體字體、放大左右圖示＋頭像排名、橫式神話商店卡
    ===================================================================== */
 
 /* 1. 封面字體統一為 100% 繁體覆蓋嘅高雅典雅神殿襯線體（Noto Serif TC + Cinzel），絕不出現異體斷字 */
@@ -3610,7 +3610,7 @@ body {
   justify-content: center;
 }
 
-/* 4. 商店重做為第 7 張《金鏟鏟 / TFT》標準橫幅寬卡格式（5 張橫向立繪卡＋左下羈絆＋底部純費級色條） */
+/* 4. 商店橫幅寬卡格式（5 張橫向立繪卡＋左下羈絆＋底部純費級色條） */
 .shop-meta-bar {
   max-width: 960px !important;
   padding: 5px 14px !important;
@@ -4816,7 +4816,7 @@ body {
   border-radius: 6px;
 }
 
-/* 右下角《金鏟鏟》式「開始對局」指揮台 */
+/* 右下角「開始對局」神域指揮台 */
 .hub-play-deck {
   position: fixed;
   right: 26px;
@@ -5491,4 +5491,27 @@ body.shop-open #selection-bar {
 
 .shop-card::after {
   background: linear-gradient(180deg, rgba(0, 0, 0, 0) 56%, rgba(8, 12, 24, 0.82) 100%) !important;
+}
+
+
+/* === Vector SVG Relic & Material Icons (Zero Emoji Polish, v57) === */
+.relic-svg-ico {
+  width: 18px;
+  height: 18px;
+  vertical-align: -3px;
+  display: inline-block;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.65));
+}
+
+.relic-svg-ico.qi-svg {
+  width: 24px;
+  height: 24px;
+  vertical-align: middle;
+}
+
+.relic-svg-ico.relic-svg-xs {
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
 }

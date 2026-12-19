@@ -28,7 +28,7 @@ export function rollBlessingChoices(ownedBlessingIds = [], { count = 3, rng = Ma
 }
 
 /**
- * 單格免費刷新神諭賜福（對標金鏟鏟海克斯單格 Reroll）
+ * 單格免費刷新神諭賜福（每格獨立重抽一次）
  */
 export function rerollSingleBlessing(currentChoices, slotIndex, ownedBlessingIds = [], { rng = Math.random } = {}) {
   if (!Array.isArray(currentChoices) || slotIndex < 0 || slotIndex >= currentChoices.length) {

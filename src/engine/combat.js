@@ -133,6 +133,7 @@ function buildCombatUnit(raw, side, index, synergies, altarByKey, blessingMods =
     role: hero.role,
     side,
     star,
+    ascended: Boolean(raw.ascended),
     isBossUnit: Boolean(raw.isBossUnit),
     items: [...items],
     row: raw.row,
@@ -348,6 +349,33 @@ export function createCombatSession({
   const eUnits = enemyUnits.map((u, idx) =>
     buildCombatUnit(u, 'enemy', idx, enemySynergies, altarByKey, null)
   );
+
+  // 原創「飛升神恩光鏈（Ascension Aura Link）」：
+  // 8×7 棋盤上任何已「神格飛升」英雄，開戰自動連結相鄰 1 格隊友，賦予 +15% 攻速＋180 開戰護盾！
+  const ascensionLinks = [];
+  const initEvents = [];
+  for (const team of [pUnits, eUnits]) {
+    const ascendedUnits = team.filter((u) => u.ascended);
+    for (const src of ascendedUnits) {
+      for (const ally of team) {
+        if (ally.id === src.id || ally.ascensionLinked) continue;
+        if (hexDistance(src, ally) === 1) {
+          ally.ascensionLinked = true;
+          ally.attackSpeed = Number((ally.attackSpeed * 1.15).toFixed(3));
+          ally.shield += 180;
+          ascensionLinks.push({ fromId: src.id, toId: ally.id, side: src.side });
+          initEvents.push({
+            time: 0,
+            type: 'ascension_link',
+            fromId: src.id,
+            toId: ally.id,
+            side: src.side,
+          });
+        }
+      }
+    }
+  }
+
   const allUnits = [...pUnits, ...eUnits];
 
   const initialSnapshots = allUnits.map((u) => ({
@@ -359,6 +387,7 @@ export function createCombatSession({
     atk: u.atk,
     dodge: u.dodge,
     altarId: u.altarId,
+    ascensionLinked: Boolean(u.ascensionLinked),
   }));
 
   return {
@@ -367,8 +396,9 @@ export function createCombatSession({
     allUnits,
     playerSynergies,
     enemySynergies,
+    ascensionLinks,
     initialSnapshots,
-    events: [],
+    events: [...initEvents],
     elapsed: 0,
     tickCount: 0,
     maxTicks: Math.round(MAX_COMBAT_SECONDS / TICK_SEC),
@@ -395,7 +425,7 @@ export function stepCombatTick(session) {
   session.elapsed = session.tickCount * TICK_SEC;
   const tickEvents = [];
 
-  // 30 秒狂暴加時賽（對標金鏟鏟 URF Overtime：攻速翻倍、回魔暴增、傷害 +35%）
+  // 30 秒狂暴加時賽（神域狂潮：攻速翻倍、回魔暴增、傷害 +35%）
   if (!session.overtimeTriggered && session.elapsed >= OVERTIME_START_SEC) {
     session.overtimeTriggered = true;
     for (const u of session.allUnits) {

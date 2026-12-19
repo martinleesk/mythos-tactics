@@ -274,7 +274,7 @@ function makeVisualRecord(mesh, pos, unitRef) {
 }
 
 function spawnBench3DVisuals() {
-  // 在南側 8 座 3D 鎏金備戰石台上顯示真實 3D 備戰英雄（備戰與開戰皆可見，同《金鏟鏟之戰》）
+  // 在南側 8 座 3D 鎏金備戰石台上顯示真實 3D 備戰英雄（備戰與開戰皆可見）
   for (let i = 0; i < state.bench.length; i += 1) {
     const unit = state.bench[i];
     if (!unit) continue;
@@ -734,6 +734,17 @@ function handleStartBattle() {
   });
 
   rebuildCombatVisuals();
+  // 原創「飛升神恩光鏈」：開戰時向相鄰隊友綻放鎏金能量連線
+  if (combatSession.ascensionLinks?.length > 0) {
+    const linkPairs = combatSession.ascensionLinks
+      .map((lk) => {
+        const fv = unitVisuals.get(lk.fromId);
+        const tv = unitVisuals.get(lk.toId);
+        return fv && tv ? { from: fv.mesh.position.clone(), to: tv.mesh.position.clone() } : null;
+      })
+      .filter(Boolean);
+    if (linkPairs.length > 0) vfx.spawnAscensionLinks(linkPairs);
+  }
   sfx.setBgmMode('combat');
   hud.setShopCollapsed(true); // 開戰自動收起商店，讓出完整 3D 戰場視野
   refreshUI();
@@ -1228,7 +1239,7 @@ const hud = new HudController({
   },
 });
 
-// 《金鏟鏟之戰》級 3D 拖曳操控（Drag & Drop）＋ 零門檻點格排陣（桌面滑鼠與手機觸控共用）
+// 3D 拖曳操控（Drag & Drop）＋ 零門檻點格排陣（桌面滑鼠與手機觸控共用）
 const dragSellZone = document.getElementById('drag-sell-zone');
 let dragState = null;
 
@@ -1284,7 +1295,7 @@ arena.bindDragAndTap({
     if (phase !== 'prep') return;
 
     if (!isPlayerSide) {
-      // 點擊敵方英雄可直接喺右側睇佢完整屬性與大招（同《金鏟鏟》偵察對手棋子一樣！）
+      // 點擊敵方英雄可直接喺右側睇佢完整屬性與大招（實時偵察對手棋子）
       const wave = getCurrentWave();
       const enemyUnit = wave.units.find((u) => u.row === row && u.col === col);
       if (enemyUnit) {
