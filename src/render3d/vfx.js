@@ -755,6 +755,30 @@ export class VfxManager {
     }
   }
 
+  /**
+   * 原創「飛升神恩光鏈」3D 能量連線：開戰瞬間從飛升主神射出鎏金光鏈連結相鄰隊友
+   */
+  spawnAscensionLinks(pairs = []) {
+    for (const { from, to } of pairs) {
+      const dist = from.distanceTo(to);
+      if (dist < 0.05) continue;
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.055, 0.055, dist, 8),
+        makeAddMat(0xfacc15, 0.92)
+      );
+      const mid = from.clone().lerp(to, 0.5);
+      beam.position.set(mid.x, 0.72, mid.z);
+      beam.lookAt(to.x, 0.72, to.z);
+      beam.rotateX(Math.PI / 2);
+      this._register(beam, 1.25, (p) => {
+        const pulse = 0.8 + Math.sin(p * Math.PI * 4) * 0.25;
+        beam.scale.set(pulse, 1, pulse);
+        beam.material.opacity = (1 - p) * 0.92;
+      });
+      this._spawnImpactShockwave(to, 0xfef08a, { maxScale: 1.5, duration: 0.7 });
+    }
+  }
+
   spawnDeathBurst(worldPos, pantheon) {
     const color = PANTHEON_VFX_COLOR[pantheon] ?? 0xe2e8f0;
     this.spawnSparks(worldPos, { color, count: 14, speed: 2.4, duration: 0.58, size: 0.095 });

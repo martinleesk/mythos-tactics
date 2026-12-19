@@ -1,5 +1,5 @@
 /**
- * 3D 立體浮空神殿競技場舞台（8×7 標準《金鏟鏟》級大理石符文六角陣＋浮空雲海＋左側 5 顆 3D 利息聖幣缽＋開戰棋格淡出）
+ * 3D 立體浮空神殿競技場舞台（8×7 標準大理石符文六角陣＋浮空雲海＋左側 5 顆 3D 利息聖幣缽＋開戰棋格淡出）
  * 效能紅線：renderer.setPixelRatio 上限鎖定為 2
  */
 
@@ -309,7 +309,7 @@ export class Arena3D {
     outerGround.receiveShadow = true;
     group.add(outerGround);
 
-    // 主戰場：16:9 高對比度《金鏟鏟》級手繪神殿石磚草地庭院（24.2 × 13.6，完美貼合 6×6 棋盤與南側石沿備戰位）
+    // 主戰場：16:9 高對比度手繪神殿石磚草地庭院（24.2 × 13.6，完美貼合 8×7 棋盤與南側石沿備戰位）
     this.deckInlayMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       map: getSanctuaryDeckTexture(theme.deck, theme.trim),
@@ -509,7 +509,7 @@ export class Arena3D {
   }
 
   _buildHexGrid() {
-    // 徹底隱藏實心六角磚，100% 露出手繪大理石星盤底圖；僅保留隱形點擊熱區＋極細淡金線框（同《金鏟鏟之戰》）
+    // 徹底隱藏實心六角磚，100% 露出手繪大理石星盤底圖；僅保留隱形點擊熱區＋極細淡金線框
     const hexGeo = new THREE.CircleGeometry(HEX_RADIUS * 0.94, 6);
     const borderGeo = new THREE.RingGeometry(HEX_RADIUS * 0.91, HEX_RADIUS * 0.96, 6);
     const theme = PANTHEON_THEMES[this.themeId];
