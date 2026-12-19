@@ -75,6 +75,16 @@ function buildCombatUnit(raw, side, index, synergies, altarByKey, blessingMods =
     atk = Math.round(atk * (1 + babylonTier.teamDamageBonusPct));
     skillPowerPct += babylonTier.teamDamageBonusPct;
   }
+  const celticTier = synergies.pantheons.celtic?.activeTier ?? null;
+  if (celticTier) {
+    regenMaxHpPctPerSec += celticTier.teamRegenPctPerSec;
+    critChance += celticTier.teamCritChance;
+  }
+  const mayaTier = synergies.pantheons.maya?.activeTier ?? null;
+  if (mayaTier) {
+    mana = Math.min(hero.maxMana, mana + mayaTier.teamStartMana);
+    armorPenPct += mayaTier.teamArmorPenPct;
+  }
 
   // 神壇靈格開戰加成（支援「神壇倍增」賜福）
   const altarMult = side === 'player' && blessingMods ? blessingMods.altarMultiplier : 1;

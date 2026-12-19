@@ -63,6 +63,26 @@ export const PANTHEON_SYNERGIES = Object.freeze({
       { count: 4, teamDamageBonusPct: 0.38, bonusGoldOnKill: 2, maxBonusGold: 6, desc: '王之寶庫：全隊攻法傷害 +38%，擊殺額外獲 +2 聖幣（每場上限 6）' },
     ],
   },
+  celtic: {
+    id: 'celtic',
+    name: '凱爾特聖林',
+    powerSummary: '翡翠回血＋德魯伊暴擊',
+    tiers: [
+      { count: 2, teamRegenPctPerSec: 0.025, teamCritChance: 0.15, desc: '全隊每秒回血 +2.5%，暴擊率 +15%' },
+      { count: 3, teamRegenPctPerSec: 0.045, teamCritChance: 0.26, desc: '全隊每秒回血 +4.5%，暴擊率 +26%' },
+      { count: 4, teamRegenPctPerSec: 0.07, teamCritChance: 0.4, desc: '聖林永生：全隊每秒回血 +7%，暴擊率 +40%' },
+    ],
+  },
+  maya: {
+    id: 'maya',
+    name: '瑪雅星曆',
+    powerSummary: '開戰充能＋日蝕破甲',
+    tiers: [
+      { count: 2, teamStartMana: 18, teamArmorPenPct: 0.2, desc: '開戰全隊初始魔力 +18，無視護甲 +20%' },
+      { count: 3, teamStartMana: 32, teamArmorPenPct: 0.35, desc: '開戰全隊初始魔力 +32，無視護甲 +35%' },
+      { count: 4, teamStartMana: 50, teamArmorPenPct: 0.55, desc: '星曆日蝕：開戰全隊初始魔力 +50，無視護甲 +55%' },
+    ],
+  },
 });
 
 export const ROLE_SYNERGIES = Object.freeze({
