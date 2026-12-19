@@ -68,6 +68,24 @@ const HERO_STYLE = Object.freeze({
   shamash:         { armor: 0xfef3c7, cloth: 0x1d4ed8, metal: 0xfacc15, glow: 0xfde047, skin: 0xf0c9a6, cape: 0xd97706 },
   nabu:            { armor: 0x1e40af, cloth: 0x78350f, metal: 0xfbbf24, glow: 0x60a5fa, skin: 0xefc9aa, cape: 0x1e3a8a },
   ereshkigal:      { armor: 0x881337, cloth: 0x18181b, metal: 0xfacc15, glow: 0xfb7185, skin: 0xf8e0d4, cape: 0x4c0519 },
+  // === 凱爾特聖林 (8) ===
+  dagda:           { armor: 0x065f46, cloth: 0x78350f, metal: 0xfacc15, glow: 0x34d399, skin: 0xf0c8a8, cape: 0x047857 },
+  nuada:           { armor: 0xe2e8f0, cloth: 0x059669, metal: 0xf8fafc, glow: 0x6ee7b7, skin: 0xf4d6c4, cape: 0x047857 },
+  cu_chulainn:     { armor: 0x047857, cloth: 0x991b1b, metal: 0xd97706, glow: 0xef4444, skin: 0xf2ccb2, cape: 0x065f46 },
+  scathach:        { armor: 0x1e1b4b, cloth: 0x064e3b, metal: 0xcbd5e1, glow: 0xf43f5e, skin: 0xf6dfd4, cape: 0x312e81 },
+  morrigan:        { armor: 0x18181b, cloth: 0x064e3b, metal: 0xfacc15, glow: 0xa855f7, skin: 0xf4dce0, cape: 0x1e1b4b },
+  danu:            { armor: 0xf8fafc, cloth: 0x10b981, metal: 0xfacc15, glow: 0x6ee7b7, skin: 0xfbe8dc, cape: 0x059669 },
+  brigid:          { armor: 0xfef3c7, cloth: 0xb45309, metal: 0xf59e0b, glow: 0xff6b35, skin: 0xf8dfd0, cape: 0xd97706 },
+  lugh:            { armor: 0xf59e0b, cloth: 0x065f46, metal: 0xfde047, glow: 0xfef08a, skin: 0xf4cfa8, cape: 0x047857 },
+  // === 瑪雅星曆 (8) ===
+  chaac:           { armor: 0x0e7490, cloth: 0x1e3a8a, metal: 0xfacc15, glow: 0x22d3ee, skin: 0xd9a074, cape: 0x155e75 },
+  ah_puch:         { armor: 0x18181b, cloth: 0x0f766e, metal: 0xe2e8f0, glow: 0x2dd4bf, skin: 0xd6d3d1, cape: 0x1e293b },
+  camazotz:        { armor: 0x312e81, cloth: 0x18181b, metal: 0xf59e0b, glow: 0xf43f5e, skin: 0xd4a488, cape: 0x1e1b4b },
+  kukulkan:        { armor: 0x059669, cloth: 0x0e7490, metal: 0xfacc15, glow: 0x34d399, skin: 0xe2b288, cape: 0x047857 },
+  ixchel:          { armor: 0x0891b2, cloth: 0xf8fafc, metal: 0xe2e8f0, glow: 0x67e8f9, skin: 0xe8bc98, cape: 0x1d4ed8 },
+  quetzalcoatl:    { armor: 0x0d9488, cloth: 0xd97706, metal: 0xfacc15, glow: 0x2dd4bf, skin: 0xe8b88c, cape: 0x059669 },
+  hunahpu:         { armor: 0xb45309, cloth: 0x0d9488, metal: 0xfbbf24, glow: 0x34d399, skin: 0xdca478, cape: 0x991b1b },
+  kinich:          { armor: 0xd97706, cloth: 0x991b1b, metal: 0xfacc15, glow: 0xfde047, skin: 0xd89c6c, cape: 0xb45309 },
 });
 
 const STAR_SCALE = Object.freeze({ 1: 0.66, 2: 0.76, 3: 0.88 });

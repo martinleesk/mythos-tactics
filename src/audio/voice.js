@@ -62,6 +62,23 @@ export const HERO_VOICELINES = Object.freeze({
   shamash:         { zh: '太陽審判，正義必達！', ja: '太陽の裁き、悪を照らし穿て！', pitch: 0.96, rate: 1.04 },
   nabu:            { zh: '命運石板，鎖定勝局！', ja: '運命の石板よ、勝利を記せ！', pitch: 1.14, rate: 1.08 },
   ereshkigal:      { zh: '冥界赤槍，守護永恆！', ja: '冥界の紅槍よ、敵を貫け！', pitch: 1.2, rate: 1.02 },
+  // Milestone 3：凱爾特聖林 (8) + 瑪雅星曆 (8)
+  dagda:           { zh: '豐饒魔釜，庇佑聖林！', ja: '豊穣の大釜よ、仲間を癒やせ！', pitch: 0.78, rate: 0.96 },
+  nuada:           { zh: '銀臂光劍，誓守王國！', ja: '銀の腕と光の剣よ、道を拓け！', pitch: 0.9, rate: 1.02 },
+  cu_chulainn:     { zh: '魔槍迦耶伯格，貫穿！', ja: '魔槍ゲイ・ボルグ、貫け！', pitch: 1.02, rate: 1.12 },
+  scathach:        { zh: '影之國千槍，絕無虛發！', ja: '影の国の千槍、逃がしはしない！', pitch: 1.14, rate: 1.04 },
+  morrigan:        { zh: '冥鴉群起，宿命已定！', ja: '戦場の鴉よ、宿命を告げよ！', pitch: 1.16, rate: 0.98 },
+  danu:            { zh: '聖林萬物，創世星歌！', ja: '聖林の母なる光よ、万物を包め！', pitch: 1.24, rate: 0.96 },
+  brigid:          { zh: '聖焰詩火，點燃戰場！', ja: '聖なる炎の矢よ、舞い上がれ！', pitch: 1.26, rate: 1.06 },
+  lugh:            { zh: '光之長槍，閃耀九天！', ja: '光の長槍よ、闇を貫け！', pitch: 0.98, rate: 1.06 },
+  chaac:           { zh: '雷雨神斧，護佑神壇！', ja: '雷雨の神斧よ、大地を潤せ！', pitch: 0.8, rate: 0.98 },
+  ah_puch:         { zh: '冥域骸骨，封鎖敵陣！', ja: '冥界の結界よ、敵を封じよ！', pitch: 0.74, rate: 0.94 },
+  camazotz:        { zh: '暗夜蝠翼，疾影突襲！', ja: '闇夜の翼、一瞬で切り裂く！', pitch: 1.06, rate: 1.14 },
+  kukulkan:        { zh: '風暴羽龍，席捲蒼穹！', ja: '風嵐の羽龍よ、天を舞え！', pitch: 0.84, rate: 1.02 },
+  ixchel:          { zh: '彩虹月泉，治癒萬靈！', ja: '虹の月泉よ、傷を癒やせ！', pitch: 1.28, rate: 1.0 },
+  quetzalcoatl:    { zh: '翡翠星曆，創世風暴降臨！', ja: '翡翠の星暦よ、創世の嵐を呼べ！', pitch: 0.88, rate: 0.96 },
+  hunahpu:         { zh: '雙子星矢，百步穿雲！', ja: '双子神の星矢、狙い撃つ！', pitch: 1.12, rate: 1.1 },
+  kinich:          { zh: '太陽神目，灼光貫日！', ja: '太陽神の眼よ、敵を焼き貫け！', pitch: 0.96, rate: 1.04 },
 });
 
 class VoiceEngine {

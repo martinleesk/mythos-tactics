@@ -12,6 +12,8 @@ const PANTHEON_VFX_COLOR = Object.freeze({
   egyptian: 0xffb703,
   japanese: 0xf472b6,
   babylon:  0xfacc15,
+  celtic:   0x34d399,
+  maya:     0x22d3ee,
 });
 
 const HERO_ATTACK_COLOR = Object.freeze({
@@ -63,6 +65,22 @@ const HERO_ATTACK_COLOR = Object.freeze({
   shamash: 0xfde047,
   nabu: 0x60a5fa,
   ereshkigal: 0xfb7185,
+  dagda: 0x34d399,
+  nuada: 0x6ee7b7,
+  cu_chulainn: 0xef4444,
+  scathach: 0xf43f5e,
+  morrigan: 0xa855f7,
+  danu: 0x6ee7b7,
+  brigid: 0xff6b35,
+  lugh: 0xfef08a,
+  chaac: 0x22d3ee,
+  ah_puch: 0x2dd4bf,
+  camazotz: 0xf43f5e,
+  kukulkan: 0x34d399,
+  ixchel: 0x67e8f9,
+  quetzalcoatl: 0x2dd4bf,
+  hunahpu: 0x34d399,
+  kinich: 0xfde047,
 });
 
 function disposeObject3D(obj) {
