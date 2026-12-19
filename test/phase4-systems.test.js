@@ -46,8 +46,8 @@ test('roomProtocol generates unambiguous 6-char room codes and validates message
   assert.equal(validateRoomMessage({ ...msg, roomCode: 'BAD' }).ok, false);
 });
 
-test('all 64 mythos heroes have lightweight original portrait artwork (<= 60 KB)', () => {
-  assert.equal(HEROES.length, 64);
+test('all 80 mythos heroes have lightweight original portrait artwork (<= 60 KB)', () => {
+  assert.equal(HEROES.length, 80);
   for (const hero of HEROES) {
     const p = resolve(root, `assets/portraits/${hero.id}.jpg`);
     assert.equal(existsSync(p), true, `Missing portrait for ${hero.id}`);

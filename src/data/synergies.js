@@ -83,6 +83,26 @@ export const PANTHEON_SYNERGIES = Object.freeze({
       { count: 4, teamStartMana: 50, teamArmorPenPct: 0.55, desc: '星曆日蝕：開戰全隊初始魔力 +50，無視護甲 +55%' },
     ],
   },
+  avalon: {
+    id: 'avalon',
+    name: '阿瓦隆圓桌',
+    powerSummary: '圓桌聖盾＋全隊減傷',
+    tiers: [
+      { count: 2, teamStartShield: 180, teamDamageReductionPct: 0.1, desc: '開戰全隊護盾 +180，傷害減免 +10%' },
+      { count: 3, teamStartShield: 340, teamDamageReductionPct: 0.18, desc: '開戰全隊護盾 +340，傷害減免 +18%' },
+      { count: 4, teamStartShield: 560, teamDamageReductionPct: 0.28, desc: '聖約永固：開戰全隊護盾 +560，傷害減免 +28%' },
+    ],
+  },
+  slavic: {
+    id: 'slavic',
+    name: '斯拉夫寒冬',
+    powerSummary: '極地狂速＋冰霜灼燒',
+    tiers: [
+      { count: 2, teamAttackSpeedPct: 0.16, teamAtkPct: 0.1, desc: '全隊攻速 +16%，攻擊力 +10%' },
+      { count: 3, teamAttackSpeedPct: 0.28, teamAtkPct: 0.18, desc: '全隊攻速 +28%，攻擊力 +18%' },
+      { count: 4, teamAttackSpeedPct: 0.45, teamAtkPct: 0.3, desc: '寒冬神威：全隊攻速 +45%，攻擊力 +30%' },
+    ],
+  },
 });
 
 export const ROLE_SYNERGIES = Object.freeze({

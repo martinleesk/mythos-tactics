@@ -650,7 +650,7 @@ function startNewMatch({ triggerCarousel = false } = {}) {
   closeCarouselUI();
   const dailySeedKey = gameMode === 'daily' ? getDailyChallengeKey() : null;
   const matchRng = dailySeedKey ? createSeededRng(`mythos-daily-${dailySeedKey}`) : Math.random;
-  state = createInitialGameState({ rng: matchRng });
+  state = createInitialGameState({ rng: matchRng, poolMode: matchPoolMode });
   state.level = 2; // 首關直接支援 2 名英雄上場，加速爽感
   state.triggeredCarouselStages = [];
 
@@ -1989,6 +1989,28 @@ const lobby = new LobbyController({
     hud.showToast(on ? '已開啟神話背景音樂' : '已關閉背景音樂', 1400);
   },
 });
+
+let matchPoolMode = localStorage.getItem('mythos_pool_mode') === 'all' ? 'all' : 'rotation';
+const poolModeBtnEl = document.getElementById('pool-mode-btn');
+const syncPoolModeBtn = () => {
+  if (poolModeBtnEl) {
+    poolModeBtnEl.textContent = matchPoolMode === 'rotation' ? '卡池：6系輪換(48)' : '卡池：80諸神全開';
+  }
+};
+syncPoolModeBtn();
+if (poolModeBtnEl) {
+  poolModeBtnEl.addEventListener('click', () => {
+    matchPoolMode = matchPoolMode === 'rotation' ? 'all' : 'rotation';
+    try { localStorage.setItem('mythos_pool_mode', matchPoolMode); } catch {}
+    syncPoolModeBtn();
+    hud.showToast(
+      matchPoolMode === 'rotation'
+        ? '🎲 下局切換為【標準 6 神系輪換（48 英雄，追 3★ 更爽）】'
+        : '🔥 下局切換為【80 諸神大亂鬥（全 10 神系 80 英雄同場）】',
+      2200
+    );
+  });
+}
 
 const voiceBtnEl = document.getElementById('voice-btn');
 if (voiceBtnEl) {
