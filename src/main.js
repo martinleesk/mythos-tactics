@@ -1660,7 +1660,7 @@ function animate() {
               });
             }
             const screen = arena.projectToScreen(
-              casterV.mesh.position.clone().add(new THREE.Vector3(0, 1.9, 0))
+              casterV.mesh.position.clone().add(new THREE.Vector3(0, 2.42, 0))
             );
             if (screen.visible) {
               hud.spawnCallout(screen.x, screen.y, ev.skillName, 'skill');
@@ -1896,7 +1896,7 @@ function animate() {
   for (const v of unitVisuals.values()) {
     const u = v.unitRef;
     if (!u.alive || u.isBench) continue;
-    const headPos = v.mesh.position.clone().add(new THREE.Vector3(0, 1.65, 0));
+    const headPos = v.mesh.position.clone().add(new THREE.Vector3(0, 1.56, 0));
     const screen = arena.projectToScreen(headPos);
     projected.push({
       id: u.id,

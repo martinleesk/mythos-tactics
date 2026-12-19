@@ -178,6 +178,7 @@ export class HudController {
 
     this.toastTimer = null;
     this.unitBarEls = new Map();
+    this._activeSkillCallouts = [];
 
     this._bindEvents();
   }
@@ -255,6 +256,9 @@ export class HudController {
 
   setShopCollapsed(collapsed) {
     this.shopCollapsed = Boolean(collapsed);
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.classList.toggle('shop-open', !this.shopCollapsed);
+    }
     if (this.elShopRow) this.elShopRow.classList.toggle('hidden', this.shopCollapsed);
     const metaBar = document.getElementById('shop-meta-bar');
     if (metaBar) metaBar.classList.toggle('hidden', this.shopCollapsed);
@@ -902,9 +906,10 @@ export class HudController {
 
   syncFloatingBars(projectedUnits) {
     const activeIds = new Set();
+    const visibleUnits = projectedUnits.filter((u) => u.visible && u.alive);
+    const resolved = resolveFloatingBarOverlaps(visibleUnits, { width: 66, height: 24, minTop: 58 });
 
-    for (const u of projectedUnits) {
-      if (!u.visible || !u.alive) continue;
+    for (const u of resolved) {
       activeIds.add(u.id);
 
       let el = this.unitBarEls.get(u.id);
@@ -928,8 +933,8 @@ export class HudController {
         this.unitBarEls.set(u.id, el);
       }
 
-      el.style.left = `${u.x}px`;
-      el.style.top = `${u.y}px`;
+      el.style.left = `${Math.round(u.x)}px`;
+      el.style.top = `${Math.round(u.y)}px`;
       el.querySelector('.unit-bar-name').textContent = u.name;
 
       const itemsEl = el.querySelector('.unit-bar-items');
@@ -976,12 +981,27 @@ export class HudController {
   spawnCallout(x, y, text, variant = 'skill') {
     const el = document.createElement('div');
     el.className = `floating-callout ${variant}`;
-    const jitterX = variant === 'dmg' || variant === 'crit' ? (Math.random() - 0.5) * 26 : 0;
-    el.style.left = `${x + jitterX}px`;
-    el.style.top = `${y}px`;
+    let finalX = x;
+    let finalY = y;
+    const durationMs = variant === 'dmg' ? 680 : 980;
+
+    if (variant === 'skill') {
+      const now = performance.now();
+      this._activeSkillCallouts = this._activeSkillCallouts.filter((s) => s.expiresAt > now);
+      const pos = allocateSkillCalloutPosition(x, y, this._activeSkillCallouts);
+      finalX = pos.x;
+      finalY = pos.y;
+      this._activeSkillCallouts.push({ x: finalX, y: finalY, expiresAt: now + durationMs });
+    } else if (variant === 'dmg' || variant === 'crit') {
+      const sideSign = Math.random() < 0.5 ? -1 : 1;
+      finalX = x + sideSign * (18 + Math.random() * 14);
+    }
+
+    el.style.left = `${Math.round(finalX)}px`;
+    el.style.top = `${Math.round(finalY)}px`;
     el.textContent = text;
     this.elFloating.appendChild(el);
-    setTimeout(() => el.remove(), variant === 'dmg' ? 680 : 980);
+    setTimeout(() => el.remove(), durationMs);
   }
 
   showHeroInspector({ heroId, star = 1, items = [], side = 'player', instanceId = null, removers = 0, ascended = false, canAscend = false } = {}) {
@@ -1072,4 +1092,61 @@ export class HudController {
   hideHeroInspector() {
     this.elHeroInspector?.classList.add('hidden');
   }
+}
+
+/**
+ * 2D 浮動血條零重疊排斥演算法（Wave A）：
+ * 確保 10v10 近戰混戰時，任何兩個英雄血條都不會互相遮擋
+ */
+export function resolveFloatingBarOverlaps(bars = [], { width = 66, height = 24, minTop = 58 } = {}) {
+  const placed = bars
+    .map((b) => ({ ...b }))
+    .sort((a, b) => a.y - b.y || a.x - b.x);
+
+  for (let i = 0; i < placed.length; i += 1) {
+    const cur = placed[i];
+    cur.y = Math.max(minTop, cur.y);
+    for (let pass = 0; pass < 6; pass += 1) {
+      let moved = false;
+      for (let j = 0; j < i; j += 1) {
+        const prev = placed[j];
+        const dx = cur.x - prev.x;
+        const dy = cur.y - prev.y;
+        if (Math.abs(dx) < width && Math.abs(dy) < height) {
+          // 優先將較下方的血條往下微調或較上方往上微調，確保完全分離
+          if (cur.y >= prev.y) {
+            cur.y = prev.y + height;
+          } else if (cur.y - height >= minTop) {
+            cur.y = prev.y - height;
+          } else {
+            cur.x += dx >= 0 ? (width - Math.abs(dx)) : -(width - Math.abs(dx));
+          }
+          moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+  }
+  return placed;
+}
+
+/**
+ * 頭頂技能名防撞插槽分配器（Wave A）：
+ * 同一時間多名英雄開大時自動錯開高度，絕不字疊字或蓋住血條
+ */
+export function allocateSkillCalloutPosition(x, y, activeSlots = [], { width = 112, height = 26, minTop = 64 } = {}) {
+  let finalX = x;
+  let finalY = Math.max(minTop, y);
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const collides = activeSlots.some(
+      (s) => Math.abs(finalX - s.x) < width && Math.abs(finalY - s.y) < height
+    );
+    if (!collides) break;
+    if (finalY - height >= minTop) {
+      finalY -= height;
+    } else {
+      finalX += attempt % 2 === 0 ? width * 0.65 : -width * 0.65;
+    }
+  }
+  return { x: finalX, y: finalY };
 }

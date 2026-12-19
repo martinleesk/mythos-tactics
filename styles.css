@@ -5381,3 +5381,114 @@ body {
   color: #fde047;
   padding: 1px 2px;
 }
+
+
+/* ============================================================================
+   WAVE A: Zero-Overlap HUD, Top-Center Ult Cut-in, Staggered Skill Lanes &
+   Golden Portrait Framing (v55)
+   ============================================================================ */
+
+/* 1. Compact, crisp 2D unit floating bars (paired with JS collision de-overlap) */
+.unit-bar {
+  width: 64px !important;
+  pointer-events: none;
+  will-change: left, top;
+}
+
+.unit-bar-name {
+  font-size: 9.5px !important;
+  max-width: 50px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 2. Sleek gilded skill callout ribbon (floats high above HP bar, no bulky box) */
+.floating-callout.skill {
+  font-size: 12px !important;
+  letter-spacing: 0.09em !important;
+  color: #fffbeb !important;
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.12) 0%, rgba(120, 72, 12, 0.82) 22%, rgba(120, 72, 12, 0.82) 78%, rgba(15, 23, 42, 0.12) 100%) !important;
+  border: none !important;
+  border-top: 1px solid rgba(253, 224, 71, 0.78) !important;
+  border-bottom: 1px solid rgba(253, 224, 71, 0.78) !important;
+  padding: 2px 14px !important;
+  border-radius: 2px !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55) !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(250, 204, 21, 0.65) !important;
+}
+
+/* 3. Relocate Ult Cut-in to Top-Center Safe Band (100% clear of Left Synergy & Right Standings/DPS) */
+.ult-cutin,
+.ult-cutin.side-player,
+.ult-cutin.side-enemy {
+  top: 62px !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  width: min(340px, 76vw) !important;
+  animation: cutinTopCenter 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+}
+
+.ult-cutin .ult-cutin-slash,
+.ult-cutin.side-enemy .ult-cutin-slash {
+  flex-direction: row !important;
+  justify-content: center;
+  gap: 10px !important;
+  padding: 6px 18px !important;
+  clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%) !important;
+  background: linear-gradient(90deg, rgba(10, 15, 30, 0.92) 0%, rgba(30, 41, 72, 0.94) 50%, rgba(10, 15, 30, 0.92) 100%) !important;
+}
+
+.ult-cutin.side-enemy .ult-cutin-slash {
+  background: linear-gradient(90deg, rgba(28, 10, 18, 0.92) 0%, rgba(78, 20, 40, 0.94) 50%, rgba(28, 10, 18, 0.92) 100%) !important;
+}
+
+.ult-cutin-portrait {
+  width: 46px !important;
+  height: 46px !important;
+  object-position: 50% 18% !important;
+}
+
+.ult-cutin-skill {
+  font-size: 16px !important;
+}
+
+@keyframes cutinTopCenter {
+  0%   { opacity: 0; transform: translate(-50%, -14px) scale(0.94); }
+  14%  { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  82%  { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -10px) scale(0.97); }
+}
+
+/* 4. Dynamic Hero Inspector & Selection Bar clearance above open Shop Dock */
+body.shop-open #hero-inspector {
+  bottom: 196px !important;
+  max-height: calc(100vh - 260px);
+  overflow-y: auto;
+}
+
+body:not(.shop-open) #hero-inspector {
+  bottom: 84px !important;
+  max-height: calc(100vh - 150px);
+  overflow-y: auto;
+}
+
+body.shop-open #selection-bar {
+  bottom: 186px !important;
+}
+
+/* 5. Golden upper-weighted anime portrait framing (never crop crowns or faces) */
+.shop-card-portrait,
+.gallery-card-img,
+.insp-portrait,
+.bench-portrait,
+.hub-tactician-img,
+.tactician-card img {
+  object-fit: cover !important;
+  object-position: 50% 18% !important;
+}
+
+.shop-card::after {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 56%, rgba(8, 12, 24, 0.82) 100%) !important;
+}
