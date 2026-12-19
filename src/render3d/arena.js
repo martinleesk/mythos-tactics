@@ -368,7 +368,7 @@ export class Arena3D {
     for (let i = 0; i < 5; i += 1) {
       const z = -2.2 + i * 1.15;
       const g = new THREE.Group();
-      g.position.set(-7.65, -0.11, z);
+      g.position.set(-7.85, -0.11, z);
 
       const outer = new THREE.Mesh(bowlOuterGeo, bowlStoneMat);
       outer.receiveShadow = true;
@@ -417,9 +417,9 @@ export class Arena3D {
       this.interestOrbs.push({ mesh: coinStack, mat: coinMat, halo, haloMat, lit: false });
     }
 
-    // 神域小靈獸專屬圓形石雕聖壇底座（位於 (-6.2, -0.12, 4.55)，與 8×7 棋盤左下角保持優雅間距）
+    // 神域小靈獸專屬圓形石雕聖壇底座（位於 (-6.4, -0.12, 4.7)，與 8×7 棋盤左下角保持安全間距）
     const stand = new THREE.Group();
-    stand.position.set(-6.2, -0.12, 4.55);
+    stand.position.set(-6.4, -0.12, 4.7);
     const standBase = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.96, 0.14, 24), bowlStoneMat);
     standBase.receiveShadow = true;
     stand.add(standBase);

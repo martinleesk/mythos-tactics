@@ -40,7 +40,7 @@ const HERO_STYLE = Object.freeze({
   osiris:          { armor: 0x115e59, cloth: 0x0f172a, metal: 0xf5c542, glow: 0x2dd4bf, skin: 0xd99b66, cape: 0x0d9488 },
 });
 
-const STAR_SCALE = Object.freeze({ 1: 0.78, 2: 0.90, 3: 1.04 });
+const STAR_SCALE = Object.freeze({ 1: 0.66, 2: 0.76, 3: 0.88 });
 const STAR_AURA_COLOR = Object.freeze({ 1: 0x94a3b8, 2: 0x60a5fa, 3: 0xfacc15 });
 
 function makeMat(color, { emissive = 0x000000, emissiveIntensity = 0, metalness = 0.25, roughness = 0.5, flatShading = false, transparent = false, opacity = 1 } = {}) {
@@ -528,15 +528,15 @@ export function createHeroMesh({ heroId, pantheon, star = 1, side = 'player', is
     addMesh(orbitGroup, new THREE.TorusGeometry(0.38, 0.032, 8, 24), ascMat, { y: 1.66, rx: Math.PI / 2 });
   }
 
-  const scale = (STAR_SCALE[star] ?? 1.0) * (isBossUnit ? 1.42 : 1.0) * (ascended ? 1.16 : 1.0);
-  // 腳底柔和接觸陰影貼片（讓真 3D 英雄穩實企喺大理石棋盤上，層次大幅提升）
+  const scale = (STAR_SCALE[star] ?? 0.76) * (isBossUnit ? 1.36 : 1.0) * (ascended ? 1.12 : 1.0);
+  // 腳底柔和接觸陰影貼片（精準收斂至 1.12，配合 8×7 棋盤格距 1.35 確保 10v10 零重疊）
   const shadowMat = new THREE.MeshBasicMaterial({
     map: getContactShadowTexture(),
     transparent: true,
     depthWrite: false,
     opacity: 0.82,
   });
-  const shadowDisc = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 1.45), shadowMat);
+  const shadowDisc = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 1.12), shadowMat);
   shadowDisc.rotation.x = -Math.PI / 2;
   shadowDisc.position.y = 0.032;
   group.add(shadowDisc);

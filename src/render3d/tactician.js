@@ -35,7 +35,7 @@ export class Tactician3D {
     this.wingRight = null;
     this.legs = [];
 
-    this.homePos = new THREE.Vector3(-6.2, 0, 4.55);
+    this.homePos = new THREE.Vector3(-6.4, 0, 4.7);
     this.targetPos = this.homePos.clone();
     this.targetYaw = 0.6;
     this.celebrateTimer = 0;
