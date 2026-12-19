@@ -6,10 +6,10 @@ import { simulateCombat } from '../src/engine/combat.js';
 import { HERO_VOICELINES, voice } from '../src/audio/voice.js';
 import { sfx } from '../src/audio/sfx.js';
 
-test('Expansion: 8 Pantheons (8 each) bring roster to 64 heroes with a 5-cost god in every pantheon', () => {
-  assert.equal(HEROES.length, 64);
+test('Expansion: 10 Pantheons (8 each) bring roster to 80 heroes with a 5-cost god in every pantheon', () => {
+  assert.equal(HEROES.length, 80);
   const pantheons = Object.keys(PANTHEON_SYNERGIES);
-  assert.equal(pantheons.length, 8);
+  assert.equal(pantheons.length, 10);
   assert.ok(pantheons.includes('babylon'));
 
   for (const p of pantheons) {

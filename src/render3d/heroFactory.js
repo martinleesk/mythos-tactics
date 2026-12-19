@@ -86,6 +86,24 @@ const HERO_STYLE = Object.freeze({
   quetzalcoatl:    { armor: 0x0d9488, cloth: 0xd97706, metal: 0xfacc15, glow: 0x2dd4bf, skin: 0xe8b88c, cape: 0x059669 },
   hunahpu:         { armor: 0xb45309, cloth: 0x0d9488, metal: 0xfbbf24, glow: 0x34d399, skin: 0xdca478, cape: 0x991b1b },
   kinich:          { armor: 0xd97706, cloth: 0x991b1b, metal: 0xfacc15, glow: 0xfde047, skin: 0xd89c6c, cape: 0xb45309 },
+  // === 阿瓦隆圓桌 (8) ===
+  gawain:          { armor: 0xf8fafc, cloth: 0x059669, metal: 0xfacc15, glow: 0xfef08a, skin: 0xf6d8c0, cape: 0x047857 },
+  lady_lake:       { armor: 0x0284c7, cloth: 0xe0f2fe, metal: 0xe2e8f0, glow: 0x67e8f9, skin: 0xf8e6dc, cape: 0x0369a1 },
+  lancelot:        { armor: 0xcbd5e1, cloth: 0x1d4ed8, metal: 0xf8fafc, glow: 0x93c5fd, skin: 0xf4d6c4, cape: 0x1e3a8a },
+  king_arthur:     { armor: 0x1e40af, cloth: 0xb91c1c, metal: 0xfacc15, glow: 0xfef08a, skin: 0xf6d9c2, cape: 0x991b1b },
+  morgan_le_fay:   { armor: 0x4c1d95, cloth: 0x18181b, metal: 0xcbd5e1, glow: 0xc084fc, skin: 0xf5dce2, cape: 0x3b0764 },
+  merlin:          { armor: 0x312e81, cloth: 0x1e1b4b, metal: 0xfacc15, glow: 0x818cf8, skin: 0xf0d6c6, cape: 0x1d4ed8 },
+  tristan:         { armor: 0x065f46, cloth: 0x1e293b, metal: 0xfbbf24, glow: 0x6ee7b7, skin: 0xf4d2bc, cape: 0x047857 },
+  mordred:         { armor: 0x18181b, cloth: 0x991b1b, metal: 0xf59e0b, glow: 0xf43f5e, skin: 0xf4d4c6, cape: 0x7f1d1d },
+  // === 斯拉夫寒冬 (8) ===
+  veles:           { armor: 0x065f46, cloth: 0x78350f, metal: 0xfbbf24, glow: 0x34d399, skin: 0xebc6a8, cape: 0x064e3b },
+  belobog:         { armor: 0xf8fafc, cloth: 0xfef3c7, metal: 0xfacc15, glow: 0xfef08a, skin: 0xf6dcc8, cape: 0xd97706 },
+  svarog:          { armor: 0xb45309, cloth: 0x991b1b, metal: 0xf59e0b, glow: 0xff6b35, skin: 0xebc2a0, cape: 0x7f1d1d },
+  perun:           { armor: 0x1e3a8a, cloth: 0x0f172a, metal: 0xfacc15, glow: 0x38bdf8, skin: 0xefd0b8, cape: 0x1d4ed8 },
+  morana:          { armor: 0xe0f2fe, cloth: 0x0284c7, metal: 0xf8fafc, glow: 0x67e8f9, skin: 0xf8e8e4, cape: 0x0369a1 },
+  chernobog:       { armor: 0x0f172a, cloth: 0x3b0764, metal: 0x94a3b8, glow: 0xa855f7, skin: 0xd6ced8, cape: 0x1e1b4b },
+  baba_yaga:       { armor: 0x047857, cloth: 0x991b1b, metal: 0xfbbf24, glow: 0x4ade80, skin: 0xf2d4c2, cape: 0x7f1d1d },
+  firebird_zhar:   { armor: 0xdc2626, cloth: 0xf59e0b, metal: 0xfde047, glow: 0xff6b35, skin: 0xf9dfd0, cape: 0xb91c1c },
 });
 
 const STAR_SCALE = Object.freeze({ 1: 0.66, 2: 0.76, 3: 0.88 });

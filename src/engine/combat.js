@@ -85,6 +85,16 @@ function buildCombatUnit(raw, side, index, synergies, altarByKey, blessingMods =
     mana = Math.min(hero.maxMana, mana + mayaTier.teamStartMana);
     armorPenPct += mayaTier.teamArmorPenPct;
   }
+  const avalonTier = synergies.pantheons.avalon?.activeTier ?? null;
+  if (avalonTier) {
+    shield += avalonTier.teamStartShield;
+    damageReductionPct += avalonTier.teamDamageReductionPct;
+  }
+  const slavicTier = synergies.pantheons.slavic?.activeTier ?? null;
+  if (slavicTier) {
+    attackSpeed *= 1 + slavicTier.teamAttackSpeedPct;
+    atk = Math.round(atk * (1 + slavicTier.teamAtkPct));
+  }
 
   // 神壇靈格開戰加成（支援「神壇倍增」賜福）
   const altarMult = side === 'player' && blessingMods ? blessingMods.altarMultiplier : 1;

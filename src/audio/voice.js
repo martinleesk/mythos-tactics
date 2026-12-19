@@ -79,6 +79,23 @@ export const HERO_VOICELINES = Object.freeze({
   quetzalcoatl:    { zh: '翡翠星曆，創世風暴降臨！', ja: '翡翠の星暦よ、創世の嵐を呼べ！', pitch: 0.88, rate: 0.96 },
   hunahpu:         { zh: '雙子星矢，百步穿雲！', ja: '双子神の星矢、狙い撃つ！', pitch: 1.12, rate: 1.1 },
   kinich:          { zh: '太陽神目，灼光貫日！', ja: '太陽神の眼よ、敵を焼き貫け！', pitch: 0.96, rate: 1.04 },
+  // Milestone 4：阿瓦隆圓桌 (8) + 斯拉夫寒冬 (8) → 全 80 英雄雙語配音齊晒！
+  gawain:          { zh: '烈日聖盾，守護圓桌！', ja: '太陽の騎士よ、仲間を守り抜け！', pitch: 0.94, rate: 1.02 },
+  lady_lake:       { zh: '霧湖庇護，靜水生光！', ja: 'アヴァロンの霧湖よ、加護を授けよ！', pitch: 1.28, rate: 0.96 },
+  lancelot:        { zh: '湖上騎士，連斬破陣！', ja: '湖の騎士の一閃、受けてみよ！', pitch: 0.96, rate: 1.08 },
+  king_arthur:     { zh: '誓約勝利，聖劍裂穹！', ja: '約束された勝利の剣よ、天を裂け！', pitch: 0.9, rate: 0.98 },
+  morgan_le_fay:   { zh: '霧島星咒，迷失幻境吧！', ja: '霧の島の魔術よ、敵を惑わせ！', pitch: 1.18, rate: 0.98 },
+  merlin:          { zh: '阿瓦隆星界，萬法歸一！', ja: 'アヴァロンの星界よ、開かれよ！', pitch: 0.88, rate: 0.96 },
+  tristan:         { zh: '悲歌豎琴，星矢齊發！', ja: '竪琴の調べと共に、光の矢を放つ！', pitch: 1.08, rate: 1.04 },
+  mordred:         { zh: '叛逆紅雷，撕裂一切！', ja: '叛逆の紅雷よ、すべてを打ち砕け！', pitch: 1.06, rate: 1.12 },
+  veles:           { zh: '密林熊神，巍然不動！', ja: '密林の守護者よ、大地を固めよ！', pitch: 0.76, rate: 0.94 },
+  belobog:         { zh: '白晝聖光，驅散永夜！', ja: '白昼の聖光よ、闇を払い給え！', pitch: 0.92, rate: 0.98 },
+  svarog:          { zh: '天火神錘，鍛造勝機！', ja: '天火の戦槌よ、敵陣を叩き潰せ！', pitch: 0.82, rate: 1.02 },
+  perun:           { zh: '極地雷神，天穹裂斧！', ja: '極地の雷神よ、天穹を割り砕け！', pitch: 0.72, rate: 0.96 },
+  morana:          { zh: '永冬降臨，萬物凍結！', ja: '永冬の吹雪よ、すべてを凍てつかせよ！', pitch: 1.16, rate: 0.96 },
+  chernobog:       { zh: '暗夜吞噬，歸於虛無！', ja: '暗夜の闇よ、万象を呑み込め！', pitch: 0.7, rate: 0.92 },
+  baba_yaga:       { zh: '密林秘藥，星彈連爆！', ja: '森の秘薬よ、弾け飛べ！', pitch: 1.24, rate: 1.1 },
+  firebird_zhar:   { zh: '熾羽流星，燃亮極夜！', ja: '火鳥の流星矢よ、夜空を焦がせ！', pitch: 1.26, rate: 1.06 },
 });
 
 class VoiceEngine {

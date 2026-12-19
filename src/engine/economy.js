@@ -57,10 +57,30 @@ export const POOL_COUNTS_BY_COST = Object.freeze({
   5: 9,
 });
 
-export function createChampionPool() {
+export const ALL_PANTHEON_IDS = Object.freeze([
+  'eastern', 'greek', 'norse', 'egyptian', 'japanese',
+  'babylon', 'celtic', 'maya', 'avalon', 'slavic',
+]);
+
+export function pickActivePantheons({ poolMode = 'all', count = 6, rng = Math.random } = {}) {
+  if (poolMode !== 'rotation') return [...ALL_PANTHEON_IDS];
+  const copy = [...ALL_PANTHEON_IDS];
+  const picks = [];
+  const target = Math.max(2, Math.min(copy.length, count));
+  while (picks.length < target && copy.length > 0) {
+    const idx = Math.floor(rng() * copy.length);
+    picks.push(copy.splice(idx, 1)[0]);
+  }
+  return picks;
+}
+
+export function createChampionPool(activePantheons = null) {
+  const allowed = Array.isArray(activePantheons) && activePantheons.length > 0
+    ? new Set(activePantheons)
+    : null;
   const pool = {};
   for (const h of HEROES) {
-    pool[h.id] = POOL_COUNTS_BY_COST[h.cost] ?? 10;
+    pool[h.id] = !allowed || allowed.has(h.pantheon) ? (POOL_COUNTS_BY_COST[h.cost] ?? 10) : 0;
   }
   return pool;
 }
@@ -88,8 +108,11 @@ export function returnToPool(pool, heroId, count = 1) {
   return next - cur;
 }
 
-export function createInitialGameState({ rng = Math.random } = {}) {
-  const pool = createChampionPool();
+export function createInitialGameState({ rng = Math.random, poolMode = 'all', activePantheons = null } = {}) {
+  const resolvedPantheons = Array.isArray(activePantheons) && activePantheons.length > 0
+    ? [...activePantheons]
+    : pickActivePantheons({ poolMode, rng });
+  const pool = createChampionPool(resolvedPantheons);
   const state = {
     gold: 10,
     level: 1,
@@ -112,6 +135,8 @@ export function createInitialGameState({ rng = Math.random } = {}) {
     ascendedInstanceId: null,
     shopCharm: rollShopCharm(rng),
     activeCharmId: null,
+    poolMode,
+    activePantheons: resolvedPantheons,
     pool,
     board: [],
     bench: Array(BENCH_CAPACITY).fill(null),
