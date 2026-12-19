@@ -426,48 +426,74 @@ export function createHeroMesh({ heroId, pantheon, star = 1, side = 'player', is
     }
   }
 
-  // === 2. 可動身體主骨架 ===
+  // === 2. 可動身體主骨架（Wave B：LatheGeometry 流線精雕胸甲＋層疊護甲＋曲面包披風）===
   const bodyRoot = new THREE.Group();
   bodyRoot.name = 'bodyRoot';
   group.add(bodyRoot);
 
-  // 雙腿與戰靴
+  // 雙腿、護膝與金屬戰靴（10 邊平滑柱體＋立體護脛）
   for (const s of [-1, 1]) {
-    addMesh(bodyRoot, new THREE.CylinderGeometry(0.075, 0.09, 0.32, 6), mats.darkMat, { x: s * 0.13, y: 0.26 });
-    addMesh(bodyRoot, new THREE.BoxGeometry(0.13, 0.1, 0.18), mats.metalMat, { x: s * 0.13, y: 0.14, z: 0.03 });
+    addMesh(bodyRoot, new THREE.CylinderGeometry(0.072, 0.082, 0.34, 10), mats.darkMat, { x: s * 0.13, y: 0.27 });
+    addMesh(bodyRoot, new THREE.SphereGeometry(0.068, 10, 8), mats.metalMat, { x: s * 0.13, y: 0.32, z: 0.045, sy: 0.85 });
+    addMesh(bodyRoot, new THREE.CylinderGeometry(0.076, 0.088, 0.14, 10), mats.armorMat, { x: s * 0.13, y: 0.19 });
+    addMesh(bodyRoot, new THREE.BoxGeometry(0.135, 0.095, 0.2), mats.metalMat, { x: s * 0.13, y: 0.125, z: 0.035 });
   }
 
   // 胸甲、腰帶與戰裙
   const torsoGroup = new THREE.Group();
   bodyRoot.add(torsoGroup);
 
-  // 戰裙／下擺
-  addMesh(torsoGroup, new THREE.CylinderGeometry(0.24, 0.34, 0.24, 8), mats.clothMat, { y: 0.45 });
-  // 金屬腰帶＋中央寶石扣
-  addMesh(torsoGroup, new THREE.CylinderGeometry(0.25, 0.25, 0.08, 8), mats.metalMat, { y: 0.56 });
-  addMesh(torsoGroup, new THREE.OctahedronGeometry(0.065, 0), mats.glowMat, { y: 0.56, z: 0.24 });
-  // 雕刻倒梯形胸甲（更有英雄英武比例）
-  addMesh(torsoGroup, new THREE.CylinderGeometry(0.3, 0.22, 0.42, 6), mats.armorMat, { y: 0.78 });
-  // 胸口發光神紋核心
-  addMesh(torsoGroup, new THREE.OctahedronGeometry(0.085, 0), mats.glowMat, { y: 0.82, z: 0.25 });
-  // 雙層流暢披風
-  addMesh(torsoGroup, new THREE.BoxGeometry(0.46, 0.66, 0.05), mats.capeMat, { y: 0.62, z: -0.26, rx: 0.22 });
-  addMesh(torsoGroup, new THREE.BoxGeometry(0.5, 0.08, 0.06), mats.metalMat, { y: 0.94, z: -0.2, rx: 0.2 });
+  // 雙層流線戰裙／下擺（14 邊平滑輪廓＋金邊鑲條）
+  addMesh(torsoGroup, new THREE.CylinderGeometry(0.23, 0.35, 0.25, 14), mats.clothMat, { y: 0.45 });
+  addMesh(torsoGroup, new THREE.TorusGeometry(0.335, 0.018, 8, 20), mats.metalMat, { y: 0.335, rx: Math.PI / 2 });
+  // 金屬雕花腰帶＋中央發光寶石扣
+  addMesh(torsoGroup, new THREE.CylinderGeometry(0.245, 0.245, 0.085, 14), mats.metalMat, { y: 0.56 });
+  addMesh(torsoGroup, new THREE.OctahedronGeometry(0.072, 0), mats.glowMat, { y: 0.56, z: 0.245 });
+  // LatheGeometry 流線雕刻胸甲（收腰＋挺拔胸膛＋領口倒角，告別 6 邊形低模柱）
+  const cuirassPts = [
+    new THREE.Vector2(0.19, 0.0),
+    new THREE.Vector2(0.22, 0.08),
+    new THREE.Vector2(0.285, 0.24),
+    new THREE.Vector2(0.305, 0.36),
+    new THREE.Vector2(0.24, 0.43),
+    new THREE.Vector2(0.16, 0.45),
+  ];
+  addMesh(torsoGroup, new THREE.LatheGeometry(cuirassPts, 14), mats.armorMat, { y: 0.57 });
+  // 護頸金領＋胸口神紋寶石核心
+  addMesh(torsoGroup, new THREE.TorusGeometry(0.19, 0.026, 8, 18), mats.metalMat, { y: 1.0, rx: Math.PI / 2 });
+  addMesh(torsoGroup, new THREE.OctahedronGeometry(0.088, 0), mats.glowMat, { y: 0.83, z: 0.275 });
+  addMesh(torsoGroup, new THREE.TorusGeometry(0.115, 0.016, 6, 16), mats.metalMat, { y: 0.83, z: 0.265 });
 
-  // === 3. 獨立關節左右手臂＋多層肩甲（可揮舞武器／高舉施法）===
+  // 獨立樞軸「弧形曲面包披風」（支援待機微風與衝鋒／開大動態飄動，徹底取代木板方塊披風）
+  const capePivot = new THREE.Group();
+  capePivot.position.set(0, 0.96, -0.18);
+  torsoGroup.add(capePivot);
+  const capeMat = mats.capeMat.clone();
+  capeMat.side = THREE.DoubleSide;
+  const curvedCapeGeo = new THREE.CylinderGeometry(0.24, 0.44, 0.72, 14, 1, true, Math.PI * 0.76, Math.PI * 0.48);
+  addMesh(capePivot, curvedCapeGeo, capeMat, { y: -0.35, z: -0.02, rx: 0.16 });
+  addMesh(capePivot, new THREE.TorusGeometry(0.24, 0.028, 8, 14, Math.PI * 0.6), mats.metalMat, {
+    y: -0.01, z: -0.02, rx: Math.PI / 2, rz: Math.PI * 0.7,
+  });
+
+  // === 3. 獨立關節左右手臂＋雙層金屬肩甲＋護腕 ===
   const leftArm = new THREE.Group();
-  leftArm.position.set(-0.34, 0.92, 0);
+  leftArm.position.set(-0.35, 0.92, 0);
   bodyRoot.add(leftArm);
-  addMesh(leftArm, new THREE.SphereGeometry(0.15, 8, 8), mats.metalMat, { y: 0.04, sx: 1.15, sy: 0.85 });
-  addMesh(leftArm, new THREE.CylinderGeometry(0.065, 0.055, 0.36, 6), mats.armorMat, { y: -0.18 });
-  addMesh(leftArm, new THREE.SphereGeometry(0.065, 6, 6), mats.skinMat, { y: -0.37 });
+  addMesh(leftArm, new THREE.SphereGeometry(0.155, 12, 10), mats.metalMat, { y: 0.04, sx: 1.2, sy: 0.82 });
+  addMesh(leftArm, new THREE.TorusGeometry(0.14, 0.022, 8, 16), mats.glowMat, { y: 0.02, rx: Math.PI / 2 });
+  addMesh(leftArm, new THREE.CylinderGeometry(0.068, 0.056, 0.36, 10), mats.armorMat, { y: -0.18 });
+  addMesh(leftArm, new THREE.CylinderGeometry(0.074, 0.066, 0.12, 10), mats.metalMat, { y: -0.27 });
+  addMesh(leftArm, new THREE.SphereGeometry(0.066, 10, 8), mats.skinMat, { y: -0.37 });
 
   const rightArm = new THREE.Group();
-  rightArm.position.set(0.34, 0.92, 0);
+  rightArm.position.set(0.35, 0.92, 0);
   bodyRoot.add(rightArm);
-  addMesh(rightArm, new THREE.SphereGeometry(0.15, 8, 8), mats.metalMat, { y: 0.04, sx: 1.15, sy: 0.85 });
-  addMesh(rightArm, new THREE.CylinderGeometry(0.065, 0.055, 0.36, 6), mats.armorMat, { y: -0.18 });
-  addMesh(rightArm, new THREE.SphereGeometry(0.065, 6, 6), mats.skinMat, { y: -0.37 });
+  addMesh(rightArm, new THREE.SphereGeometry(0.155, 12, 10), mats.metalMat, { y: 0.04, sx: 1.2, sy: 0.82 });
+  addMesh(rightArm, new THREE.TorusGeometry(0.14, 0.022, 8, 16), mats.glowMat, { y: 0.02, rx: Math.PI / 2 });
+  addMesh(rightArm, new THREE.CylinderGeometry(0.068, 0.056, 0.36, 10), mats.armorMat, { y: -0.18 });
+  addMesh(rightArm, new THREE.CylinderGeometry(0.074, 0.066, 0.12, 10), mats.metalMat, { y: -0.27 });
+  addMesh(rightArm, new THREE.SphereGeometry(0.066, 10, 8), mats.skinMat, { y: -0.37 });
 
   // === 4. 2.5 頭身 Q 版大頭（手繪表情貼圖＋卡通描邊）===
   const headGroup = new THREE.Group();
@@ -499,7 +525,7 @@ export function createHeroMesh({ heroId, pantheon, star = 1, side = 'player', is
   });
   for (const src of outlineTargets) {
     const outline = new THREE.Mesh(src.geometry, outlineMat);
-    outline.scale.setScalar(1.06);
+    outline.scale.setScalar(1.038);
     outline.castShadow = false;
     src.add(outline);
   }
@@ -546,6 +572,7 @@ export function createHeroMesh({ heroId, pantheon, star = 1, side = 'player', is
     bodyRoot,
     leftArm,
     rightArm,
+    capePivot,
     orbitGroup,
     flashTargets,
     baseScale: scale,

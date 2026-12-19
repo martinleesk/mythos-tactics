@@ -265,9 +265,55 @@ export class VfxManager {
     });
   }
 
+  /**
+   * Wave B 三段式大招起手：施法者腳底展開神系符文聚能陣＋聚光核心
+   */
+  _spawnCastTelegraph(casterPos, color) {
+    const outer = new THREE.Mesh(
+      new THREE.RingGeometry(0.52, 0.72, 24),
+      makeAddMat(color, 0.9, { side: THREE.DoubleSide })
+    );
+    outer.rotation.x = -Math.PI / 2;
+    outer.position.set(casterPos.x, 0.1, casterPos.z);
+    this._register(outer, 0.52, (p) => {
+      outer.rotation.z += 0.14;
+      outer.scale.setScalar(0.65 + p * 1.15);
+      outer.material.opacity = (1 - p) * 0.9;
+    });
+
+    const core = new THREE.Mesh(
+      new THREE.RingGeometry(0.18, 0.32, 6),
+      makeAddMat(0xffffff, 0.92, { side: THREE.DoubleSide })
+    );
+    core.rotation.x = -Math.PI / 2;
+    core.position.set(casterPos.x, 0.12, casterPos.z);
+    this._register(core, 0.42, (p) => {
+      core.rotation.z -= 0.18;
+      core.scale.setScalar(0.8 + p * 1.3);
+      core.material.opacity = (1 - p) * 0.92;
+    });
+  }
+
+  /**
+   * Wave B 三段式大招落點：地面神紋衝擊波擴散環
+   */
+  _spawnImpactShockwave(pos, color, { maxScale = 2.1, duration = 0.52 } = {}) {
+    const wave = new THREE.Mesh(
+      new THREE.RingGeometry(0.28, 0.56, 24),
+      makeAddMat(color, 0.92, { side: THREE.DoubleSide })
+    );
+    wave.rotation.x = -Math.PI / 2;
+    wave.position.set(pos.x, 0.11, pos.z);
+    this._register(wave, duration, (p) => {
+      wave.scale.setScalar(0.55 + p * maxScale);
+      wave.material.opacity = (1 - p) * 0.92;
+    });
+  }
+
   spawnUltimate({ casterPos, targetPositions = [], heroId, pantheon }) {
     const color = HERO_ATTACK_COLOR[heroId] ?? PANTHEON_VFX_COLOR[pantheon] ?? 0xfacc15;
     const targets = targetPositions.length > 0 ? targetPositions : [casterPos];
+    this._spawnCastTelegraph(casterPos, color);
 
     // 1. 施法者腳下超大型雙層旋轉神話法陣＋通天神光柱（從俯角清晰震撼可見！）
     const sigilGroup = new THREE.Group();
@@ -447,41 +493,53 @@ export class VfxManager {
     }
 
     if (heroId === 'sun_wukong') {
-      // 齊天巨型金箍棒天降重擊
+      // 齊天巨型金箍棒天降重擊＋雙十字刀光＋裂地金波
       for (const pos of targets) {
-        const cudgel = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 3.8, 10), makeAddMat(0xfacc15, 0.9));
-        cudgel.position.set(pos.x, 4.8, pos.z);
-        this._register(cudgel, 0.58, (p) => {
+        const cudgel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 4.1, 12), makeAddMat(0xfacc15, 0.94));
+        cudgel.position.set(pos.x, 5.0, pos.z);
+        this._register(cudgel, 0.62, (p) => {
           const slam = Math.min(1, p * 2.5);
-          cudgel.position.y = 4.8 * (1 - slam) + 1.4;
-          cudgel.rotation.z = slam * 1.15;
-          cudgel.material.opacity = (1 - p) * 0.92;
+          cudgel.position.y = 5.0 * (1 - slam) + 1.35;
+          cudgel.rotation.z = slam * 1.18;
+          cudgel.material.opacity = (1 - p) * 0.94;
         });
-        this._spawnSlashArc(casterPos, pos, 0xfacc15, { scale: 1.9, tiltZ: 0.1, duration: 0.42 });
-        this.spawnSparks(pos, { color: 0xfacc15, count: 16, speed: 4.0, duration: 0.55, size: 0.12 });
+        this._spawnSlashArc(casterPos, pos, 0xfacc15, { scale: 2.0, tiltZ: 0.18, duration: 0.44 });
+        this._spawnSlashArc(casterPos, pos, 0xfef08a, { scale: 1.65, tiltZ: -0.25, duration: 0.38 });
+        this._spawnImpactShockwave(pos, 0xfacc15, { maxScale: 2.6, duration: 0.58 });
+        this.spawnSparks(pos, { color: 0xfacc15, count: 20, speed: 4.4, duration: 0.58, size: 0.13 });
       }
       return;
     }
 
     if (heroId === 'nezha') {
-      // 三昧真火雙風火輪＋火焰旋渦柱
+      // 三昧真火：雙層反向旋風火輪＋螺旋火焰柱＋地面火環
       for (const pos of targets) {
-        const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.14, 8, 22), makeAddMat(0xff4500, 0.92));
-        wheel.position.set(pos.x, 0.45, pos.z);
-        wheel.rotation.x = Math.PI / 2;
-        this._register(wheel, 0.66, (p) => {
-          wheel.rotation.z += 0.26;
-          wheel.position.y = 0.35 + p * 1.65;
-          wheel.scale.setScalar(0.65 + p * 1.45);
-          wheel.material.opacity = (1 - p) * 0.92;
+        for (const dir of [-1, 1]) {
+          const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.82 + (dir > 0 ? 0.25 : 0), 0.12, 8, 24), makeAddMat(dir > 0 ? 0xff4500 : 0xfacc15, 0.92));
+          wheel.position.set(pos.x, 0.4, pos.z);
+          wheel.rotation.x = Math.PI / 2;
+          this._register(wheel, 0.68, (p) => {
+            wheel.rotation.z += dir * 0.28;
+            wheel.position.y = 0.32 + p * (1.7 + (dir > 0 ? 0.45 : 0));
+            wheel.scale.setScalar(0.65 + p * 1.45);
+            wheel.material.opacity = (1 - p) * 0.92;
+          });
+        }
+        const flameCol = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.58, 2.8, 12, 1, true), makeAddMat(0xff6b00, 0.72, { side: THREE.DoubleSide }));
+        flameCol.position.set(pos.x, 1.35, pos.z);
+        this._register(flameCol, 0.58, (p) => {
+          flameCol.rotation.y += 0.22;
+          flameCol.scale.set(0.75 + p * 0.9, 0.5 + Math.sin(p * Math.PI) * 0.8, 0.75 + p * 0.9);
+          flameCol.material.opacity = (1 - p) * 0.75;
         });
-        this.spawnSparks(pos, { color: 0xff6b00, count: 14, speed: 3.6, duration: 0.52, size: 0.11 });
+        this._spawnImpactShockwave(pos, 0xff4500, { maxScale: 2.3, duration: 0.54 });
+        this.spawnSparks(pos, { color: 0xff6b00, count: 18, speed: 4.0, duration: 0.55, size: 0.12 });
       }
       return;
     }
 
     if (heroId === 'nine_tailed_fox') {
-      // 九尾粉紫妖火彈幕弧線齊射
+      // 九尾粉紫妖火彈幕弧線齊射＋魅惑粉紫衝擊環
       for (const pos of targets) {
         for (let i = 0; i < 4; i += 1) {
           const orb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), makeAddMat(0xf472b6, 0.95));
@@ -495,28 +553,49 @@ export class VfxManager {
             orb.material.opacity = (1 - p * 0.4) * 0.95;
           });
         }
-        this.spawnSparks(pos, { color: 0xf472b6, count: 12, speed: 3.0, duration: 0.5 });
+        this._spawnImpactShockwave(pos, 0xf472b6, { maxScale: 2.1, duration: 0.52 });
+        this.spawnSparks(pos, { color: 0xf472b6, count: 15, speed: 3.3, duration: 0.52 });
       }
       return;
     }
 
     if (heroId === 'zeus' || heroId === 'thor') {
+      // 主神分叉天雷（主雷柱＋2 道副電弧＋地面焦灼電網環）
+      const boltCol = heroId === 'thor' ? 0x67e8f9 : 0xfef08a;
       for (const pos of targets) {
-        this._spawnJaggedLightning(pos, heroId === 'thor' ? 0x67e8f9 : 0xfef08a);
-        this.spawnSparks(pos, { color: 0xbae6fd, count: 14, speed: 3.8, duration: 0.5 });
+        this._spawnJaggedLightning(pos, boltCol);
+        this._spawnJaggedLightning(pos.clone().add(new THREE.Vector3(0.32, 0, -0.24)), 0xbae6fd);
+        this._spawnImpactShockwave(pos, boltCol, { maxScale: 2.4, duration: 0.55 });
+        this.spawnSparks(pos, { color: 0xbae6fd, count: 18, speed: 4.2, duration: 0.55 });
       }
       return;
     }
 
     if (heroId === 'athena') {
-      const dome = new THREE.Mesh(new THREE.SphereGeometry(1.15, 16, 12), makeAddMat(0xfacc15, 0.88, { wireframe: true }));
-      dome.position.copy(casterPos).add(new THREE.Vector3(0, 0.8, 0));
-      this._register(dome, 0.9, (p) => {
-        dome.scale.setScalar(0.85 + p * 0.7);
-        dome.rotation.y += 0.1;
-        dome.material.opacity = (1 - p) * 0.88;
+      // 雅典娜【聖盾庇護】：雙層六角蜂巢黃金聖光穹頂＋旋轉神紋環＋地面庇護波
+      const dome = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(1.12, 1),
+        makeAddMat(0xfacc15, 0.34, { side: THREE.DoubleSide })
+      );
+      dome.position.copy(casterPos).add(new THREE.Vector3(0, 0.85, 0));
+      this._register(dome, 0.92, (p) => {
+        dome.scale.setScalar(0.75 + Math.sin(p * Math.PI) * 0.55);
+        dome.rotation.y += 0.08;
+        dome.material.opacity = (1 - p) * 0.42;
       });
-      this.spawnSparks(casterPos, { color: 0xfacc15, count: 14, speed: 2.6, duration: 0.65 });
+      const shieldRing = new THREE.Mesh(
+        new THREE.TorusGeometry(1.18, 0.07, 8, 6),
+        makeAddMat(0xfef08a, 0.92)
+      );
+      shieldRing.rotation.x = Math.PI / 2;
+      shieldRing.position.copy(casterPos).add(new THREE.Vector3(0, 0.72, 0));
+      this._register(shieldRing, 0.86, (p) => {
+        shieldRing.rotation.z += 0.14;
+        shieldRing.scale.setScalar(0.8 + p * 0.85);
+        shieldRing.material.opacity = (1 - p) * 0.92;
+      });
+      this._spawnImpactShockwave(casterPos, 0xfacc15, { maxScale: 2.5, duration: 0.65 });
+      this.spawnSparks(casterPos, { color: 0xfacc15, count: 18, speed: 3.0, duration: 0.65 });
       return;
     }
 
@@ -537,47 +616,61 @@ export class VfxManager {
           geyser.scale.set(1 + p * 0.5, Math.sin(p * Math.PI), 1 + p * 0.5);
           geyser.material.opacity = (1 - p) * 0.85;
         });
+        this._spawnImpactShockwave(pos, 0x38bdf8, { maxScale: 2.2, duration: 0.52 });
       }
       return;
     }
 
     if (heroId === 'valkyrie') {
       for (const pos of targets) {
-        this._spawnFallingBlade(pos, 0x7dd3fc, { length: 2.6, radius: 0.24 });
-        this.spawnSparks(pos, { color: 0x93c5fd, count: 14, speed: 3.4, duration: 0.5 });
+        this._spawnFallingBlade(pos, 0x7dd3fc, { length: 2.8, radius: 0.24 });
+        this._spawnImpactShockwave(pos, 0x93c5fd, { maxScale: 2.2, duration: 0.54 });
+        this.spawnSparks(pos, { color: 0x93c5fd, count: 16, speed: 3.6, duration: 0.52 });
       }
       return;
     }
 
     if (heroId === 'horus' || heroId === 'tsukuyomi') {
+      const col = heroId === 'horus' ? 0xfbbf24 : 0xc084fc;
       for (const pos of targets) {
-        this._spawnArrowVolley(pos, heroId === 'horus' ? 0xfbbf24 : 0xc084fc);
-        this.spawnSparks(pos, { color, count: 12, speed: 3.2, duration: 0.5 });
+        this._spawnArrowVolley(pos, col);
+        this._spawnImpactShockwave(pos, col, { maxScale: 2.1, duration: 0.52 });
+        this.spawnSparks(pos, { color: col, count: 15, speed: 3.4, duration: 0.52 });
       }
       return;
     }
 
     if (heroId === 'susanoo') {
-      // 天叢雲十文字雷斬（雙交錯巨型刀光）
+      // 天叢雲十文字雷斬（雙交錯巨型刀光＋地面十字電波）
       for (const pos of targets) {
-        this._spawnSlashArc(casterPos, pos, 0x38bdf8, { scale: 2.0, tiltZ: 0.65, duration: 0.4 });
-        this._spawnSlashArc(casterPos, pos, 0xfef08a, { scale: 2.0, tiltZ: -0.65, duration: 0.44 });
-        this.spawnSparks(pos, { color: 0x7dd3fc, count: 15, speed: 3.8, duration: 0.52 });
+        this._spawnSlashArc(casterPos, pos, 0x38bdf8, { scale: 2.1, tiltZ: 0.65, duration: 0.42 });
+        this._spawnSlashArc(casterPos, pos, 0xfef08a, { scale: 2.1, tiltZ: -0.65, duration: 0.46 });
+        this._spawnImpactShockwave(pos, 0x38bdf8, { maxScale: 2.3, duration: 0.54 });
+        this.spawnSparks(pos, { color: 0x7dd3fc, count: 18, speed: 4.0, duration: 0.55 });
       }
       return;
     }
 
     if (heroId === 'ra' || heroId === 'amaterasu') {
-      // 烈日焚天／天照日輪降臨
+      // 烈日焚天／天照日輪降臨：貫穿天際雙層太陽神柱＋灼熱日輪墜落＋耀斑衝擊環
+      const mainCol = heroId === 'ra' ? 0xf59e0b : 0xfef08a;
       for (const pos of targets) {
-        const sun = new THREE.Mesh(new THREE.SphereGeometry(0.62, 14, 12), makeAddMat(heroId === 'ra' ? 0xf59e0b : 0xfef08a, 0.92));
-        sun.position.set(pos.x, 3.6, pos.z);
-        this._register(sun, 0.68, (p) => {
-          sun.position.y = 3.6 * (1 - p) + 0.7;
+        const coreBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 5.4, 12, 1, true), makeAddMat(0xffffff, 0.9, { side: THREE.DoubleSide }));
+        coreBeam.position.set(pos.x, 2.7, pos.z);
+        this._register(coreBeam, 0.64, (p) => {
+          coreBeam.scale.set(0.7 + p * 0.9, 1, 0.7 + p * 0.9);
+          coreBeam.material.opacity = (1 - p) * 0.9;
+        });
+
+        const sun = new THREE.Mesh(new THREE.SphereGeometry(0.62, 14, 12), makeAddMat(mainCol, 0.92));
+        sun.position.set(pos.x, 3.8, pos.z);
+        this._register(sun, 0.7, (p) => {
+          sun.position.y = 3.8 * (1 - p) + 0.7;
           sun.scale.setScalar(0.8 + p * 1.5);
           sun.material.opacity = (1 - p) * 0.92;
         });
-        this.spawnSparks(pos, { color, count: 14, speed: 3.2, duration: 0.55 });
+        this._spawnImpactShockwave(pos, mainCol, { maxScale: 2.6, duration: 0.6 });
+        this.spawnSparks(pos, { color: mainCol, count: 18, speed: 3.6, duration: 0.58 });
       }
       return;
     }
@@ -585,30 +678,80 @@ export class VfxManager {
     if (heroId === 'orochi') {
       // 八岐大蛇多道紫炎毒焰吐息＋毒爆環
       for (const pos of targets) {
-        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.46, casterPos.distanceTo(pos) + 0.8, 8), makeAddMat(0xa855f7, 0.88));
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.48, casterPos.distanceTo(pos) + 0.8, 10), makeAddMat(0xa855f7, 0.88));
         const mid = casterPos.clone().lerp(pos, 0.5);
         beam.position.set(mid.x, 0.95, mid.z);
         beam.lookAt(pos.x, 0.95, pos.z);
         beam.rotateX(Math.PI / 2);
-        this._register(beam, 0.56, (p) => {
+        this._register(beam, 0.58, (p) => {
           beam.scale.set(1 + p * 0.8, 1, 1 + p * 0.8);
           beam.material.opacity = (1 - p) * 0.88;
         });
-        this.spawnSparks(pos, { color: 0xc084fc, count: 16, speed: 3.6, duration: 0.58, size: 0.12 });
+        this._spawnImpactShockwave(pos, 0xc026d3, { maxScale: 2.4, duration: 0.56 });
+        this.spawnSparks(pos, { color: 0xc084fc, count: 18, speed: 3.8, duration: 0.58, size: 0.12 });
       }
       return;
     }
 
-    // 洛基（翡翠符文爆裂）、阿努比斯（冥界審判光柱）及其他神話爆發
+    if (heroId === 'loki') {
+      // 洛基【詭計幻影刃】：5 道翡翠影刃環繞合擊＋翡翠符文衝擊波
+      for (const pos of targets) {
+        for (let b = 0; b < 5; b += 1) {
+          const angle = (Math.PI * 2 * b) / 5;
+          const blade = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.95, 4), makeAddMat(0x34d399, 0.94));
+          blade.position.set(pos.x + Math.cos(angle) * 1.8, 1.0, pos.z + Math.sin(angle) * 1.8);
+          blade.lookAt(pos.x, 0.9, pos.z);
+          blade.rotateX(Math.PI / 2);
+          this._register(blade, 0.52, (p) => {
+            const r = 1.8 * (1 - p);
+            blade.position.set(pos.x + Math.cos(angle + p * 1.2) * r, 1.0 - p * 0.15, pos.z + Math.sin(angle + p * 1.2) * r);
+            blade.material.opacity = (1 - p * 0.65) * 0.94;
+          });
+        }
+        this._spawnImpactShockwave(pos, 0x34d399, { maxScale: 2.2, duration: 0.54 });
+        this.spawnSparks(pos, { color: 0x34d399, count: 16, speed: 3.8, duration: 0.52, size: 0.11 });
+      }
+      return;
+    }
+
+    if (heroId === 'anubis') {
+      // 阿努比斯【冥界天秤審判】：雙層青魂旋環＋冥域審判光柱＋地面符文爆裂
+      for (const pos of targets) {
+        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, 3.8, 10, 1, true), makeAddMat(0x22d3ee, 0.88, { side: THREE.DoubleSide }));
+        pillar.position.set(pos.x, 1.9, pos.z);
+        this._register(pillar, 0.62, (p) => {
+          pillar.rotation.y += 0.16;
+          pillar.scale.set(0.75 + p * 1.15, 1, 0.75 + p * 1.15);
+          pillar.material.opacity = (1 - p) * 0.88;
+        });
+        for (const h of [0.6, 1.8]) {
+          const soulRing = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.06, 8, 22), makeAddMat(0xf59e0b, 0.88));
+          soulRing.rotation.x = Math.PI / 2;
+          soulRing.position.set(pos.x, h, pos.z);
+          this._register(soulRing, 0.6, (p) => {
+            soulRing.rotation.z -= 0.18;
+            soulRing.position.y = h + p * 0.9;
+            soulRing.scale.setScalar(0.8 + p * 0.9);
+            soulRing.material.opacity = (1 - p) * 0.88;
+          });
+        }
+        this._spawnImpactShockwave(pos, 0x22d3ee, { maxScale: 2.3, duration: 0.56 });
+        this.spawnSparks(pos, { color: 0x22d3ee, count: 16, speed: 3.5, duration: 0.54 });
+      }
+      return;
+    }
+
+    // 兜底神話爆發
     for (const pos of targets) {
-      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.68, 3.4, 8, 1, true), makeAddMat(color, 0.86, { side: THREE.DoubleSide }));
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.68, 3.4, 10, 1, true), makeAddMat(color, 0.86, { side: THREE.DoubleSide }));
       pillar.position.set(pos.x, 1.7, pos.z);
       this._register(pillar, 0.58, (p) => {
         pillar.rotation.y += 0.14;
         pillar.scale.set(0.8 + p * 1.2, 1, 0.8 + p * 1.2);
         pillar.material.opacity = (1 - p) * 0.86;
       });
-      this.spawnSparks(pos, { color, count: 12, speed: 3.2, duration: 0.5 });
+      this._spawnImpactShockwave(pos, color, { maxScale: 2.1, duration: 0.52 });
+      this.spawnSparks(pos, { color, count: 14, speed: 3.4, duration: 0.52 });
     }
   }
 
