@@ -118,6 +118,13 @@ export const BLESSINGS = Object.freeze([
     desc: '己方 2★ 以上英雄攻擊 +25%、最大生命 +25%',
     effect: { highStarAtkPct: 0.25, highStarHpPct: 0.25 },
   },
+  {
+    id: 'mythic_artifact_vault',
+    name: '遠古聖遺物寶匣',
+    tier: 'prismatic',
+    desc: '立即獲得 1 件隨機高級「遠古神話聖遺物」與 +4 聖幣',
+    effect: { grantMythicArtifact: 1, instantGold: 4 },
+  },
 ]);
 
 export const BLESSING_MAP = Object.freeze(

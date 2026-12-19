@@ -128,6 +128,12 @@ function buildCombatUnit(raw, side, index, synergies, altarByKey, blessingMods =
     if (s.skillPowerPct) skillPowerPct += s.skillPowerPct;
     if (s.regenPctPerSec) regenMaxHpPctPerSec += s.regenPctPerSec;
     if (s.lifestealPct) extraLifestealPct += s.lifestealPct;
+    if (s.damageReductionPct) damageReductionPct += s.damageReductionPct;
+    if (s.allStatsPct) {
+      maxHp = Math.round(maxHp * (1 + s.allStatsPct));
+      atk = Math.round(atk * (1 + s.allStatsPct));
+      armor = Math.round(armor * (1 + s.allStatsPct));
+    }
   }
 
   return {

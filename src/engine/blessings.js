@@ -7,6 +7,7 @@ import { BLESSINGS, BLESSING_TRIGGER_STAGES, getBlessingById } from '../data/ble
 import { getCharmById } from '../data/charms.js';
 import { getTacticianById } from '../data/tacticians.js';
 import { getWorldEventById } from '../data/worldEvents.js';
+import { rollMythicArtifact } from '../data/relics.js';
 import { addXp } from './economy.js';
 import { grantRandomMaterial } from './relics.js';
 
@@ -139,6 +140,13 @@ export function applyBlessingToState(state, blessingId, { rng = Math.random } = 
   if (e.grantMaterials) {
     for (let i = 0; i < e.grantMaterials; i += 1) {
       grantRandomMaterial(state, { rng });
+    }
+  }
+  if (e.grantMythicArtifact) {
+    if (!Array.isArray(state.relics)) state.relics = [];
+    for (let i = 0; i < e.grantMythicArtifact; i += 1) {
+      const art = rollMythicArtifact(rng);
+      if (art) state.relics.push(art.id);
     }
   }
 
