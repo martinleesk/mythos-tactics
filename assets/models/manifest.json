@@ -41,6 +41,24 @@
     "merlin": "./assets/models/merlin.glb?v=14",
     "mordred": "./assets/models/mordred.glb?v=14",
     "chernobog": "./assets/models/chernobog.glb?v=14",
-    "firebird_zhar": "./assets/models/firebird_zhar.glb?v=14"
+    "firebird_zhar": "./assets/models/firebird_zhar.glb?v=14",
+    "marduk": "./assets/models/marduk.glb?v=15",
+    "fuxi": "./assets/models/fuxi.glb?v=15",
+    "yangjian": "./assets/models/yangjian.glb?v=15",
+    "hera": "./assets/models/hera.glb?v=15",
+    "ares": "./assets/models/ares.glb?v=15",
+    "freya": "./assets/models/freya.glb?v=15",
+    "tyr": "./assets/models/tyr.glb?v=15",
+    "isis": "./assets/models/isis.glb?v=15",
+    "kaguya": "./assets/models/kaguya.glb?v=15",
+    "shamash": "./assets/models/shamash.glb?v=15",
+    "nuada": "./assets/models/nuada.glb?v=15",
+    "morrigan": "./assets/models/morrigan.glb?v=15",
+    "ah_puch": "./assets/models/ah_puch.glb?v=15",
+    "hunahpu": "./assets/models/hunahpu.glb?v=15",
+    "lady_lake": "./assets/models/lady_lake.glb?v=15",
+    "morgan_le_fay": "./assets/models/morgan_le_fay.glb?v=15",
+    "belobog": "./assets/models/belobog.glb?v=15",
+    "morana": "./assets/models/morana.glb?v=15"
   }
 }
