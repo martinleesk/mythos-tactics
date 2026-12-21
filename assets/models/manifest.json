@@ -27,6 +27,20 @@
     "danu": "./assets/models/danu.glb?v=13",
     "quetzalcoatl": "./assets/models/quetzalcoatl.glb?v=13",
     "king_arthur": "./assets/models/king_arthur.glb?v=13",
-    "perun": "./assets/models/perun.glb?v=13"
+    "perun": "./assets/models/perun.glb?v=13",
+    "nuwa": "./assets/models/nuwa.glb?v=14",
+    "hades": "./assets/models/hades.glb?v=14",
+    "fenrir": "./assets/models/fenrir.glb?v=14",
+    "set": "./assets/models/set.glb?v=14",
+    "izanami": "./assets/models/izanami.glb?v=14",
+    "tiamat": "./assets/models/tiamat.glb?v=14",
+    "scathach": "./assets/models/scathach.glb?v=14",
+    "lugh": "./assets/models/lugh.glb?v=14",
+    "kukulkan": "./assets/models/kukulkan.glb?v=14",
+    "kinich": "./assets/models/kinich.glb?v=14",
+    "merlin": "./assets/models/merlin.glb?v=14",
+    "mordred": "./assets/models/mordred.glb?v=14",
+    "chernobog": "./assets/models/chernobog.glb?v=14",
+    "firebird_zhar": "./assets/models/firebird_zhar.glb?v=14"
   }
 }
