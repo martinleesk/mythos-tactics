@@ -17,6 +17,16 @@
     "amaterasu": "./assets/models/amaterasu.glb?v=12",
     "susanoo": "./assets/models/susanoo.glb?v=12",
     "tsukuyomi": "./assets/models/tsukuyomi.glb?v=12",
-    "orochi": "./assets/models/orochi.glb?v=12"
+    "orochi": "./assets/models/orochi.glb?v=12",
+    "pangu": "./assets/models/pangu.glb?v=13",
+    "apollo": "./assets/models/apollo.glb?v=13",
+    "odin": "./assets/models/odin.glb?v=13",
+    "osiris": "./assets/models/osiris.glb?v=13",
+    "izanagi": "./assets/models/izanagi.glb?v=13",
+    "gilgamesh": "./assets/models/gilgamesh.glb?v=13",
+    "danu": "./assets/models/danu.glb?v=13",
+    "quetzalcoatl": "./assets/models/quetzalcoatl.glb?v=13",
+    "king_arthur": "./assets/models/king_arthur.glb?v=13",
+    "perun": "./assets/models/perun.glb?v=13"
   }
 }
