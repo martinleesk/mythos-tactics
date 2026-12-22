@@ -18,7 +18,7 @@ class HeroModelLoader {
     this.loadingPromises = new Map();
   }
 
-  async init(manifestUrl = './assets/models/manifest.json?v=15') {
+  async init(manifestUrl = './assets/models/manifest.json?v=16') {
     try {
       const res = await fetch(manifestUrl, { cache: 'no-store' });
       if (!res.ok) return;
