@@ -113,6 +113,10 @@ export class HudController {
     this.elAltars = document.getElementById('altar-list');
     this.elBench = document.getElementById('bench-slots');
     this.elShop = document.getElementById('shop-cards');
+    this.elShopCharmPill = document.getElementById('shop-charm-pill');
+    this.elShopCharmPill?.addEventListener('click', () => {
+      this.cb.onBuyCharm?.();
+    });
     this.elFloating = document.getElementById('floating-layer');
 
     this.elSelectionBar = document.getElementById('selection-bar');
@@ -345,10 +349,16 @@ export class HudController {
   showBlessingModal(choices, onPick, onRerollSlot = null) {
     let activeChoices = [...choices];
     const rerolledSlots = new Set();
+    const TIER_META = {
+      silver: { label: '白銀石碑', crest: '◇' },
+      gold: { label: '黃金石碑', crest: '◈' },
+      prismatic: { label: '稜彩聖碑', crest: '✦' },
+    };
 
     const renderChoices = () => {
       this.elBlessingChoices.innerHTML = '';
       activeChoices.forEach((b, idx) => {
+        const tierMeta = TIER_META[b.tier] ?? TIER_META.gold;
         const wrap = document.createElement('div');
         wrap.className = 'blessing-slot-wrap';
 
@@ -356,11 +366,15 @@ export class HudController {
         btn.type = 'button';
         btn.className = `blessing-tablet tier-${b.tier}`;
         btn.innerHTML = `
-          <div>
+          <div class="blessing-tablet-top">
+            <span class="blessing-tier-badge">${tierMeta.crest} ${tierMeta.label}</span>
+          </div>
+          <div class="blessing-tablet-body">
             <div class="blessing-tablet-name">${b.name}</div>
+            <div class="blessing-tablet-divider"></div>
             <div class="blessing-tablet-desc">${b.desc}</div>
           </div>
-          <div class="shop-card-skill">點擊接受賜福</div>
+          <div class="blessing-tablet-cta">銘刻此賜福</div>
         `;
         btn.addEventListener('click', () => {
           this.elBlessingModal.classList.add('hidden');
@@ -371,10 +385,10 @@ export class HudController {
         if (onRerollSlot) {
           const rerollBtn = document.createElement('button');
           rerollBtn.type = 'button';
-          rerollBtn.className = 'blessing-reroll-btn';
           const used = rerolledSlots.has(idx);
+          rerollBtn.className = `blessing-reroll-btn${used ? ' used' : ''}`;
           rerollBtn.disabled = used;
-          rerollBtn.textContent = used ? '已刷新' : '↻ 免費刷新';
+          rerollBtn.textContent = used ? '已用完 (0/1)' : '↻ 免費刷新 (1/1)';
           rerollBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             if (rerolledSlots.has(idx)) return;
@@ -869,27 +883,21 @@ export class HudController {
       this.elShop.appendChild(card);
     });
 
-    // 商店第 6 格：一次性戰術神諭秘卷（每回合限購 1 次）
-    if (state.shopCharm) {
-      const ch = state.shopCharm;
-      const charmBtn = document.createElement('button');
-      charmBtn.type = 'button';
-      charmBtn.className = 'shop-card shop-charm-card';
-      charmBtn.disabled = !isPrep || state.gold < ch.cost;
-      charmBtn.title = `戰術秘卷【${ch.name}】：${ch.desc}`;
-      charmBtn.innerHTML = `
-        <div class="shop-charm-body">
-          <span class="shop-charm-tag">戰術秘卷</span>
-          <span class="shop-charm-ico">${ch.icon}</span>
-          <span class="shop-charm-desc">${ch.desc}</span>
-        </div>
-        <div class="shop-card-footer cost-bar-5">
-          <span class="shop-card-name">${ch.name}</span>
-          <span class="shop-card-price">${iconSvg('coin', 'ui-ico-xs')}${ch.cost}</span>
-        </div>
-      `;
-      charmBtn.addEventListener('click', () => this.cb.onBuyCharm?.());
-      this.elShop.appendChild(charmBtn);
+    // 戰術秘卷獨立顯示於右側按鈕（商店嚴格保持單列 5 張英雄卡，絕不掉行）
+    if (this.elShopCharmPill) {
+      if (state.shopCharm) {
+        const ch = state.shopCharm;
+        this.elShopCharmPill.classList.remove('hidden');
+        this.elShopCharmPill.disabled = !isPrep || state.gold < ch.cost;
+        this.elShopCharmPill.title = `戰術秘卷【${ch.name}】：${ch.desc}`;
+        this.elShopCharmPill.innerHTML = `
+          <span class="charm-pill-tag">戰術秘卷</span>
+          <span class="charm-pill-name">${ch.icon} ${ch.name}</span>
+          <span class="charm-pill-cost">${iconSvg('coin', 'ui-ico-xs')}${ch.cost}</span>
+        `;
+      } else {
+        this.elShopCharmPill.classList.add('hidden');
+      }
     }
 
     // 選取操作條
