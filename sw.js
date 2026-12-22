@@ -3,7 +3,7 @@
  * 策略：核心靜態資源預快取 + Network-First（確保版本即時更新，離線時自動回退快取）
  */
 
-const CACHE_NAME = 'mythos-tactics-v69';
+const CACHE_NAME = 'mythos-tactics-v70';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -12,6 +12,14 @@ const CORE_ASSETS = [
   './assets/icons/icon.svg',
   './assets/arena/cover_heroes.jpg',
   './assets/arena/hub_terrace.jpg',
+  './assets/tacticians/flame_hero.webp',
+  './assets/tacticians/sword_maiden.webp',
+  './assets/tacticians/astral_spirit.webp',
+  './assets/tacticians/moon_fox.webp',
+  './assets/tacticians/jade_kirin.webp',
+  './assets/tacticians/solar_wolf.webp',
+  './assets/tacticians/thunder_tiger.webp',
+  './assets/tacticians/gold_pegasus.webp',
   './assets/tacticians/flame_hero.jpg',
   './assets/tacticians/sword_maiden.jpg',
   './assets/tacticians/astral_spirit.jpg',

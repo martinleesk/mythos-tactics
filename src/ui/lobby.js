@@ -346,8 +346,8 @@ export class LobbyController {
       for (const t of TACTICIANS) {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `tac-medallion${this.selectedTacticianId === t.id ? ' active' : ''}`;
-        btn.innerHTML = `<img class="tac-medallion-img" src="./assets/tacticians/${t.id}.jpg?v=5" alt="${t.name}" />`;
+        btn.className = `tac-medallion${this.selectedTacticianId === t.id ? ' selected' : ''}`;
+        btn.innerHTML = `<img class="tac-medallion-img" src="./assets/tacticians/${t.id}.jpg?v=6" alt="${t.name}" />`;
         btn.title = `${t.name} · ${t.perkName ?? t.subtitle}`;
         btn.addEventListener('click', () => {
           this.selectedTacticianId = t.id;
@@ -368,12 +368,14 @@ export class LobbyController {
     this.tacticianShowcaseEl.innerHTML = `
       <div class="hub-tac-stage">
         <div class="hub-tac-aura"></div>
-        <img class="hub-tac-hero-art" src="./assets/tacticians/${cur.id}.jpg?v=5" alt="${cur.name}" />
+        <div class="hub-tac-shadow"></div>
+        <img class="hub-tac-hero-art" src="./assets/tacticians/${cur.id}.webp?v=6" alt="${cur.name}" />
       </div>
-      <div class="hub-tac-caption">
-        <span class="hub-tac-role">當前出戰守護靈 · ${cur.subtitle}</span>
-        <strong>${cur.name}</strong>
-        <div class="hub-tac-perk">✦ 天賦【${cur.perkName ?? '神域庇佑'}】${cur.perkDesc ?? ''}</div>
+      <div class="hub-tac-info">
+        <div class="hub-tac-kicker">當前出戰守護靈 · ${cur.subtitle}</div>
+        <div class="hub-tac-name">${cur.name}</div>
+        <div class="hub-tac-divider"></div>
+        <div class="hub-tac-trait">✦ ${cur.perkName ?? '神域庇佑'}：${cur.perkDesc ?? ''}</div>
       </div>
     `;
   }
