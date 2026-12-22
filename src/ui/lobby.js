@@ -10,6 +10,8 @@ import { applyRankDelta, calculateRankDelta, getRankInfo } from '../engine/ranke
 import { getWinnerMoment } from '../data/winnerMoments.js';
 import { createRoomCode } from '../engine/roomProtocol.js';
 import { HeroViewer3D } from '../render3d/heroViewer3d.js';
+import { RELICS, RELIC_MAP } from '../data/relics.js';
+import { renderItemIcon } from './itemIcons.js';
 
 const SPOTLIGHT_IDS = ['sun_wukong', 'nezha', 'nine_tailed_fox', 'zeus', 'athena', 'thor', 'orochi'];
 
@@ -32,6 +34,13 @@ export class LobbyController {
     this.galleryDetail = document.getElementById('gallery-detail');
     this.endgameSummary = document.getElementById('endgame-summary');
     this.heroViewer3d = null;
+    this.galleryShow3d = false;
+    this.profileModal = document.getElementById('profile-modal');
+    this.profileBody = document.getElementById('profile-body');
+    this.selectedAvatar = 'tactician:flame_hero';
+    try {
+      this.selectedAvatar = localStorage.getItem('mythos_profile_avatar') || `tactician:${this.selectedTacticianId}`;
+    } catch {}
     this.winnerCinemaEl = document.getElementById('winner-cinema');
     this.winnerCinemaTimer = null;
 
@@ -39,6 +48,7 @@ export class LobbyController {
     this._renderTacticianPicker();
     this._renderRankCard();
     this._initAuth();
+    this._initProfile();
     this._bindEvents();
   }
 
@@ -211,18 +221,134 @@ export class LobbyController {
     `;
   }
 
+  _initProfile() {
+    this.profileBtn = document.getElementById('hub-profile-btn');
+    this.avatarWrap = document.getElementById('hub-avatar-wrap');
+    this._renderHubAvatar();
+
+    this.profileBtn?.addEventListener('click', () => this.openProfileModal());
+    document.getElementById('profile-close-btn')?.addEventListener('click', () => {
+      this.profileModal?.classList.add('hidden');
+    });
+    this.profileModal?.addEventListener('click', (e) => {
+      if (e.target === this.profileModal) this.profileModal.classList.add('hidden');
+    });
+  }
+
+  _getAvatarUrl(avatarKey = this.selectedAvatar) {
+    if (!avatarKey || !avatarKey.includes(':')) return `./assets/tacticians/${this.selectedTacticianId}.jpg?v=5`;
+    const [kind, id] = avatarKey.split(':');
+    return kind === 'hero' ? `./assets/portraits/${id}.jpg` : `./assets/tacticians/${id}.jpg?v=5`;
+  }
+
+  _renderHubAvatar() {
+    if (!this.avatarWrap) return;
+    const url = this._getAvatarUrl();
+    this.avatarWrap.innerHTML = `<img class="hub-avatar-img" src="${url}" alt="頭像" />`;
+  }
+
+  _loadProfileStats() {
+    try {
+      return JSON.parse(localStorage.getItem('mythos_profile_stats') || '{}');
+    } catch {
+      return {};
+    }
+  }
+
+  openProfileModal() {
+    if (!this.profileModal || !this.profileBody) return;
+    const info = getRankInfo(this.rankLp);
+    const stats = this._loadProfileStats();
+    const games = stats.games || 0;
+    const wins = stats.wins || 0;
+    const top4 = stats.top4 || 0;
+    const winRate = games > 0 ? Math.round((wins / games) * 100) : 0;
+    const top4Rate = games > 0 ? Math.round((top4 / games) * 100) : 0;
+    const curName = this.currentUser || '訪客弈師';
+
+    const avatarChoices = [
+      ...TACTICIANS.map((t) => ({ key: `tactician:${t.id}`, label: t.name, src: `./assets/tacticians/${t.id}.jpg?v=5` })),
+      ...HEROES.filter((h) => h.cost === 5).map((h) => ({ key: `hero:${h.id}`, label: h.name, src: `./assets/portraits/${h.id}.jpg` })),
+    ];
+
+    this.profileBody.innerHTML = `
+      <div class="profile-top-grid">
+        <div class="profile-identity-card">
+          <img class="profile-big-avatar" src="${this._getAvatarUrl()}" alt="${curName}" />
+          <div class="profile-name-edit">
+            <label class="profile-label">弈師稱號</label>
+            <div class="profile-name-row">
+              <input id="profile-name-input" class="room-input" type="text" maxlength="16" value="${curName}" />
+              <button id="profile-save-name-btn" class="btn btn-primary" type="button">儲存名稱</button>
+            </div>
+            <div class="profile-rank-pill" style="border-color:${info.tier.color}">
+              <span>${info.tier.icon}</span>
+              <strong style="color:${info.tier.color}">${info.tier.name}</strong>
+              <small>${info.lp} LP</small>
+            </div>
+          </div>
+        </div>
+        <div class="profile-stats-grid">
+          <div class="pstat-box"><span>總對局</span><strong>${games}</strong></div>
+          <div class="pstat-box"><span>吃雞勝場</span><strong>${wins}</strong></div>
+          <div class="pstat-box"><span>吃雞率</span><strong>${winRate}%</strong></div>
+          <div class="pstat-box"><span>前四率</span><strong>${top4Rate}%</strong></div>
+        </div>
+      </div>
+      <div class="profile-avatar-section">
+        <div class="profile-label">自訂神域頭像（8 守護靈 ＋ 10 傳說主神）</div>
+        <div class="profile-avatar-grid">
+          ${avatarChoices.map((a) => `
+            <button type="button" class="profile-avatar-opt${this.selectedAvatar === a.key ? ' active' : ''}" data-avatar="${a.key}" title="${a.label}">
+              <img src="${a.src}" alt="${a.label}" loading="lazy" />
+              <span>${a.label}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+      <div class="profile-footer-actions">
+        <button id="profile-switch-account-btn" class="btn btn-secondary" type="button">切換帳號 / 登出</button>
+      </div>
+    `;
+
+    this.profileBody.querySelector('#profile-save-name-btn')?.addEventListener('click', () => {
+      const val = (this.profileBody.querySelector('#profile-name-input')?.value || '').trim();
+      if (val.length < 2) return;
+      this.currentUser = val;
+      try { localStorage.setItem('mythos_auth_current', val); } catch {}
+      this._refreshAuthUI();
+      this.openProfileModal();
+    });
+
+    this.profileBody.querySelectorAll('.profile-avatar-opt').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.selectedAvatar = btn.dataset.avatar;
+        try { localStorage.setItem('mythos_profile_avatar', this.selectedAvatar); } catch {}
+        this._renderHubAvatar();
+        this.openProfileModal();
+      });
+    });
+
+    this.profileBody.querySelector('#profile-switch-account-btn')?.addEventListener('click', () => {
+      this.profileModal.classList.add('hidden');
+      this.authBtn?.click();
+    });
+
+    this.profileModal.classList.remove('hidden');
+  }
+
   _renderTacticianPicker() {
     const activeTac = getTacticianById(this.selectedTacticianId);
     this.selectedTacticianId = activeTac.id;
     if (this.tacticianBar) {
-      this.tacticianBar.innerHTML = '<span class="tactician-label">出戰守護靈（8 選 1）：</span><div class="tactician-grid"></div>';
-      const grid = this.tacticianBar.querySelector('.tactician-grid');
+      this.tacticianBar.innerHTML = '<span class="tactician-label">出戰守護靈</span><div class="tactician-medallion-row"></div>';
+      const grid = this.tacticianBar.querySelector('.tactician-medallion-row');
       for (const t of TACTICIANS) {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `tactician-pill${this.selectedTacticianId === t.id ? ' active' : ''}`;
-        btn.innerHTML = `<img class="tac-mini-ico" src="./assets/tacticians/${t.id}.jpg?v=4" alt="${t.name}" /><span>${t.name}</span>`;
-        btn.title = t.subtitle;
+        btn.className = `tac-medallion${this.selectedTacticianId === t.id ? ' active' : ''}`;
+        btn.innerHTML = `<img class="tac-medallion-img" src="./assets/tacticians/${t.id}.jpg?v=5" alt="${t.name}" />`;
+        btn.title = `${t.name} · ${t.perkName ?? t.subtitle}`;
         btn.addEventListener('click', () => {
           this.selectedTacticianId = t.id;
           try { localStorage.setItem('mythos_tactician', t.id); } catch {}
@@ -240,13 +366,13 @@ export class LobbyController {
     const cur = getTacticianById(this.selectedTacticianId);
     if (!cur) return;
     this.tacticianShowcaseEl.innerHTML = `
-      <div class="hub-tac-halo">
-        <img class="hub-tac-art" src="./assets/tacticians/${cur.id}.jpg?v=4" alt="${cur.name}" />
+      <div class="hub-tac-stage">
+        <div class="hub-tac-aura"></div>
+        <img class="hub-tac-hero-art" src="./assets/tacticians/${cur.id}.jpg?v=5" alt="${cur.name}" />
       </div>
       <div class="hub-tac-caption">
-        <span class="hub-tac-role">當前出戰守護靈</span>
+        <span class="hub-tac-role">當前出戰守護靈 · ${cur.subtitle}</span>
         <strong>${cur.name}</strong>
-        <small>${cur.subtitle}</small>
         <div class="hub-tac-perk">✦ 天賦【${cur.perkName ?? '神域庇佑'}】${cur.perkDesc ?? ''}</div>
       </div>
     `;
@@ -552,63 +678,109 @@ export class LobbyController {
     if (!this.galleryDetail) return;
     const hero = getHeroById(this.selectedHeroId) ?? HEROES[0];
     if (!hero) return;
-    const pName = PANTHEON_SYNERGIES[hero.pantheon]?.name ?? hero.pantheon;
-    const rName = ROLE_SYNERGIES[hero.role]?.name ?? hero.role;
+    const pSyn = PANTHEON_SYNERGIES[hero.pantheon];
+    const rSyn = ROLE_SYNERGIES[hero.role];
+    const pName = pSyn?.name ?? hero.pantheon;
+    const rName = rSyn?.name ?? hero.role;
 
-    // 保留 3D 舞台容器不被清空重覆建立 WebGLRenderer
-    let stageWrap = this.galleryDetail.querySelector('#gallery-3d-wrap');
+    const roleRelicRecs = {
+      guardian: ['aegis_shield', 'immortal_chalice', 'phoenix_cloak'],
+      vanguard: ['golden_cudgel', 'titan_greatsword', 'mjolnir_hammer'],
+      oracle: ['solar_scepter', 'lotus_lamp', 'mjolnir_hammer'],
+      marksman: ['eye_of_horus', 'zephyr_wings', 'golden_cudgel'],
+    };
+    const recIds = roleRelicRecs[hero.role] ?? RELICS.slice(0, 3).map((r) => r.id);
+    const recHtml = recIds
+      .map((id) => RELIC_MAP[id])
+      .filter(Boolean)
+      .map((r) => `<div class="gd-rec-item" title="${r.desc}">${renderItemIcon(r.id, 'relic-svg-ico')}<div><strong>${r.name}</strong><small>${r.desc}</small></div></div>`)
+      .join('');
+
+    const hpPct = Math.min(100, Math.round((hero.maxHp / 1300) * 100));
+    const atkPct = Math.min(100, Math.round((hero.atk / 110) * 100));
+    const armPct = Math.min(100, Math.round((hero.armor / 65) * 100));
+
+    let heroStageWrap = this.galleryDetail.querySelector('#gd-visual-wrap');
     let infoWrap = this.galleryDetail.querySelector('#gallery-info-wrap');
-    if (!stageWrap || !infoWrap) {
+    if (!heroStageWrap || !infoWrap) {
       this.galleryDetail.innerHTML = `
-        <div id="gallery-3d-wrap" class="gallery-3d-wrap">
-          <div id="gallery-3d-stage" class="gallery-3d-stage" title="左右拖曳可 360° 旋轉欣賞 3D 英雄"></div>
-          <div class="gallery-3d-hint">👆 左右拖曳 360° 旋轉賞析真 3D 骨骼模型</div>
-          <div class="gallery-anim-row">
-            <button type="button" class="gallery-anim-btn" data-anim="idle">🧍 待機</button>
-            <button type="button" class="gallery-anim-btn" data-anim="run">🏃 跑步</button>
-            <button type="button" class="gallery-anim-btn" data-anim="attack">⚔ 普攻</button>
-            <button type="button" class="gallery-anim-btn" data-anim="cast">✨ 大招</button>
+        <div id="gd-visual-wrap" class="gd-visual-wrap">
+          <div id="gd-portrait-banner" class="gd-portrait-banner"></div>
+          <div id="gallery-3d-wrap" class="gallery-3d-wrap hidden">
+            <div id="gallery-3d-stage" class="gallery-3d-stage" title="左右拖曳可 360° 旋轉欣賞 3D 英雄"></div>
+            <div class="gallery-anim-row">
+              <button type="button" class="gallery-anim-btn" data-anim="idle">待機</button>
+              <button type="button" class="gallery-anim-btn" data-anim="run">跑步</button>
+              <button type="button" class="gallery-anim-btn" data-anim="attack">普攻</button>
+              <button type="button" class="gallery-anim-btn" data-anim="cast">大招</button>
+            </div>
           </div>
+          <button id="gd-toggle-3d-btn" class="gd-toggle-3d-btn" type="button">切換 360° 3D 鑑賞</button>
         </div>
-        <div id="gallery-info-wrap"></div>
+        <div id="gallery-info-wrap" class="gd-info-wrap"></div>
       `;
-      stageWrap = this.galleryDetail.querySelector('#gallery-3d-wrap');
+      heroStageWrap = this.galleryDetail.querySelector('#gd-visual-wrap');
       infoWrap = this.galleryDetail.querySelector('#gallery-info-wrap');
-      const stageEl = stageWrap.querySelector('#gallery-3d-stage');
+      const stageEl = heroStageWrap.querySelector('#gallery-3d-stage');
       this.heroViewer3d = new HeroViewer3D(stageEl);
-      stageWrap.querySelectorAll('.gallery-anim-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          this.heroViewer3d?.playAnim(btn.dataset.anim);
-        });
+      heroStageWrap.querySelectorAll('.gallery-anim-btn').forEach((btn) => {
+        btn.addEventListener('click', () => this.heroViewer3d?.playAnim(btn.dataset.anim));
+      });
+      heroStageWrap.querySelector('#gd-toggle-3d-btn')?.addEventListener('click', () => {
+        this.galleryShow3d = !this.galleryShow3d;
+        this._syncGalleryVisualMode(getHeroById(this.selectedHeroId) ?? HEROES[0]);
       });
     }
 
-    this.heroViewer3d?.showHero(hero);
-    this.heroViewer3d?.start();
+    const bannerEl = heroStageWrap.querySelector('#gd-portrait-banner');
+    if (bannerEl) {
+      bannerEl.innerHTML = `
+        <img class="gd-splash-img" src="./assets/portraits/${hero.id}.jpg" alt="${hero.name}" />
+        <div class="gd-splash-overlay">
+          <div class="gd-splash-tags">
+            <span class="gd-badge pan">${pName}</span>
+            <span class="gd-badge role">${rName}</span>
+            <span class="gd-badge cost cost-${hero.cost}">${hero.cost} 費</span>
+          </div>
+          <h3 class="gd-splash-name">${hero.name}</h3>
+        </div>
+      `;
+    }
+
+    this._syncGalleryVisualMode(hero);
 
     infoWrap.innerHTML = `
-      <div class="gallery-detail-top">
-        <div class="gallery-detail-head">
-          <h3>${hero.name} <span class="detail-cost">${hero.cost}✦</span></h3>
-          <div class="detail-tags">
-            <span class="detail-tag">${pName}</span>
-            <span class="detail-tag">${rName}</span>
-            <span class="detail-tag">3D 真骨骼實裝</span>
-          </div>
-          <div class="detail-stats">
-            <span>❤ 生命 ${hero.maxHp}</span>
-            <span>⚔ 攻擊 ${hero.atk}</span>
-            <span>🛡 護甲 ${hero.armor}</span>
-            <span>🎯 射程 ${hero.range} 格</span>
-            <span>💧 魔力 ${hero.startMana}/${hero.maxMana}</span>
-          </div>
-        </div>
+      <div class="gd-stat-bars">
+        <div class="gd-sbar"><span>生命</span><div class="gd-track"><i style="width:${hpPct}%;background:#22c55e"></i></div><b>${hero.maxHp}</b></div>
+        <div class="gd-sbar"><span>攻擊</span><div class="gd-track"><i style="width:${atkPct}%;background:#f59e0b"></i></div><b>${hero.atk}</b></div>
+        <div class="gd-sbar"><span>護甲</span><div class="gd-track"><i style="width:${armPct}%;background:#60a5fa"></i></div><b>${hero.armor}</b></div>
+        <div class="gd-smeta"><span>射程 ${hero.range} 格</span><span>魔力 ${hero.startMana}/${hero.maxMana}</span><span>攻速 ${hero.attackSpeed ?? 0.75}/s</span></div>
       </div>
-      <div class="detail-skill-box">
-        <div class="detail-skill-title">✨ 專屬神話大招：${hero.skill.name}</div>
-        <p class="detail-skill-desc">${hero.skill.description ?? `釋放強大神話技能，對敵軍造成毀滅性打擊或保護友軍。`}</p>
+      <div class="gd-skill-card">
+        <div class="gd-skill-kicker">專屬神話奧義</div>
+        <div class="gd-skill-name">${hero.skill.name}</div>
+        <p class="gd-skill-desc">${hero.skill.description ?? '釋放強大神話奧義，主宰戰場局勢。'}</p>
+      </div>
+      <div class="gd-rec-section">
+        <div class="gd-skill-kicker">推薦神裝三件套</div>
+        <div class="gd-rec-list">${recHtml}</div>
       </div>
     `;
+  }
+
+  _syncGalleryVisualMode(hero) {
+    const bannerEl = this.galleryDetail?.querySelector('#gd-portrait-banner');
+    const wrap3d = this.galleryDetail?.querySelector('#gallery-3d-wrap');
+    const toggleBtn = this.galleryDetail?.querySelector('#gd-toggle-3d-btn');
+    if (bannerEl) bannerEl.classList.toggle('hidden', this.galleryShow3d);
+    if (wrap3d) wrap3d.classList.toggle('hidden', !this.galleryShow3d);
+    if (toggleBtn) toggleBtn.textContent = this.galleryShow3d ? '返回高清立繪' : '切換 360° 3D 鑑賞';
+    if (this.galleryShow3d) {
+      this.heroViewer3d?.showHero(hero);
+      this.heroViewer3d?.start();
+    } else {
+      this.heroViewer3d?.stop();
+    }
   }
 
   renderEndgameSummary({ board = [], combatSummary = [], mode = 'trial', victory = false, stage = 1, placement = null } = {}) {
@@ -617,7 +789,15 @@ export class LobbyController {
     const delta = calculateRankDelta({ mode, victory, stage, placement });
     const rankRes = applyRankDelta(this.rankLp, delta);
     this.rankLp = rankRes.after.lp;
-    try { localStorage.setItem('mythos_tactics_rank_lp', String(this.rankLp)); } catch {}
+    try {
+      localStorage.setItem('mythos_tactics_rank_lp', String(this.rankLp));
+      const rawStats = localStorage.getItem('mythos_profile_stats');
+      const st = rawStats ? JSON.parse(rawStats) : { games: 0, wins: 0, top4: 0 };
+      st.games = (st.games || 0) + 1;
+      if (victory || placement === 1) st.wins = (st.wins || 0) + 1;
+      if (victory || (placement && placement <= 4)) st.top4 = (st.top4 || 0) + 1;
+      localStorage.setItem('mythos_profile_stats', JSON.stringify(st));
+    } catch {}
     this._renderRankCard();
 
     const deltaSign = rankRes.delta >= 0 ? `+${rankRes.delta}` : `${rankRes.delta}`;

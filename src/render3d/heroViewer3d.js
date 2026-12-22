@@ -22,9 +22,10 @@ export class HeroViewer3D {
     this.lastX = 0;
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(34, 1.4, 0.1, 30);
-    this.camera.position.set(0, 1.65, 4.15);
-    this.camera.lookAt(0, 0.9, 0);
+    this.camera = new THREE.PerspectiveCamera(32, 1.4, 0.1, 30);
+    // 拉近 2× 電影近景鏡頭，讓 3D 英雄清楚飽滿填滿賞析舞台
+    this.camera.position.set(0, 1.25, 2.48);
+    this.camera.lookAt(0, 0.88, 0);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
