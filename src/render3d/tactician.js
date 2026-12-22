@@ -138,7 +138,7 @@ export class Tactician3D {
     bodyGroup.add(portraitPivot);
     this.portraitPivot = portraitPivot;
 
-    const tex = texLoader.load(`./assets/tacticians/${cfg.id}.jpg?v=5`);
+    const tex = texLoader.load(`./assets/tacticians/${cfg.id}.jpg?v=6`);
     tex.colorSpace = THREE.SRGBColorSpace;
     const artMat = new THREE.MeshBasicMaterial({
       map: tex,
