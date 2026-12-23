@@ -1875,7 +1875,7 @@ function animate() {
     const capePivot = v.mesh.userData?.capePivot;
     if (capePivot) {
       const windWave = Math.sin(totalTime * 3.8 + (v.mesh.userData.animPhase || 0)) * 0.08;
-      const actionBillow = v.castTimer > 0 ? 0.55 : v.lungeTimer > 0 ? 0.36 : moving ? 0.24 : 0;
+      const actionBillow = v.castTimer > 0 ? 0.55 : v.lungeTimer > 0 ? 0.36 : isMoving ? 0.24 : 0;
       capePivot.rotation.x = 0.08 + windWave + actionBillow;
     }
 
