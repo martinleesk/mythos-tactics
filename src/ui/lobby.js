@@ -236,9 +236,11 @@ export class LobbyController {
   }
 
   _getAvatarUrl(avatarKey = this.selectedAvatar) {
-    if (!avatarKey || !avatarKey.includes(':')) return `./assets/tacticians/${this.selectedTacticianId}.jpg?v=5`;
+    const fallbackId = getTacticianById(this.selectedTacticianId).id;
+    if (!avatarKey || !avatarKey.includes(':')) return `./assets/tacticians/${fallbackId}.jpg?v=6`;
     const [kind, id] = avatarKey.split(':');
-    return kind === 'hero' ? `./assets/portraits/${id}.jpg` : `./assets/tacticians/${id}.jpg?v=5`;
+    if (kind === 'hero') return `./assets/portraits/${id}.jpg`;
+    return `./assets/tacticians/${getTacticianById(id).id}.jpg?v=6`;
   }
 
   _renderHubAvatar() {
@@ -267,7 +269,7 @@ export class LobbyController {
     const curName = this.currentUser || '訪客弈師';
 
     const avatarChoices = [
-      ...TACTICIANS.map((t) => ({ key: `tactician:${t.id}`, label: t.name, src: `./assets/tacticians/${t.id}.jpg?v=5` })),
+      ...TACTICIANS.map((t) => ({ key: `tactician:${t.id}`, label: t.name, src: `./assets/tacticians/${t.id}.jpg?v=6` })),
       ...HEROES.filter((h) => h.cost === 5).map((h) => ({ key: `hero:${h.id}`, label: h.name, src: `./assets/portraits/${h.id}.jpg` })),
     ];
 
