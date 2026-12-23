@@ -1,12 +1,11 @@
 /**
- * 3D 原創「神域守護靈／弈使（Spirit Guardian Tacticians）」— 商業級浮空星晶神靈徽像
- * 徹底告別舊版原始圓柱火柴獸，改以高清守護靈立繪水晶浮像＋雙層雕金星環＋環繞光晶＋流暢飄浮動畫呈現
+ * 3D 原創「神域守護靈／弈使（Spirit Guardian Tacticians）」— v72 全身透明去背立體神靈（零壓扁）
+ * 以 8 隻全身透明去背 WebP 做自動面向鏡頭立體神靈（Sprite），企於雕金石台＋神聖光環上，永遠挺拔清晰
  */
 
 import * as THREE from 'three';
 import { getTacticianById } from '../data/tacticians.js';
 import { getContactShadowTexture } from './textures.js';
-import { lerpAngle } from './animController.js';
 
 const texLoader = new THREE.TextureLoader();
 
@@ -27,11 +26,10 @@ export class Tactician3D {
     this.tacticianId = tacticianId;
     this.root = null;
     this.bodyGroup = null;
+    this.guardianSprite = null;
     this.streakRing = null;
     this.streakRingInner = null;
     this.orbitProp = null;
-    this.orbitProp2 = null;
-    this.portraitPivot = null;
 
     this.homePos = new THREE.Vector3(-6.4, 0, 4.7);
     this.targetPos = this.homePos.clone();
@@ -54,25 +52,40 @@ export class Tactician3D {
     this.tacticianId = cfg.id;
     const root = new THREE.Group();
     root.position.copy(prevPos);
-    root.scale.setScalar(0.92);
 
-    // 柔和接觸陰影
+    // 柔和落地陰影（貼合象牙石台頂面 y = 0.08）
     const shadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.55, 1.55),
+      new THREE.PlaneGeometry(1.5, 1.5),
       new THREE.MeshBasicMaterial({
         map: getContactShadowTexture(),
         transparent: true,
         depthWrite: false,
-        opacity: 0.78,
+        opacity: 0.62,
       })
     );
     shadow.rotation.x = -Math.PI / 2;
-    shadow.position.y = 0.035;
+    shadow.position.y = 0.09;
     root.add(shadow);
+
+    // 腳底神聖脈動光環
+    const baseAura = new THREE.Mesh(
+      new THREE.RingGeometry(0.55, 0.72, 32),
+      new THREE.MeshBasicMaterial({
+        color: cfg.glowColor ?? 0xfacc15,
+        transparent: true,
+        opacity: 0.58,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    baseAura.rotation.x = -Math.PI / 2;
+    baseAura.position.y = 0.1;
+    root.add(baseAura);
 
     // 連勝光環
     this.streakRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.62, 0.88, 28),
+      new THREE.RingGeometry(0.72, 0.96, 32),
       new THREE.MeshBasicMaterial({
         color: 0xfacc15,
         transparent: true,
@@ -83,11 +96,11 @@ export class Tactician3D {
       })
     );
     this.streakRing.rotation.x = -Math.PI / 2;
-    this.streakRing.position.y = 0.055;
+    this.streakRing.position.y = 0.11;
     root.add(this.streakRing);
 
     this.streakRingInner = new THREE.Mesh(
-      new THREE.RingGeometry(0.4, 0.52, 24),
+      new THREE.RingGeometry(0.42, 0.54, 24),
       new THREE.MeshBasicMaterial({
         color: 0xff6b35,
         transparent: true,
@@ -98,98 +111,53 @@ export class Tactician3D {
       })
     );
     this.streakRingInner.rotation.x = -Math.PI / 2;
-    this.streakRingInner.position.y = 0.06;
+    this.streakRingInner.position.y = 0.115;
     root.add(this.streakRingInner);
-
-    // 精雕神殿浮空星台底座（不隨角色上下大跳動，穩重華麗）
-    const goldMat = new THREE.MeshStandardMaterial({
-      color: 0xf6c453,
-      metalness: 0.85,
-      roughness: 0.22,
-    });
-    const darkStoneMat = new THREE.MeshStandardMaterial({
-      color: 0x161d2f,
-      metalness: 0.35,
-      roughness: 0.45,
-    });
-    const accentColor = cfg.accent ?? 0x38bdf8;
-    const glowMat = new THREE.MeshStandardMaterial({
-      color: accentColor,
-      emissive: accentColor,
-      emissiveIntensity: 1.25,
-      roughness: 0.2,
-    });
-
-    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.66, 0.12, 16), darkStoneMat);
-    plinth.position.y = 0.06;
-    root.add(plinth);
-
-    const plinthRim = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.032, 8, 32), goldMat);
-    plinthRim.rotation.x = Math.PI / 2;
-    plinthRim.position.y = 0.12;
-    root.add(plinthRim);
 
     const bodyGroup = new THREE.Group();
     root.add(bodyGroup);
 
-    // 核心浮空星晶徽像（雙面高清守護靈立繪＋雕金菱形星框）
-    const portraitPivot = new THREE.Group();
-    portraitPivot.position.y = 1.05;
-    bodyGroup.add(portraitPivot);
-    this.portraitPivot = portraitPivot;
-
-    const tex = texLoader.load(`./assets/tacticians/${cfg.id}.jpg?v=6`);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    const artMat = new THREE.MeshBasicMaterial({
-      map: tex,
-      side: THREE.DoubleSide,
+    // 全身透明去背 WebP 神靈立像（Sprite 自動面向鏡頭，徹底告別扁橢圓煎餅）
+    const tex = texLoader.load(`./assets/tacticians/${cfg.id}.webp?v=6`, (loadedTex) => {
+      const img = loadedTex.image;
+      if (img && img.width && img.height && this.guardianSprite) {
+        const aspect = img.width / img.height;
+        const h = 2.35;
+        this.guardianSprite.scale.set(h * aspect, h, 1);
+      }
     });
-    const artPlane = new THREE.Mesh(new THREE.CircleGeometry(0.56, 32), artMat);
-    portraitPivot.add(artPlane);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const spriteMat = new THREE.SpriteMaterial({
+      map: tex,
+      transparent: true,
+      alphaTest: 0.04,
+      depthWrite: false,
+    });
+    const guardianSprite = new THREE.Sprite(spriteMat);
+    guardianSprite.center.set(0.5, 0);
+    guardianSprite.position.set(0, 0.12, 0);
+    guardianSprite.scale.set(2.2, 2.35, 1);
+    bodyGroup.add(guardianSprite);
+    this.guardianSprite = guardianSprite;
 
-    // 雕金外環＋內發光靈環
-    const frameRing = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.042, 10, 36), goldMat);
-    portraitPivot.add(frameRing);
-
-    const innerGlowRing = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.018, 8, 36), glowMat);
-    portraitPivot.add(innerGlowRing);
-
-    // 頂部王冠稜晶＋底部垂墜晶石
-    const crownGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), glowMat);
-    crownGem.position.set(0, 0.68, 0);
-    crownGem.scale.set(0.8, 1.35, 0.8);
-    portraitPivot.add(crownGem);
-
-    const bottomGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), goldMat);
-    bottomGem.position.set(0, -0.68, 0);
-    bottomGem.scale.set(0.75, 1.3, 0.75);
-    portraitPivot.add(bottomGem);
-
-    // 左右雙層反向自轉星象環＋環繞靈晶
+    // 細緻繞身金光星塵粒子（增添 3D 空間層次）
     const orbitProp = new THREE.Group();
-    orbitProp.position.y = 1.05;
-    bodyGroup.add(orbitProp);
-    this.orbitProp = orbitProp;
-
-    const outerHalo = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.02, 8, 36), glowMat);
-    outerHalo.rotation.x = Math.PI / 2.3;
-    orbitProp.add(outerHalo);
-
-    for (let i = 0; i < 3; i += 1) {
-      const a = (Math.PI * 2 * i) / 3;
-      const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.065, 0), glowMat);
-      shard.position.set(Math.cos(a) * 0.78, Math.sin(a) * 0.16, Math.sin(a) * 0.78);
+    orbitProp.position.y = 0.65;
+    const shardMat = new THREE.MeshBasicMaterial({
+      color: cfg.glowColor ?? 0xfde047,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    for (let i = 0; i < 4; i += 1) {
+      const a = (Math.PI * 2 * i) / 4;
+      const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), shardMat);
+      shard.position.set(Math.cos(a) * 0.85, Math.sin(a * 2) * 0.25, Math.sin(a) * 0.85);
       orbitProp.add(shard);
     }
-
-    const orbitProp2 = new THREE.Group();
-    orbitProp2.position.y = 0.52;
-    bodyGroup.add(orbitProp2);
-    this.orbitProp2 = orbitProp2;
-
-    const lowerRing = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.018, 8, 28), goldMat);
-    lowerRing.rotation.x = Math.PI / 2;
-    orbitProp2.add(lowerRing);
+    bodyGroup.add(orbitProp);
+    this.orbitProp = orbitProp;
 
     this.root = root;
     this.bodyGroup = bodyGroup;
@@ -218,13 +186,6 @@ export class Tactician3D {
     const tx = (xOrVec && typeof xOrVec === 'object') ? (xOrVec.x ?? 0) : xOrVec;
     const tz = (xOrVec && typeof xOrVec === 'object') ? (xOrVec.z ?? 0) : z;
     this.targetPos.set(tx, 0, tz);
-    if (this.root) {
-      const dx = tx - this.root.position.x;
-      const dz = tz - this.root.position.z;
-      if (Math.hypot(dx, dz) > 0.05) {
-        this.targetYaw = Math.atan2(dx, dz);
-      }
-    }
   }
 
   setStreak(winStreak) {
@@ -258,41 +219,33 @@ export class Tactician3D {
     const dz = this.targetPos.z - this.root.position.z;
     const dist = Math.hypot(dx, dz);
     if (dist > 0.04) {
-      const step = Math.min(dist, dt * 6.5);
+      const step = Math.min(dist, dt * 6.8);
       this.root.position.x += (dx / dist) * step;
       this.root.position.z += (dz / dist) * step;
     }
 
-    // 讓浮空星晶徽像平順朝向玩家視角（正前方微仰）
-    if (this.portraitPivot) {
-      this.portraitPivot.rotation.y = Math.sin(elapsed * 1.1) * 0.18;
+    // 自然呼吸浮動＋慶祝跳躍＋受擊震動
+    let bobY = Math.sin(elapsed * 2.2) * 0.05;
+    if (dist > 0.08) {
+      bobY += Math.abs(Math.sin(elapsed * 11)) * 0.16;
     }
-
-    let bobY = Math.sin(elapsed * 2.4) * 0.08;
     if (this.celebrateTimer > 0) {
       this.celebrateTimer = Math.max(0, this.celebrateTimer - dt);
-      bobY += Math.abs(Math.sin(elapsed * 12)) * 0.28;
-      if (this.portraitPivot) this.portraitPivot.rotation.y += dt * 6;
+      bobY += Math.abs(Math.sin(elapsed * 12)) * 0.32;
     }
     if (this.hurtTimer > 0) {
       this.hurtTimer = Math.max(0, this.hurtTimer - dt);
-      this.bodyGroup.rotation.z = Math.sin(elapsed * 32) * 0.16;
+      this.bodyGroup.position.x = Math.sin(elapsed * 38) * 0.12;
     } else {
-      this.bodyGroup.rotation.z *= 0.85;
+      this.bodyGroup.position.x *= 0.82;
     }
 
     this.bodyGroup.position.y = bobY;
-    this.root.rotation.y = lerpAngle(this.root.rotation.y, 0.25, Math.min(1, dt * 5));
 
     if (this.orbitProp) {
-      this.orbitProp.rotation.y = elapsed * 1.3;
-      this.orbitProp.rotation.z = Math.sin(elapsed * 0.9) * 0.22;
-    }
-    if (this.orbitProp2) {
-      this.orbitProp2.rotation.y = -elapsed * 1.8;
+      this.orbitProp.rotation.y = elapsed * 1.1;
     }
 
-    // 連勝光環脈動
     if (this.streakRing && this.streakRingInner) {
       if (this.streak >= 2) {
         const pulse = 0.55 + Math.sin(elapsed * 5) * 0.25;

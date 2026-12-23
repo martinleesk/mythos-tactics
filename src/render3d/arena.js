@@ -446,46 +446,65 @@ export class Arena3D {
    */
   _buildInterestPedestals() {
     this.interestOrbs = [];
-    const bowlOuterGeo = new THREE.CylinderGeometry(0.36, 0.42, 0.12, 16);
-    const bowlInnerGeo = new THREE.CylinderGeometry(0.28, 0.24, 0.08, 16);
-    const rimGeo = new THREE.TorusGeometry(0.34, 0.032, 8, 20);
-    const coinGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.07, 16);
-    const haloGeo = new THREE.RingGeometry(0.34, 0.44, 20);
+    const plinthBaseGeo = new THREE.BoxGeometry(0.76, 0.14, 0.76);
+    const columnGeo = new THREE.BoxGeometry(0.58, 0.28, 0.58);
+    const capGeo = new THREE.BoxGeometry(0.72, 0.1, 0.72);
+    const goldBandGeo = new THREE.BoxGeometry(0.62, 0.04, 0.62);
+    const coinGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.055, 16);
+    const haloGeo = new THREE.RingGeometry(0.32, 0.44, 24);
 
-    const bowlStoneMat = new THREE.MeshStandardMaterial({ color: 0x5c584e, roughness: 0.78, metalness: 0.1 });
-    const bowlRecessMat = new THREE.MeshStandardMaterial({ color: 0x26241f, roughness: 0.88, metalness: 0.08 });
+    const marbleMat = new THREE.MeshStandardMaterial({ color: 0xe6dfd0, roughness: 0.68, metalness: 0.08 });
+    const marbleShadeMat = new THREE.MeshStandardMaterial({ color: 0xcbc2ae, roughness: 0.76, metalness: 0.06 });
 
     for (let i = 0; i < 5; i += 1) {
       const z = -2.2 + i * 1.15;
       const g = new THREE.Group();
-      g.position.set(-7.85, -0.11, z);
+      g.position.set(-7.85, -0.14, z);
 
-      const outer = new THREE.Mesh(bowlOuterGeo, bowlStoneMat);
-      outer.receiveShadow = true;
-      g.add(outer);
+      const base = new THREE.Mesh(plinthBaseGeo, marbleShadeMat);
+      base.position.y = 0.07;
+      base.receiveShadow = true;
+      base.castShadow = true;
+      g.add(base);
 
-      const recess = new THREE.Mesh(bowlInnerGeo, bowlRecessMat);
-      recess.position.y = 0.04;
-      g.add(recess);
+      const col = new THREE.Mesh(columnGeo, marbleMat);
+      col.position.y = 0.26;
+      col.receiveShadow = true;
+      col.castShadow = true;
+      g.add(col);
 
-      const rim = new THREE.Mesh(rimGeo, this.trimMat);
-      rim.rotation.x = Math.PI / 2;
-      rim.position.y = 0.06;
-      g.add(rim);
+      const band = new THREE.Mesh(goldBandGeo, this.trimMat);
+      band.position.y = 0.39;
+      g.add(band);
 
-      // 缽內三層疊放鎏金聖幣（亮起時綻放溫暖金光，熄滅時收起隱藏）
+      const cap = new THREE.Mesh(capGeo, marbleMat);
+      cap.position.y = 0.45;
+      cap.receiveShadow = true;
+      g.add(cap);
+
+      // 石柱頂部三疊實體鎏金聖幣（有利息時亮起發光）
       const coinStack = new THREE.Group();
       const coinMat = new THREE.MeshStandardMaterial({
         color: 0xfacc15,
         emissive: 0xd97706,
-        emissiveIntensity: 0.65,
-        roughness: 0.2,
+        emissiveIntensity: 0.55,
+        roughness: 0.22,
         metalness: 0.88,
       });
-      for (let c = 0; c < 3; c += 1) {
-        const coin = new THREE.Mesh(coinGeo, coinMat);
-        coin.position.set((c === 1 ? 0.03 : -0.02), 0.08 + c * 0.065, c === 2 ? -0.02 : 0.01);
-        coinStack.add(coin);
+      const offsets = [
+        [-0.11, 0.05],
+        [0.12, 0.06],
+        [0.0, -0.1],
+      ];
+      for (let s = 0; s < offsets.length; s += 1) {
+        const [ox, oz] = offsets[s];
+        const stackHeight = s === 2 ? 4 : 3;
+        for (let c = 0; c < stackHeight; c += 1) {
+          const coin = new THREE.Mesh(coinGeo, coinMat);
+          coin.position.set(ox, 0.525 + c * 0.056, oz);
+          coin.castShadow = true;
+          coinStack.add(coin);
+        }
       }
       coinStack.visible = false;
       g.add(coinStack);
@@ -500,36 +519,34 @@ export class Arena3D {
       });
       const halo = new THREE.Mesh(haloGeo, haloMat);
       halo.rotation.x = -Math.PI / 2;
-      halo.position.y = 0.07;
+      halo.position.y = 0.51;
       g.add(halo);
 
       this.scene.add(g);
       this.interestOrbs.push({ mesh: coinStack, mat: coinMat, halo, haloMat, lit: false });
     }
 
-    // 神域小靈獸專屬圓形石雕聖壇底座（位於 (-6.4, -0.12, 4.7)，與 8×7 棋盤左下角保持安全間距）
+    // 神域守護靈專屬象牙白石雕金圓台（位於 (-6.4, -0.12, 4.7)，呼應神殿大理石美學）
     const stand = new THREE.Group();
-    stand.position.set(-6.4, -0.12, 4.7);
-    const standBase = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.96, 0.14, 24), bowlStoneMat);
+    stand.position.set(-6.4, -0.14, 4.7);
+    const standBase = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 1.04, 0.14, 28), marbleShadeMat);
+    standBase.position.y = 0.07;
     standBase.receiveShadow = true;
     stand.add(standBase);
-    const standInlay = new THREE.Mesh(
-      new THREE.CircleGeometry(0.72, 24),
-      new THREE.MeshStandardMaterial({ color: 0x3b372e, roughness: 0.72, metalness: 0.18 })
-    );
-    standInlay.rotation.x = -Math.PI / 2;
-    standInlay.position.y = 0.075;
-    stand.add(standInlay);
-    const standRimOuter = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.038, 8, 28), this.trimMat);
+    const standTop = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.88, 0.08, 28), marbleMat);
+    standTop.position.y = 0.16;
+    standTop.receiveShadow = true;
+    stand.add(standTop);
+    const standRimOuter = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.03, 8, 32), this.trimMat);
     standRimOuter.rotation.x = Math.PI / 2;
-    standRimOuter.position.y = 0.072;
+    standRimOuter.position.y = 0.2;
     stand.add(standRimOuter);
     const standRimInner = new THREE.Mesh(
-      new THREE.RingGeometry(0.42, 0.48, 24),
-      new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false })
+      new THREE.RingGeometry(0.46, 0.52, 28),
+      new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.6, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
     );
     standRimInner.rotation.x = -Math.PI / 2;
-    standRimInner.position.y = 0.08;
+    standRimInner.position.y = 0.205;
     stand.add(standRimInner);
     this.scene.add(stand);
   }
@@ -546,50 +563,48 @@ export class Arena3D {
   }
 
   /**
-   * 南側 8 座內嵌庭院石雕備戰圓印（徹底剷走原本 8 塊核突藍色正方塊，自然融入庭院南側石磚）
+   * 南側 8 座低調嵌石雕金方格備戰席（徹底告別黑底大圓餅，自然融入神殿大理石地板）
    */
   _buildBenchPedestals() {
-    const hitGeo = new THREE.CircleGeometry(0.5, 16);
+    const hitGeo = new THREE.PlaneGeometry(1.04, 1.04);
     const hitMat = new THREE.MeshBasicMaterial({
       color: 0x000000,
       transparent: true,
       opacity: 0.001,
       depthWrite: false,
     });
-    const recessGeo = new THREE.CircleGeometry(0.46, 16);
-    const recessMat = new THREE.MeshStandardMaterial({
-      color: 0x2b2924,
-      roughness: 0.9,
+    const slabGeo = new THREE.BoxGeometry(0.94, 0.04, 0.94);
+    const slabMat = new THREE.MeshStandardMaterial({
+      color: 0xe3dccb,
+      roughness: 0.74,
       metalness: 0.08,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.78,
     });
-    const ringGeo = new THREE.RingGeometry(0.43, 0.48, 20);
-    const ringMat = new THREE.MeshBasicMaterial({
+    const borderGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(0.96, 0.045, 0.96));
+    const borderMat = new THREE.LineBasicMaterial({
       color: 0xd4af37,
       transparent: true,
-      opacity: 0.45,
-      depthWrite: false,
-      side: THREE.DoubleSide,
+      opacity: 0.75,
     });
 
     for (let i = 0; i < 8; i += 1) {
       const x = (i - 3.5) * 1.15;
       const g = new THREE.Group();
-      g.position.set(x, -0.135, 5.85);
+      g.position.set(x, -0.145, 5.85);
 
-      const recess = new THREE.Mesh(recessGeo, recessMat);
-      recess.rotation.x = -Math.PI / 2;
-      g.add(recess);
+      const slab = new THREE.Mesh(slabGeo, slabMat);
+      slab.position.y = 0.02;
+      slab.receiveShadow = true;
+      g.add(slab);
 
-      const ring = new THREE.Mesh(ringGeo, ringMat);
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.y = 0.004;
-      g.add(ring);
+      const frame = new THREE.LineSegments(borderGeo, borderMat);
+      frame.position.y = 0.024;
+      g.add(frame);
 
       const hit = new THREE.Mesh(hitGeo, hitMat);
       hit.rotation.x = -Math.PI / 2;
-      hit.position.y = 0.01;
+      hit.position.y = 0.045;
       hit.userData = { benchIndex: i };
       g.add(hit);
       this.benchMeshes.push(hit);
@@ -727,6 +742,19 @@ export class Arena3D {
 
   setCombatVisualMode(inCombat) {
     this.inCombatVisual = Boolean(inCombat);
+  }
+
+  /**
+   * 選秀舞台模式：隱藏戰鬥用神壇六角框與棋格線，令中央黃金星象選秀法陣純淨零重疊
+   */
+  setCarouselStageMode(active) {
+    this.carouselStageMode = Boolean(active);
+    for (const v of this.altarVisuals) {
+      v.group.visible = !this.carouselStageMode;
+    }
+    for (const r of this.tileRings) {
+      r.ring.visible = !this.carouselStageMode;
+    }
   }
 
   setTheme(themeId) {
@@ -967,18 +995,18 @@ export class Arena3D {
   _applyFixedCamera(w, h) {
     const aspect = w / Math.max(1, h);
     if (aspect < 1.0) {
-      // 手機直向：拉高拉遠並將焦點南移，令 8×7 標準棋盤＋8 個備戰位完整企喺商店上方，絕唔會被擋
+      // 手機直向：46°–48° 黃金斜角兼顧全棋盤與 3D 英雄正面氣勢
       const distScale = Math.min(2.05, Math.max(1.28, 1.02 / Math.max(0.42, aspect)));
-      this._baseCamPos.set(0, 14.2 * distScale, 11.3 * distScale);
-      this._baseTarget.set(0, -0.3, 2.15);
+      this._baseCamPos.set(0, 12.6 * distScale, 13.4 * distScale);
+      this._baseTarget.set(0, 0.0, 1.9);
     } else if (h <= 520) {
-      // 手機橫向矮螢幕：焦點南移，為底部商店留出專屬淨空帶
-      this._baseCamPos.set(0, 15.6, 13.5);
-      this._baseTarget.set(0, -0.2, 2.45);
+      // 手機橫向矮螢幕：46° 黃金斜角＋底部商店淨空
+      this._baseCamPos.set(0, 12.8, 14.8);
+      this._baseTarget.set(0, 0.0, 2.05);
     } else {
-      // 桌面／寬螢幕：8×7 標準棋盤＋南側 8 座 3D 備戰位完整露喺商店上方（零遮擋）
-      this._baseCamPos.set(0, 13.4, 11.8);
-      this._baseTarget.set(0, -0.15, 1.95);
+      // 桌面／寬螢幕：46°–48° 商業自走棋黃金等距斜視角，80 隻真 3D 英雄正面盔甲與武器一覽無遺
+      this._baseCamPos.set(0, 10.9, 13.6);
+      this._baseTarget.set(0, 0.08, 1.55);
     }
     this.camera.position.copy(this._baseCamPos);
     this.camera.lookAt(this._baseTarget);

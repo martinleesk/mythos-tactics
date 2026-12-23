@@ -480,6 +480,7 @@ function refreshUI() {
 
 function closeCarouselUI() {
   carousel3d.close();
+  arena.setCarouselStageMode(false);
   carouselState = null;
   carouselBannerEl?.classList.add('hidden');
 }
@@ -573,6 +574,7 @@ function maybeTriggerCarouselDraft() {
   selection = null;
   clearUnitVisuals();
   spawnBench3DVisuals();
+  arena.setCarouselStageMode(true);
   carousel3d.open(offers, buildHeroWithOptionalGlb);
   carouselState = { offers, remainingSec: 15, claiming: false };
 
