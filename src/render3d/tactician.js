@@ -196,17 +196,31 @@ export class Tactician3D {
     this.scene.add(root);
   }
 
-  setHomePosition(x, z) {
-    this.homePos.set(x, 0, z);
-    this.targetPos.set(x, 0, z);
-    if (this.root) this.root.position.set(x, 0, z);
+  setHomePosition(xOrVec, z) {
+    if (xOrVec && typeof xOrVec === 'object') {
+      this.homePos.set(xOrVec.x ?? 0, 0, xOrVec.z ?? 0);
+    } else {
+      this.homePos.set(xOrVec, 0, z);
+    }
+    this.targetPos.copy(this.homePos);
+    if (this.root) this.root.position.copy(this.homePos);
   }
 
-  moveTo(x, z) {
-    this.targetPos.set(x, 0, z);
+  returnHome() {
+    this.targetPos.copy(this.homePos);
+  }
+
+  getPosition() {
+    return this.root ? this.root.position.clone() : this.homePos.clone();
+  }
+
+  moveTo(xOrVec, z) {
+    const tx = (xOrVec && typeof xOrVec === 'object') ? (xOrVec.x ?? 0) : xOrVec;
+    const tz = (xOrVec && typeof xOrVec === 'object') ? (xOrVec.z ?? 0) : z;
+    this.targetPos.set(tx, 0, tz);
     if (this.root) {
-      const dx = x - this.root.position.x;
-      const dz = z - this.root.position.z;
+      const dx = tx - this.root.position.x;
+      const dz = tz - this.root.position.z;
       if (Math.hypot(dx, dz) > 0.05) {
         this.targetYaw = Math.atan2(dx, dz);
       }
@@ -217,12 +231,24 @@ export class Tactician3D {
     this.streak = winStreak;
   }
 
+  setWinStreak(winStreak) {
+    this.streak = winStreak;
+  }
+
   celebrate() {
     this.celebrateTimer = 1.6;
   }
 
+  triggerCelebrate() {
+    this.celebrate();
+  }
+
   hurt() {
     this.hurtTimer = 0.85;
+  }
+
+  triggerHurt() {
+    this.hurt();
   }
 
   update(dt, elapsed) {
