@@ -6526,3 +6526,18 @@ body.shop-open #selection-bar {
   .utility-group .tactical-drawer { right: 12px !important; width: min(260px, 90vw) !important; }
   .shop-right-col { width: 92px; }
 }
+
+
+/* --- v73 Bulletproof Cover & Modal Layering --- */
+.modal-backdrop {
+  z-index: 120 !important;
+}
+
+.cover-cta-stack,
+.cover-enter-btn,
+.cover-sub-actions,
+.cover-link-btn {
+  position: relative;
+  z-index: 12;
+  pointer-events: auto !important;
+}
