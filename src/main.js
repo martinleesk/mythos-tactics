@@ -522,6 +522,7 @@ function triggerStarUpCelebration(upgrades, prePositions = []) {
     });
     if (up.newStar >= 3) {
       arena.triggerCinematicFocus(anchorPos, 1.45);
+      arena.triggerUltSpotlight(anchorPos, 0xfde047, 0.85);
       hud.showBattleBanner(`傳說降臨 · ${hero.name} III`, '三合一神格圓滿升階', 'gold', 1750);
     } else {
       hud.showBattleBanner(`${hero.name} 進階 ${up.newStar}★`, '三合一神魂匯聚爆發', 'gold', 1250);
@@ -1490,6 +1491,10 @@ arena.bindDragAndTap({
   }
 
   arena.setSelectionState({ hoveredHexKey, highlightPlayerHalf: true });
+    arena.setHoverHex(
+      overHit?.type === 'hex' && overHit.isPlayerSide ? overHit.row : null,
+      overHit?.type === 'hex' && overHit.isPlayerSide ? overHit.col : null
+    );
     if (dragSellZone) {
       dragSellZone.classList.toggle('active', isOverSellZone(clientY));
     }
@@ -1499,6 +1504,7 @@ arena.bindDragAndTap({
     if (!dragState) return;
     const ds = dragState;
     dragState = null;
+    arena.setHoverHex(null, null);
     if (dragSellZone) dragSellZone.classList.add('hidden', 'active');
     dragSellZone?.classList.remove('active');
 
@@ -1652,6 +1658,13 @@ function animate() {
             arena.triggerShake(isLegendaryCast ? 0.52 : 0.28, isLegendaryCast ? 0.48 : 0.32);
             if (isLegendaryCast) {
               hitStopTimer = 0.085; // 5 費傳說主神／3★ 大招觸發 85ms 史詩打擊頓幀（Hit-Stop）
+            }
+            if (isLegendaryCast || (heroDef?.cost ?? 1) >= 4) {
+              arena.triggerUltSpotlight(
+                casterV.mesh.position,
+                isLegendaryCast ? 0xfacc15 : 0x7dd3fc,
+                isLegendaryCast ? 0.65 : 0.45
+              );
             }
 
             const targetVisuals = (ev.targetIds ?? [])

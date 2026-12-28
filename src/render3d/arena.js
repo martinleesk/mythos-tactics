@@ -433,9 +433,162 @@ export class Arena3D {
 
     this.pillarFlames = [];
     this.pillarHalos = [];
-    this.pillarFlameMat = null;
+    this.pillarFlameMat = new THREE.MeshStandardMaterial({
+      color: 0xfef08a,
+      emissive: 0xf97316,
+      emissiveIntensity: 1.4,
+      roughness: 0.2,
+      metalness: 0.15,
+    });
     this.templePortalMat = null;
     this.templeEmblem = null;
+
+    // 4 座四角大理石雕花神殿巨柱＋頂部燃燒金焰火盆（完全位於棋盤外圍，絕不遮擋任何棋格）
+    const pillarMarble = new THREE.MeshStandardMaterial({ color: 0xeae3d3, roughness: 0.62, metalness: 0.08 });
+    const pillarBaseMat = new THREE.MeshStandardMaterial({ color: 0xd0c6b2, roughness: 0.72, metalness: 0.08 });
+    const brazierMat = new THREE.MeshStandardMaterial({ color: 0x3b2f21, roughness: 0.4, metalness: 0.78 });
+    const pillarCoords = [
+      [-10.6, -5.5],
+      [10.6, -5.5],
+      [-11.0, 6.0],
+      [11.0, 6.0],
+    ];
+    for (const [px, pz] of pillarCoords) {
+      const pg = new THREE.Group();
+      pg.position.set(px, -0.15, pz);
+
+      const pBase = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.42, 1.36), pillarBaseMat);
+      pBase.position.y = 0.21;
+      pBase.castShadow = true;
+      pBase.receiveShadow = true;
+      pg.add(pBase);
+
+      const pTrim = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.08, 1.18), this.trimMat);
+      pTrim.position.y = 0.45;
+      pg.add(pTrim);
+
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 2.75, 12), pillarMarble);
+      shaft.position.y = 1.86;
+      shaft.castShadow = true;
+      shaft.receiveShadow = true;
+      pg.add(shaft);
+
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.22, 1.12), pillarMarble);
+      cap.position.y = 3.32;
+      cap.castShadow = true;
+      pg.add(cap);
+
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.28, 0.22, 12), brazierMat);
+      bowl.position.y = 3.52;
+      pg.add(bowl);
+
+      const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), this.pillarFlameMat);
+      flame.scale.set(0.85, 1.45, 0.85);
+      flame.position.y = 3.72;
+      pg.add(flame);
+      this.pillarFlames.push(flame);
+
+      const halo = new THREE.Mesh(
+        new THREE.RingGeometry(0.36, 0.56, 20),
+        new THREE.MeshBasicMaterial({
+          color: 0xfde047,
+          transparent: true,
+          opacity: 0.45,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      halo.rotation.x = -Math.PI / 2;
+      halo.position.y = 3.68;
+      pg.add(halo);
+      this.pillarHalos.push(halo);
+
+      group.add(pg);
+    }
+
+    // 北側庭院入口雙火盆石台（呼應設計圖北階雙火炬）
+    for (const bx of [-5.2, 5.2]) {
+      const bg = new THREE.Group();
+      bg.position.set(bx, -0.15, -5.6);
+      const bPed = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.72, 0.95), pillarBaseMat);
+      bPed.position.y = 0.36;
+      bPed.castShadow = true;
+      bg.add(bPed);
+      const bBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.26, 0.2, 12), brazierMat);
+      bBowl.position.y = 0.82;
+      bg.add(bBowl);
+      const bFlame = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), this.pillarFlameMat);
+      bFlame.scale.set(0.9, 1.35, 0.9);
+      bFlame.position.y = 1.05;
+      bg.add(bFlame);
+      group.add(bg);
+    }
+
+    // 三側低矮大理石雕欄矮牆（勾勒立體庭院空間邊界，保持 48° 鏡頭無阻擋）
+    const railSegments = [
+      { x: -7.9, z: -5.6, w: 4.2, d: 0.36 },
+      { x: 7.9, z: -5.6, w: 4.2, d: 0.36 },
+      { x: -10.8, z: 0.2, w: 0.36, d: 10.6 },
+      { x: 10.8, z: 0.2, w: 0.36, d: 10.6 },
+    ];
+    for (const seg of railSegments) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(seg.w, 0.42, seg.d), pillarBaseMat);
+      rail.position.set(seg.x, 0.06, seg.z);
+      rail.castShadow = true;
+      rail.receiveShadow = true;
+      group.add(rail);
+      const railTop = new THREE.Mesh(new THREE.BoxGeometry(seg.w + 0.08, 0.08, seg.d + 0.08), pillarMarble);
+      railTop.position.set(seg.x, 0.3, seg.z);
+      group.add(railTop);
+    }
+
+    // 拖曳布陣即時落點光圈（Hover Hex Reticle）
+    this.hoverReticle = new THREE.Group();
+    const retOuter = new THREE.Mesh(
+      new THREE.RingGeometry(HEX_RADIUS * 0.78, HEX_RADIUS * 0.94, 6),
+      new THREE.MeshBasicMaterial({
+        color: 0xfef08a,
+        transparent: true,
+        opacity: 0.92,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    retOuter.rotation.x = -Math.PI / 2;
+    retOuter.rotation.z = Math.PI / 6;
+    this.hoverReticle.add(retOuter);
+    const retInner = new THREE.Mesh(
+      new THREE.CircleGeometry(HEX_RADIUS * 0.72, 6),
+      new THREE.MeshBasicMaterial({
+        color: 0xfacc15,
+        transparent: true,
+        opacity: 0.24,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      })
+    );
+    retInner.rotation.x = -Math.PI / 2;
+    retInner.rotation.z = Math.PI / 6;
+    this.hoverReticle.add(retInner);
+    this.hoverReticle.position.y = -0.1;
+    this.hoverReticle.visible = false;
+    this.scene.add(this.hoverReticle);
+
+    // 大招施放環境聚光燈柱（4/5 費或 3★ 開大時短暫壓暗全場並打下神聖聚光）
+    this._ultSpotlight = null;
+    this._ultBeamMat = new THREE.MeshBasicMaterial({
+      color: 0xfde047,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this._ultBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 1.35, 11, 20, 1, true), this._ultBeamMat);
+    this._ultBeam.visible = false;
+    this.scene.add(this._ultBeam);
 
     this.scene.add(group);
   }
@@ -755,6 +908,25 @@ export class Arena3D {
     for (const r of this.tileRings) {
       r.ring.visible = !this.carouselStageMode;
     }
+  }
+
+  setHoverHex(row, col) {
+    if (!this.hoverReticle) return;
+    if (row === null || row === undefined || col === null || col === undefined) {
+      this.hoverReticle.visible = false;
+      return;
+    }
+    const pos = hexToWorld(row, col);
+    this.hoverReticle.position.set(pos.x, -0.09, pos.z);
+    this.hoverReticle.visible = true;
+  }
+
+  triggerUltSpotlight(worldPos, colorHex = 0xfde047, duration = 0.58) {
+    if (!worldPos || !this._ultBeam) return;
+    this._ultBeamMat.color.setHex(colorHex);
+    this._ultBeam.position.set(worldPos.x, 5.4, worldPos.z);
+    this._ultBeam.visible = true;
+    this._ultSpotlight = { elapsed: 0, duration };
   }
 
   setTheme(themeId) {
@@ -1137,6 +1309,29 @@ export class Arena3D {
         if (this.pillarHalos?.[i]) {
           this.pillarHalos[i].rotation.z += dt * 1.5;
         }
+      }
+    }
+
+    if (this.hoverReticle?.visible) {
+      const pulse = 1 + Math.sin(time * 7) * 0.055;
+      this.hoverReticle.scale.set(pulse, 1, pulse);
+    }
+
+    // 大招聚光壓暗演出（絲滑壓暗環境光並於英雄頭頂打下聖光柱，再自動回亮）
+    if (this._ultSpotlight) {
+      this._ultSpotlight.elapsed += dt;
+      const p = Math.min(1, this._ultSpotlight.elapsed / this._ultSpotlight.duration);
+      const env = p < 0.2 ? p / 0.2 : p < 0.72 ? 1 : (1 - p) / 0.28;
+      this.hemiLight.intensity = 0.98 - env * 0.48;
+      this.keyLight.intensity = 1.85 - env * 0.72;
+      this._ultBeamMat.opacity = env * 0.34;
+      this._ultBeam.rotation.y += dt * 1.8;
+      if (p >= 1) {
+        this.hemiLight.intensity = 0.98;
+        this.keyLight.intensity = 1.85;
+        this._ultBeamMat.opacity = 0;
+        this._ultBeam.visible = false;
+        this._ultSpotlight = null;
       }
     }
 
